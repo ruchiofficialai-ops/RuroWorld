@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 import { UserCard } from './user-card';
 import { Skeleton } from './ui/skeleton';
+import { Input } from './ui/input';
+import { Search } from 'lucide-react';
 
 interface UserListDialogProps {
     userId: string;
@@ -23,8 +25,10 @@ const UserListSkeleton = () => (
 );
 
 export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
-    const [users, setUsers] = useState<UserData[]>([]);
+    const [allUsers, setAllUsers] = useState<UserData[]>([]);
+    const [filteredUsers, setFilteredUsers] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         const fetchUsers = async () => {
@@ -40,13 +44,16 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
                     const usersData = userDocs
                         .filter(doc => doc.exists())
                         .map(doc => doc.data() as UserData);
-                    setUsers(usersData);
+                    setAllUsers(usersData);
+                    setFilteredUsers(usersData);
                 } else {
-                    setUsers([]);
+                    setAllUsers([]);
+                    setFilteredUsers([]);
                 }
             } catch (error) {
                 console.error(`Error fetching ${type}:`, error);
-                setUsers([]);
+                setAllUsers([]);
+                setFilteredUsers([]);
             } finally {
                 setLoading(false);
             }
@@ -54,6 +61,15 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
 
         fetchUsers();
     }, [userId, type]);
+
+    useEffect(() => {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        const filtered = allUsers.filter(user => 
+            user.username.toLowerCase().includes(lowercasedQuery) ||
+            (user.displayName && user.displayName.toLowerCase().includes(lowercasedQuery))
+        );
+        setFilteredUsers(filtered);
+    }, [searchQuery, allUsers]);
     
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -61,13 +77,24 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
                 <DialogHeader>
                     <DialogTitle className="capitalize">{type}</DialogTitle>
                 </DialogHeader>
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder={`Search in ${type}...`}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-10"
+                    />
+                </div>
                 <ScrollArea className="h-80 pr-6 -mr-6">
                     <div className="space-y-3">
                         {loading && <UserListSkeleton />}
-                        {!loading && users.length === 0 && (
-                            <p className="text-center text-muted-foreground py-8">No users to show.</p>
+                        {!loading && filteredUsers.length === 0 && (
+                            <p className="text-center text-muted-foreground py-8">
+                                {searchQuery ? 'No users found.' : 'No users to show.'}
+                            </p>
                         )}
-                        {!loading && users.map(user => (
+                        {!loading && filteredUsers.map(user => (
                             <UserCard key={user.uid} user={user} onClick={onClose} className="border-none shadow-none p-2" />
                         ))}
                     </div>
@@ -76,5 +103,3 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
         </Dialog>
     );
 }
-
-    
