@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField } from 'firebase/firestore';
 import type { Post, UserData } from '@/types';
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
@@ -164,10 +164,6 @@ export async function unlikePost(userId: string, postId: string) {
         }
     });
 }
-
-// NOTE: We are importing deleteField from the firestore package but since we are in a 'use server' file, 
-// we cannot add top-level imports. The bundler should handle this correctly.
-const { deleteField } = await import('firebase/firestore');
 
 export async function addComment(
     postId: string,

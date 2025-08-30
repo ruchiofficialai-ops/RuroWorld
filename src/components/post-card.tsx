@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag, Youtube } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag, Youtube, Download } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -21,9 +21,34 @@ import { likePost, unlikePost } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
+import { useToast } from "@/hooks/use-toast";
+
+async function downloadFile(url: string, filename: string) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch file: ${response.statusText}`);
+    }
+    const blob = await response.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = objectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(objectUrl);
+    a.remove();
+  } catch (error) {
+    console.error("Download failed:", error);
+    // You could show a toast message here
+  }
+}
+
 
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
+  const { toast } = useToast();
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
@@ -55,6 +80,26 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
       await unlikePost(user.uid, post.id);
     } else {
       await likePost(user.uid, post);
+    }
+  };
+  
+  const handleDownload = async () => {
+    let url;
+    let filename;
+
+    if (post.type === 'reel' && post.videoUrl) {
+        url = post.videoUrl;
+        filename = `${post.authorUsername}_${post.id}.mp4`;
+    } else if (post.imageUrl) {
+        url = post.imageUrl;
+        filename = `${post.authorUsername}_${post.id}.jpg`;
+    }
+
+    if (url && filename) {
+        toast({ title: 'Starting Download...' });
+        await downloadFile(url, filename);
+    } else {
+        toast({ title: 'Download not available', variant: 'destructive' });
     }
   };
 
@@ -142,6 +187,10 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+               <DropdownMenuItem onClick={handleDownload}>
+                <Download className="mr-2 h-4 w-4" />
+                <span>Download</span>
+              </DropdownMenuItem>
               <DropdownMenuItem>
                 <Flag className="mr-2 h-4 w-4" />
                 <span>Report</span>

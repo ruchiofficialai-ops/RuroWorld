@@ -11,6 +11,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 
+const OFFLINE_CACHE_KEY = 'offline-videos-cache';
+
 const DownloadsPageSkeleton = () => (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {[...Array(8)].map((_, i) => (
@@ -29,20 +31,50 @@ export default function DownloadsPage() {
     const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
 
     useEffect(() => {
+        // Try to load from localStorage first for instant offline access
+        try {
+            const cachedVideos = localStorage.getItem(OFFLINE_CACHE_KEY);
+            if (cachedVideos) {
+                const parsedVideos: OfflineVideo[] = JSON.parse(cachedVideos).map((v: any) => ({
+                    ...v,
+                    downloadedAt: new Date(v.downloadedAt), // Deserialize date
+                }));
+                setDownloadedVideos(parsedVideos);
+                setLoading(false);
+            }
+        } catch (error) {
+            console.error("Failed to load cached videos:", error);
+        }
+
+        // Then, fetch from IndexedDB to get the actual blobs and update cache
         getOfflineVideos()
             .then(videos => {
-                // Sort by most recent download
                 videos.sort((a, b) => b.downloadedAt.getTime() - a.downloadedAt.getTime());
                 setDownloadedVideos(videos);
+
+                // Cache serializable data (without blob) in localStorage
+                const serializableVideos = videos.map(({ videoBlob, ...rest }) => rest);
+                localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(serializableVideos));
             })
-            .catch(err => console.error("Failed to load offline videos", err))
+            .catch(err => {
+                console.error("Failed to load offline videos", err);
+                if (downloadedVideos.length === 0) { // Only show error if no cache exists
+                    setLoading(false);
+                }
+            })
             .finally(() => setLoading(false));
     }, []);
 
     const videoUrls = useMemo(() => {
         const urls = new Map<string, string>();
         downloadedVideos.forEach(video => {
-            urls.set(video.id, URL.createObjectURL(video.videoBlob));
+            if (video.videoBlob) {
+                try {
+                    urls.set(video.id, URL.createObjectURL(video.videoBlob));
+                } catch (e) {
+                    console.error("Error creating object URL", e);
+                }
+            }
         });
         return urls;
     }, [downloadedVideos]);
@@ -58,6 +90,10 @@ export default function DownloadsPage() {
         const url = videoUrls.get(videoId);
         if (url) {
             setSelectedVideoUrl(url);
+        } else {
+            // This might happen if the blob is not available (e.g., from cache)
+            // Ideally, you'd show a message asking the user to go online to play
+            console.warn("Video blob not available for playback.");
         }
     };
 
@@ -87,8 +123,9 @@ export default function DownloadsPage() {
                                     <Image
                                         src={video.postData.imageUrl}
                                         alt={video.postData.title || "video thumbnail"}
-                                        layout="fill"
-                                        objectFit="cover"
+                                        width={400}
+                                        height={225}
+                                        className="w-full h-full object-cover"
                                     />
                                 )}
                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -97,7 +134,7 @@ export default function DownloadsPage() {
                             </div>
                             <CardContent className="p-3">
                                 <h3 className="font-bold truncate">{video.postData.title}</h3>
-                                <p className="text-sm text-muted-foreground truncate">{video.postData.authorUsername}</p>
+                                <p className="text-sm text-muted-foreground truncate">@{video.postData.authorUsername}</p>
                             </CardContent>
                         </Card>
                     ))}
