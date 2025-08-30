@@ -10,11 +10,11 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CommentSection } from '@/components/comment-section';
-import { ThumbsUp, ThumbsDown, Share2, Download, Bell, Heart } from 'lucide-react';
+import { Share2, Download, Heart, UserPlus, UserCheck } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { followUser, unfollowUser, likePost, unlikePost } from '@/lib/firebase-actions';
 import { formatDistanceToNow } from 'date-fns';
-import { PostCard } from '@/components/post-card';
+import { Card } from '@/components/ui/card';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 import { cn } from '@/lib/utils';
@@ -77,6 +77,7 @@ export default function WatchPage() {
                     if (authorSnap.exists()) {
                         setAuthor(authorSnap.data() as UserData);
                     }
+                    setLoading(false);
                 });
 
                  // Fetch related posts (by same author)
@@ -92,7 +93,6 @@ export default function WatchPage() {
                         .filter(p => p.id !== postId) // Exclude the current post
                     );
                 });
-                setLoading(false);
             } else {
                  // Check if it's the dummy post
                 const dummyVideo = dummyPosts.find(p => p.id === postId && p.type === 'long-video');
@@ -190,8 +190,8 @@ export default function WatchPage() {
                                 </div>
                                 {currentUser?.uid !== author.uid && author.uid !== 'google' && (
                                      <Button onClick={handleFollow} variant={isFollowing ? 'secondary' : 'default'} size="sm">
-                                        <Bell className="mr-2 h-4 w-4" />
-                                        {isFollowing ? 'Subscribed' : 'Subscribe'}
+                                        {isFollowing ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                                        {isFollowing ? 'Following' : 'Follow'}
                                     </Button>
                                 )}
                             </div>
@@ -211,7 +211,7 @@ export default function WatchPage() {
                      </div>
 
                     {/* Comments */}
-                   {post.id !== 'big-buck-bunny' && <CommentSection postId={postId} />}
+                   <CommentSection postId={postId} />
 
                 </div>
 
