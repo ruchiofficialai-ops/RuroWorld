@@ -8,6 +8,8 @@ import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 
 export default function Home() {
+  const feedPosts = posts.filter(post => post.type !== 'video');
+
   return (
     <div>
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
@@ -55,7 +57,7 @@ export default function Home() {
         <div className="w-full max-w-xl">
           <StoriesBar stories={stories} currentUser={dummyUser} />
           <div className="space-y-6 mt-4">
-            {posts.map((post) => (
+            {feedPosts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
           </div>
