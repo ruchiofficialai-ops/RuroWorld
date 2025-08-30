@@ -9,7 +9,7 @@ import { Settings, UserPlus, Grid3x3, Video, Bookmark, LogOut, UserCheck, Messag
 import type { Post, UserData } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +42,7 @@ const PostGrid = ({ items }: { items: Post[] }) => (
 export default function ProfilePage({ params }: { params: { userId: string }}) {
   const { user: currentUser } = useUser();
   const router = useRouter();
+  const paramsFromHook = useParams();
 
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
@@ -52,7 +53,7 @@ export default function ProfilePage({ params }: { params: { userId: string }}) {
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
 
-  const userId = params.userId;
+  const userId = paramsFromHook.userId as string;
   const isOwnProfile = currentUser?.uid === userId;
 
   useEffect(() => {
@@ -236,5 +237,3 @@ export default function ProfilePage({ params }: { params: { userId: string }}) {
     </main>
   );
 }
-
-    
