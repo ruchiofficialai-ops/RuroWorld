@@ -146,7 +146,7 @@ export default function ProfilePage() {
     } else if (followRequestSent) {
         await cancelFollowRequest(currentUser.uid, profileUser.uid);
     } else {
-        await followUser(currentUser.uid, profileUser);
+        await followUser(currentUser.uid, profileUser.uid, !!profileUser.isPrivate);
     }
   }
 

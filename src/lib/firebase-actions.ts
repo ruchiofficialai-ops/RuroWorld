@@ -5,29 +5,29 @@ import { db } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment } from 'firebase/firestore';
 import type { Post, UserData } from '@/types';
 
-export async function followUser(currentUserId: string, targetUser: UserData) {
-  if (currentUserId === targetUser.uid) {
+export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
+  if (currentUserId === targetUserId) {
     throw new Error("You cannot follow yourself.");
   }
 
   const batch = writeBatch(db);
 
-  if (targetUser.isPrivate) {
+  if (targetUserIsPrivate) {
     // Send a follow request instead of following directly
-    const requestRef = doc(db, `users/${targetUser.uid}/followRequests`, currentUserId);
+    const requestRef = doc(db, `users/${targetUserId}/followRequests`, currentUserId);
     batch.set(requestRef, { 
         timestamp: serverTimestamp(),
         requesterId: currentUserId 
     });
   } else {
     // Public user, follow directly
-    const followingRef = doc(db, `users/${currentUserId}/following`, targetUser.uid);
+    const followingRef = doc(db, `users/${currentUserId}/following`, targetUserId);
     batch.set(followingRef, { timestamp: serverTimestamp() });
-    const followersRef = doc(db, `users/${targetUser.uid}/followers`, currentUserId);
+    const followersRef = doc(db, `users/${targetUserId}/followers`, currentUserId);
     batch.set(followersRef, { timestamp: serverTimestamp() });
     
     // Add notification for public follow
-    const notificationRef = doc(collection(db, `users/${targetUser.uid}/notifications`));
+    const notificationRef = doc(collection(db, `users/${targetUserId}/notifications`));
     batch.set(notificationRef, {
         type: 'follow',
         fromUserId: currentUserId,
