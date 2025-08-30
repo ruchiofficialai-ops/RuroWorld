@@ -207,15 +207,18 @@ export default function ProfilePage() {
   const userVideos = userPosts.filter(p => p.type === 'long-video' || p.type === 'reel');
   const regularPosts = userPosts.filter(p => p.type !== 'long-video' && p.type !== 'reel');
   const savedPosts: Post[] = [];
-  const TABS = [
+
+  const baseTabs = [
     { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
     { value: "videos", icon: Video, label: "Videos", content: loadingPosts ? <PostGridSkeleton /> : userVideos.length > 0 ? <PostGrid items={userVideos} /> : <p className="text-center p-8 text-muted-foreground">No videos yet.</p> },
     { value: "saved", icon: Bookmark, label: "Saved", content: savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> }
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "downloads", icon: Download, label: "Downloads", content: <Link href="/downloads"><p className="text-center p-8 text-muted-foreground hover:underline">View Downloads</p></Link> });
+    baseTabs.push({ value: "downloads", icon: Download, label: "Downloads", content: <Link href="/downloads"><p className="text-center p-8 text-muted-foreground hover:underline">View Downloads</p></Link> });
   }
+
+  const TABS = baseTabs;
 
   const getFollowButton = () => {
       if (isFollowing) {
@@ -286,32 +289,19 @@ export default function ProfilePage() {
           
             {canViewProfile ? (
               <Tabs defaultValue="posts" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
-                  <TabsTrigger value="posts" className="h-full text-xs sm:text-sm"><Grid3x3 className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Posts</span></TabsTrigger>
-                  <TabsTrigger value="videos" className="h-full text-xs sm:text-sm"><Video className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Videos</span></TabsTrigger>
-                  <TabsTrigger value="saved" className="h-full text-xs sm:text-sm"><Bookmark className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
-                   {isOwnProfile && (
-                     <TabsTrigger value="downloads" className="h-full text-xs sm:text-sm"><Download className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Downloads</span></TabsTrigger>
-                   )}
+                <TabsList className="grid w-full grid-cols-4 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
+                  {TABS.map((tab) => (
+                    <TabsTrigger key={tab.value} value={tab.value} className="h-full text-xs sm:text-sm">
+                      <tab.icon className="sm:mr-2 h-5 w-5"/> 
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </TabsTrigger>
+                  ))}
                 </TabsList>
-                <TabsContent value="posts" className="p-0.5 sm:p-1">
-                  {loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
-                </TabsContent>
-                <TabsContent value="videos" className="p-0.5 sm:p-1">
-                   {loadingPosts ? <PostGridSkeleton /> : userVideos.length > 0 ? <PostGrid items={userVideos} /> : <p className="text-center p-8 text-muted-foreground">No videos yet.</p>}
-                </TabsContent>
-                <TabsContent value="saved" className="p-0.5 sm:p-1">
-                   {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}
-                </TabsContent>
-                 {isOwnProfile && (
-                    <TabsContent value="downloads">
-                        <div className="p-4 text-center">
-                            <Button asChild>
-                                <Link href="/downloads">View My Downloads</Link>
-                            </Button>
-                        </div>
-                    </TabsContent>
-                )}
+                 {TABS.map((tab) => (
+                  <TabsContent key={tab.value} value={tab.value} className="p-0.5 sm:p-1">
+                    {tab.content}
+                  </TabsContent>
+                ))}
               </Tabs>
             ) : (
                 <div className="border-t">
@@ -332,5 +322,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
