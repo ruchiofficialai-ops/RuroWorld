@@ -18,12 +18,12 @@ export default function ReelsPage() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"), 
-      where("type", "==", "reel"), 
-      orderBy("createdAt", "desc")
+      where("type", "==", "reel")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      postsData.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
       setReelPosts(postsData);
       setLoading(false);
     });
