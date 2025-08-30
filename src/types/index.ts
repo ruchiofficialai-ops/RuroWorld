@@ -28,7 +28,7 @@ export interface Post {
 
 export interface Story {
   id: string;
-  user: Author;
+  user: UserData;
   imageUrl: string;
   createdAt: string;
 }
@@ -42,8 +42,9 @@ export interface UserData {
     createdAt: Date;
     bio?: string;
     isPrivate?: boolean;
-    followers?: number; 
-    following?: number;
+    followersCount?: number; 
+    followingCount?: number;
+    postsCount?: number;
     followRequests?: any[]; 
 }
 
