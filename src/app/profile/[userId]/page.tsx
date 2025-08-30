@@ -62,7 +62,17 @@ export default function ProfilePage({ params }: { params: { userId: string }}) {
     const userRef = doc(db, "users", userId);
     const unsubUser = onSnapshot(userRef, (doc) => {
       if (doc.exists()) {
-        setProfileUser(doc.data() as UserData);
+        const userData = doc.data() as UserData;
+        if (!userData.username) {
+            // Data might not be fully populated yet, especially for new users
+            getDoc(userRef).then(docSnap => {
+                if (docSnap.exists()) {
+                    setProfileUser(docSnap.data() as UserData);
+                }
+            })
+        } else {
+             setProfileUser(userData);
+        }
       } else {
         // Handle user not found
         router.push('/explore');
@@ -130,7 +140,7 @@ export default function ProfilePage({ params }: { params: { userId: string }}) {
     }
   }
 
-  if (loadingProfile || !profileUser) {
+  if (loadingProfile || !profileUser || !profileUser.username) {
     return (
         <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
             <Card className="glass-card border-none shadow-lg overflow-hidden">
