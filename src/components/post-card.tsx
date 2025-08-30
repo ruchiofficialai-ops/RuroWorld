@@ -14,45 +14,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
-import React, { useState, useRef, MouseEvent } from "react";
+import React, { useState } from "react";
 
 export function PostCard({ post, className }: { post: Post; className?: string }) {
   const [isLiked, setIsLiked] = useState(false);
-  const [showLikeAnimation, setShowLikeAnimation] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    const card = cardRef.current;
-    if (!card) return;
-
-    const { left, top, width, height } = card.getBoundingClientRect();
-    const x = e.clientX - left - width / 2;
-    const y = e.clientY - top - height / 2;
-
-    const rotateX = (y / height) * -3; 
-    const rotateY = (x / width) * 3;
-
-    card.style.setProperty('--rotateX', `${rotateX}deg`);
-    card.style.setProperty('--rotateY', `${rotateY}deg`);
-  };
-
-  const handleMouseLeave = () => {
-    const card = cardRef.current;
-    if (!card) return;
-    card.style.setProperty('--rotateX', '0deg');
-    card.style.setProperty('--rotateY', '0deg');
-  };
 
   const handleLikeClick = () => {
-    if (!isLiked) {
-      setIsLiked(true);
-      setShowLikeAnimation(true);
-      setTimeout(() => {
-        setShowLikeAnimation(false);
-      }, 800); 
-    } else {
-      setIsLiked(false);
-    }
+    setIsLiked(!isLiked);
   };
 
   const isReel = post.type === 'video';
@@ -60,18 +28,11 @@ export function PostCard({ post, className }: { post: Post; className?: string }
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-none sm:rounded-2xl border-none shadow-lg glass-card overflow-hidden transition-all duration-300 [transform-style:preserve-3d] hover:[transform:rotateX(var(--rotateX))_rotateY(var(--rotateY))_translateZ(10px)]";
+    : "rounded-none sm:rounded-2xl border-none shadow-lg glass-card";
 
   return (
     <Card
-      ref={cardRef}
       className={cn(cardClasses, className)}
-      onMouseMove={!isReel ? handleMouseMove : undefined}
-      onMouseLeave={!isReel ? handleMouseLeave : undefined}
-      style={{
-        '--rotateX': '0deg',
-        '--rotateY': '0deg',
-      } as React.CSSProperties}
     >
       {isReel && post.imageUrl && (
         <Image 
@@ -83,7 +44,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
         />
       )}
       
-      <div className={cn(!isReel && "[transform:translateZ(10px)]")}>
+      <div>
         <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
           <Avatar className="h-10 w-10">
             <AvatarImage src={post.author.avatarUrl} alt={post.author.username} data-ai-hint="portrait person" />
@@ -111,11 +72,6 @@ export function PostCard({ post, className }: { post: Post; className?: string }
         
         {!isReel && (
           <CardContent className="p-0 relative">
-             {showLikeAnimation && (
-              <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-                  <Heart className="text-white drop-shadow-lg w-20 h-20 animate-ping-once fill-white" />
-              </div>
-            )}
             {post.type === "image" && post.imageUrl && (
               <div className="relative aspect-square w-full">
                 <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
