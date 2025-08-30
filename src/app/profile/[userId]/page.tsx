@@ -227,10 +227,10 @@ export default function ProfilePage() {
                   </h1>
                   {isOwnProfile ? (
                     <div className="flex gap-2">
-                      <Button variant="secondary" size="sm" asChild>
+                       <Button variant="secondary" size="sm" asChild>
                         <Link href="/profile/edit">Edit Profile</Link>
                       </Button>
-                      <Button variant="outline" size="sm">View Archive</Button>
+                       <Button variant="ghost" size="icon" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
                     </div>
                   ) : (
                     <div className="flex gap-2">
@@ -238,8 +238,7 @@ export default function ProfilePage() {
                         <Button variant="outline" size="sm"><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
                     </div>
                   )}
-                  <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
-                  {isOwnProfile && <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>}
+                   <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
                 </div>
                 <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
                   <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>

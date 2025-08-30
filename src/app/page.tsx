@@ -14,6 +14,7 @@ import { Post } from "@/types";
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppLayout } from "@/components/layout/app-layout";
 
 
 const PostFeedSkeleton = () => (
@@ -58,22 +59,7 @@ export default function Home() {
         </div>
         <h1 className="text-xl font-semibold hidden md:block">Home</h1>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Bell className="h-5 w-5" />
-                <span className="sr-only">Notifications</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>Notifications</SheetTitle>
-              </SheetHeader>
-              <div className="py-4">
-                 <p className="text-center text-muted-foreground">No new notifications.</p>
-              </div>
-            </SheetContent>
-          </Sheet>
+          
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
