@@ -45,23 +45,36 @@ export async function followUser(currentUserId: string, targetUserId: string, ta
 }
 
 export async function unfollowUser(currentUserId: string, targetUserId: string) {
-  const batch = writeBatch(db);
-
   const currentUserRef = doc(db, 'users', currentUserId);
   const targetUserRef = doc(db, 'users', targetUserId);
-
   const followingRef = doc(db, `users/${currentUserId}/following`, targetUserId);
-  batch.delete(followingRef);
-
   const followersRef = doc(db, `users/${targetUserId}/followers`, currentUserId);
-  batch.delete(followersRef);
-  
-  // Decrement counts
-  batch.update(currentUserRef, { followingCount: increment(-1) });
-  batch.update(targetUserRef, { followersCount: increment(-1) });
 
-  await batch.commit();
+  await runTransaction(db, async (transaction) => {
+    const currentUserDoc = await transaction.get(currentUserRef);
+    const targetUserDoc = await transaction.get(targetUserRef);
+
+    if (!currentUserDoc.exists() || !targetUserDoc.exists()) {
+      throw "One of the users in the transaction does not exist.";
+    }
+
+    // Perform the deletes
+    transaction.delete(followingRef);
+    transaction.delete(followersRef);
+
+    // Safely decrement counts
+    const currentFollowingCount = currentUserDoc.data().followingCount || 0;
+    if (currentFollowingCount > 0) {
+      transaction.update(currentUserRef, { followingCount: increment(-1) });
+    }
+    
+    const targetFollowersCount = targetUserDoc.data().followersCount || 0;
+    if (targetFollowersCount > 0) {
+      transaction.update(targetUserRef, { followersCount: increment(-1) });
+    }
+  });
 }
+
 
 export async function cancelFollowRequest(currentUserId: string, targetUserId: string) {
     const requestRef = doc(db, `users/${targetUserId}/followRequests`, currentUserId);
@@ -137,16 +150,24 @@ export async function unlikePost(userId: string, postId: string) {
         const postDoc = await transaction.get(postRef);
         if (!postDoc.exists()) return;
 
-        const currentLikes = postDoc.data().likes || {};
+        const postData = postDoc.data();
+        const currentLikes = postData.likes || {};
+        
         if (currentLikes[userId]) {
-            // Using update with increment(-1) is safer for concurrent unlikes
+            const currentLikesCount = postData.likesCount || 0;
+            const newLikesCount = currentLikesCount > 0 ? currentLikesCount - 1 : 0;
+            
             transaction.update(postRef, {
-                [`likes.${userId}`]: deleteDoc, // Firestore V9 syntax to delete a field
-                likesCount: increment(-1)
+                [`likes.${userId}`]: deleteField(),
+                likesCount: newLikesCount
             });
         }
     });
 }
+
+// NOTE: We are importing deleteField from the firestore package but since we are in a 'use server' file, 
+// we cannot add top-level imports. The bundler should handle this correctly.
+const { deleteField } = await import('firebase/firestore');
 
 export async function addComment(
     postId: string,
