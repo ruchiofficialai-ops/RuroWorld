@@ -34,7 +34,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
   return (
     <Wrapper>
       <div 
-        className={cn("relative w-full overflow-hidden rounded-md group cursor-pointer", className)}
+        className={cn("relative w-full h-full overflow-hidden rounded-md group cursor-pointer", className)}
       >
         {(post.type === 'image' || isVideo) && post.imageUrl && (
           <Image
@@ -77,7 +77,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
 };
 
 const ExploreGridSkeleton = () => (
-  <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+  <div className="grid grid-cols-3 auto-rows-[150px] sm:auto-rows-[200px] md:auto-rows-[250px] gap-1">
     {[...Array(12)].map((_, i) => <Skeleton key={i} className="w-full h-full" />)}
   </div>
 );
@@ -177,24 +177,24 @@ export default function ExplorePage() {
   const getGridItemClass = (index: number) => {
     const pattern = index % 10;
     switch (pattern) {
-      case 0: return "col-span-1 row-span-2 aspect-[9/16]";
-      case 1: return "aspect-square";
-      case 2: return "aspect-square";
-      case 3: return "col-span-2 row-span-2 aspect-square";
-      case 4: return "aspect-square";
-      case 5: return "aspect-square";
-      case 6: return "col-span-1 row-span-2 aspect-[9/16]";
-      case 7: return "aspect-square";
-      case 8: return "aspect-square";
-      case 9: return "col-span-2 aspect-video";
-      default: return "aspect-square";
+      case 0: return "col-span-1 row-span-2";
+      case 1: return "";
+      case 2: return "";
+      case 3: return "col-span-2 row-span-2";
+      case 4: return "";
+      case 5: return "";
+      case 6: return "col-span-1 row-span-2";
+      case 7: return "";
+      case 8: return "";
+      case 9: return "col-span-2";
+      default: return "";
     }
   }
 
   const showTabs = searchQuery.length > 0;
 
   return (
-    <main className="p-2 sm:p-4 lg:p-6">
+    <main className="container mx-auto max-w-4xl p-2 sm:p-4 lg:p-6">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
         <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
         <div className="relative w-full max-w-xs">
@@ -222,7 +222,7 @@ export default function ExplorePage() {
                     {loading ? (
                         <ExploreGridSkeleton />
                     ) : filteredPosts.length > 0 ? (
-                        <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+                        <div className="grid grid-cols-3 auto-rows-[150px] sm:auto-rows-[200px] md:auto-rows-[250px] gap-1">
                         {filteredPosts.map((post, index) => (
                             <ExploreGridItem 
                             key={post.id} 
