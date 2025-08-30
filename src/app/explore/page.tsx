@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
 import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
+import { posts as dummyPosts } from '@/lib/dummy-data';
 
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
@@ -113,8 +114,13 @@ export default function ExplorePage() {
         } as Post
       });
       
-      setAllPosts(postsData);
-      setFilteredPosts(postsData);
+      let combinedPosts = [...postsData];
+      if (postsData.length === 0) {
+        combinedPosts = [...dummyPosts];
+      }
+
+      setAllPosts(combinedPosts);
+      setFilteredPosts(combinedPosts);
       if(loading) setLoading(false);
     });
 

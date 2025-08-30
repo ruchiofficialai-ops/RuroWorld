@@ -78,6 +78,21 @@ export const posts: Post[] = [
     commentsCount: 88,
     createdAt: Timestamp.fromDate(new Date()),
   },
+  {
+    id: 'big-buck-bunny',
+    authorId: 'google',
+    authorUsername: 'Google',
+    authorAvatarUrl: 'https://www.google.com/images/branding/googlelogo/1x/googlelogo_color_272x92dp.png',
+    type: 'long-video',
+    title: 'Big Buck Bunny',
+    textContent: 'A short computer-animated comedy film by the Blender Institute, part of the Blender Foundation.',
+    videoUrl: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    imageUrl: 'https://storage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg',
+    likes: {},
+    likesCount: 15000,
+    commentsCount: 800,
+    createdAt: Timestamp.fromDate(new Date('2008-05-30')),
+  }
 ];
 
 export const stories: Story[] = [];
