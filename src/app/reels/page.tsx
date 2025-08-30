@@ -18,12 +18,13 @@ export default function ReelsPage() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"), 
-      where("type", "==", "reel"),
-      orderBy("likesCount", "desc")
+      where("type", "==", "reel")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      // Sort on the client-side to avoid composite index requirement
+      postsData.sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0));
       setReelPosts(postsData);
       setLoading(false);
     });
