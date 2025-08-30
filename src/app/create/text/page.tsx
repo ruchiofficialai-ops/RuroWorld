@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, Wand2, Image as ImageIcon } from 'lucide-react';
-import { generateShayariTemplates } from '@/ai/flows/generate-shayari-templates';
 import { generateImage, GenerateImageOutput } from '@/ai/flows/generate-image-flow';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { Input } from '@/components/ui/input';
+import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export default function CreateTextPostPage() {
   const [text, setText] = useState('');
@@ -18,6 +20,8 @@ export default function CreateTextPostPage() {
   const [generatedImage, setGeneratedImage] = useState<GenerateImageOutput | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
+  const { user, userData } = useUser();
+  const router = useRouter();
 
   const handleGenerateImage = async () => {
     if (!text.trim()) {
@@ -45,16 +49,44 @@ export default function CreateTextPostPage() {
   };
 
   const handlePost = async () => {
+    if (!text.trim() || !user || !userData) {
+      toast({
+        title: 'Cannot create post',
+        description: 'You must be logged in and have some content to post.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsPosting(true);
-    // TODO: Implement post creation logic (e.g., save to Firestore)
-    console.log('Posting:', { text, imageUrl: generatedImage?.imageUrl });
-    await new Promise((resolve) => setTimeout(resolve, 1500)); // Simulate network request
-    toast({
-      title: 'Post Created!',
-      description: 'Your Shayari has been shared with the world.',
-    });
-    setIsPosting(false);
-    // router.push('/'); // Redirect after posting
+    try {
+      await addDoc(collection(db, 'posts'), {
+        authorId: user.uid,
+        authorUsername: userData.username,
+        authorAvatarUrl: userData.photoURL,
+        type: generatedImage ? 'image' : 'text',
+        textContent: text,
+        imageUrl: generatedImage?.imageUrl || null,
+        likes: 0,
+        comments: 0,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: 'Post Created!',
+        description: 'Your Shayari has been shared with the world.',
+      });
+      router.push('/');
+    } catch (error) {
+       console.error('Error creating post:', error);
+       toast({
+        title: 'Post Creation Failed',
+        description: 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsPosting(false);
+    }
   };
 
   return (

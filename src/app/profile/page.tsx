@@ -5,16 +5,22 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { posts } from "@/lib/dummy-data";
 import { Settings, UserPlus, Grid3x3, Video, Bookmark, LogOut, UserCheck, MessageCircle } from "lucide-react";
 import type { Post } from "@/types";
 import { useUser } from "@/hooks/use-user";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
+const PostGridSkeleton = () => (
+  <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
+    {[...Array(6)].map((_, i) => <Skeleton key={i} className="aspect-square w-full" />)}
+  </div>
+);
 
 const PostGrid = ({ items }: { items: Post[] }) => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -33,21 +39,36 @@ const PostGrid = ({ items }: { items: Post[] }) => (
 );
 
 export default function ProfilePage() {
-  const { user, userData, loading } = useUser();
+  const { user, userData, loading: userLoading } = useUser();
   const router = useRouter();
+
+  const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
 
   // This would be dynamic in a real app based on whose profile is being viewed.
   // For now, we'll simulate viewing both our own and another user's profile.
   const isOwnProfile = true; 
   const [isFollowing, setIsFollowing] = useState(false);
-  
-  // Dummy stats
+
+  useEffect(() => {
+    if (user) {
+      setLoadingPosts(true);
+      const q = query(collection(db, "posts"), where("authorId", "==", user.uid), orderBy("createdAt", "desc"));
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+        setUserPosts(postsData);
+        setLoadingPosts(false);
+      });
+      return () => unsubscribe();
+    }
+  }, [user]);
+
+  const postsCount = userPosts.length;
+  // Dummy stats for now
   const followersCount = isFollowing ? 1235 : 1234;
   const followingCount = 210;
-  const postsCount = posts.filter(p => p.author.id === 'user1').length;
 
-
-  if (loading) {
+  if (userLoading) {
     return <div className="flex items-center justify-center h-screen"><p>Loading profile...</p></div>;
   }
   
@@ -57,9 +78,9 @@ export default function ProfilePage() {
     return null;
   }
 
-  const userPosts = posts.filter(p => p.author.id === user.uid && p.type !== 'video');
-  const userReels = posts.filter(p => p.author.id === user.uid && p.type === 'video');
-  const savedPosts = posts.slice(2, 5); // Dummy data for saved posts
+  const userReels = userPosts.filter(p => p.type === 'video');
+  const regularPosts = userPosts.filter(p => p.type !== 'video');
+  const savedPosts: Post[] = []; // Dummy data for saved posts
 
   const handleLogout = async () => {
     await auth.signOut();
@@ -78,7 +99,7 @@ export default function ProfilePage() {
           <div className="p-4 sm:p-6 lg:p-8">
             <header className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
               <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
-                <AvatarImage src={userData.photoURL} alt={userData.username} data-ai-hint="portrait person" />
+                <AvatarImage src={userData.photoURL || undefined} alt={userData.username} data-ai-hint="portrait person" />
                 <AvatarFallback>{userData.username.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="space-y-3 sm:space-y-4 text-center sm:text-left">
@@ -123,13 +144,13 @@ export default function ProfilePage() {
               <TabsTrigger value="saved" className="h-full text-xs sm:text-sm"><Bookmark className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
             </TabsList>
             <TabsContent value="posts" className="p-0.5 sm:p-1">
-              {userPosts.length > 0 ? <PostGrid items={userPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
+              {loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
             </TabsContent>
             <TabsContent value="reels" className="p-0.5 sm:p-1">
-              {userReels.length > 0 ? <PostGrid items={userReels} /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>}
+               {loadingPosts ? <PostGridSkeleton /> : userReels.length > 0 ? <PostGrid items={userReels} /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>}
             </TabsContent>
             <TabsContent value="saved" className="p-0.5 sm:p-1">
-              {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}
+               {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}
             </TabsContent>
           </Tabs>
         </CardContent>

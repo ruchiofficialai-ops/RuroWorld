@@ -5,13 +5,15 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
-import { posts } from '@/lib/dummy-data';
 import type { Post } from '@/types';
 import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   return (
@@ -25,7 +27,6 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
           alt={post.textContent || `Post by ${post.author.username}`}
           fill
           className="object-cover transition-transform duration-300 group-hover:scale-105"
-          data-ai-hint={post.aiHint || 'fashion style'}
         />
       )}
       {post.type === 'video' && post.imageUrl && (
@@ -35,7 +36,6 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
             alt={post.textContent || `Reel by ${post.author.username}`}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
-            data-ai-hint={post.aiHint || 'video content'}
           />
            <div className="absolute top-2 right-2">
             <PlayCircle className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
@@ -63,19 +63,40 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
   );
 };
 
+const ExploreGridSkeleton = () => (
+  <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+    {[...Array(12)].map((_, i) => <Skeleton key={i} className="w-full h-full" />)}
+  </div>
+);
+
+
 export default function ExplorePage() {
+  const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredPosts, setFilteredPosts] = useState(posts);
+  const [filteredPosts, setFilteredPosts] = useState<Post[]>([]);
+
+  useEffect(() => {
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      setAllPosts(postsData);
+      setFilteredPosts(postsData);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const lowercasedQuery = searchQuery.toLowerCase();
-    const newFilteredPosts = posts.filter(post => 
+    const newFilteredPosts = allPosts.filter(post => 
       post.author.username.toLowerCase().includes(lowercasedQuery) ||
       (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery))
     );
     setFilteredPosts(newFilteredPosts);
-  }, [searchQuery]);
+  }, [searchQuery, allPosts]);
 
   const handlePostClick = (post: Post) => {
     setSelectedPost(post);
@@ -121,7 +142,9 @@ export default function ExplorePage() {
 
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0.5 sm:p-1">
-          {filteredPosts.length > 0 ? (
+          {loading ? (
+            <ExploreGridSkeleton />
+          ) : filteredPosts.length > 0 ? (
             <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
               {filteredPosts.map((post, index) => (
                 <ExploreGridItem 
@@ -134,7 +157,9 @@ export default function ExplorePage() {
             </div>
           ) : (
              <div className="text-center py-20">
-              <p className="text-muted-foreground">No posts found for &quot;{searchQuery}&quot;.</p>
+              <p className="text-muted-foreground">
+                {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
+              </p>
             </div>
           )}
         </CardContent>

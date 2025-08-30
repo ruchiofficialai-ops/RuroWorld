@@ -15,6 +15,7 @@ import {
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
 import React, { useState } from "react";
+import { formatDistanceToNow } from 'date-fns';
 
 export function PostCard({ post, className }: { post: Post; className?: string }) {
   const [isLiked, setIsLiked] = useState(false);
@@ -29,6 +30,8 @@ export function PostCard({ post, className }: { post: Post; className?: string }
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
     : "rounded-none sm:rounded-2xl border-none shadow-lg glass-card";
+    
+  const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
   return (
     <Card
@@ -52,7 +55,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
           </Avatar>
           <div className="flex-1">
             <p className="font-bold text-sm sm:text-base">{post.author.username}</p>
-            <p className="text-xs text-muted-foreground">{post.createdAt}</p>
+            <p className="text-xs text-muted-foreground">{createdAt}</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

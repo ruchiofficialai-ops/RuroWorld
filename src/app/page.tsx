@@ -1,15 +1,43 @@
 
+'use client';
+
 import { PostCard } from "@/components/post-card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { posts, stories, dummyUser } from "@/lib/dummy-data";
+import { stories, dummyUser } from "@/lib/dummy-data";
 import { Bell, Search, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
+import { useEffect, useState } from "react";
+import { Post } from "@/types";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Skeleton } from "@/components/ui/skeleton";
+
+
+const PostFeedSkeleton = () => (
+  <div className="space-y-4 sm:space-y-6 mt-4">
+    <Skeleton className="w-full h-96 rounded-2xl" />
+    <Skeleton className="w-full h-80 rounded-2xl" />
+  </div>
+);
 
 export default function Home() {
-  const feedPosts = posts.filter(post => post.type !== 'video');
+  const [feedPosts, setFeedPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      setFeedPosts(postsData.filter(post => post.type !== 'video'));
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
 
   return (
     <div>
@@ -60,11 +88,15 @@ export default function Home() {
       <main className="flex flex-col items-center p-0 sm:p-4 lg:p-6">
         <div className="w-full max-w-xl">
           <StoriesBar stories={stories} currentUser={dummyUser} />
-          <div className="space-y-4 sm:space-y-6 mt-4">
-            {feedPosts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
+           {loading ? (
+            <PostFeedSkeleton />
+           ) : (
+            <div className="space-y-4 sm:space-y-6 mt-4">
+                {feedPosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+                ))}
+            </div>
+           )}
         </div>
       </main>
     </div>
