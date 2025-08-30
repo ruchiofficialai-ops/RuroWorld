@@ -46,7 +46,8 @@ export interface UserData {
     followersCount: number; 
     followingCount: number;
     postsCount: number;
-    followRequests?: any[]; 
+    followRequests?: any[];
+    isPremium?: boolean; 
 }
 
 
@@ -76,4 +77,11 @@ export interface Comment {
     repliesCount?: number;
     parentId: string | null;
     replies?: Comment[];
+}
+
+export interface OfflineVideo {
+    id: string;
+    postData: Post;
+    videoBlob: Blob;
+    downloadedAt: Date;
 }

@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CommentSection } from '@/components/comment-section';
-import { Share2, Download, Heart, UserPlus, UserCheck } from 'lucide-react';
+import { Share2, Download, Heart, UserPlus, UserCheck, HardDriveDownload, MonitorDown, Trash2 } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { followUser, unfollowUser, likePost, unlikePost } from '@/lib/firebase-actions';
 import { formatDistanceToNow } from 'date-fns';
@@ -18,6 +18,15 @@ import { Card } from '@/components/ui/card';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
+import { useToast } from '@/hooks/use-toast';
+import { saveVideoForOffline, isVideoOffline, deleteOfflineVideo } from '@/lib/indexeddb';
 
 const WatchPageSkeleton = () => (
     <div className="container mx-auto max-w-7xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -46,7 +55,8 @@ const WatchPageSkeleton = () => (
 export default function WatchPage() {
     const params = useParams();
     const postId = params.postId as string;
-    const { user: currentUser } = useUser();
+    const { user: currentUser, userData } = useUser();
+    const { toast } = useToast();
     
     const [post, setPost] = useState<Post | null>(null);
     const [author, setAuthor] = useState<UserData | null>(null);
@@ -55,9 +65,12 @@ export default function WatchPage() {
     const [isFollowing, setIsFollowing] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
     const [likesCount, setLikesCount] = useState(0);
+    const [isOffline, setIsOffline] = useState(false);
 
     useEffect(() => {
         if (!postId) return;
+        
+        isVideoOffline(postId).then(setIsOffline);
 
         // Fetch the main post
         const postRef = doc(db, 'posts', postId);
@@ -129,6 +142,7 @@ export default function WatchPage() {
                         followersCount: 123,
                         followingCount: 45,
                         postsCount: 12,
+                        isPremium: true, // For demo
                         createdAt: new Date(),
                     });
                     // For dummy data, we won't show related posts for simplicity
@@ -171,6 +185,48 @@ export default function WatchPage() {
             await likePost(currentUser.uid, post);
         }
     };
+    
+    const handleSaveOffline = async () => {
+        if (!post?.videoUrl) return;
+        toast({ title: "Downloading...", description: "Video is being saved for offline viewing." });
+        try {
+            await saveVideoForOffline(post);
+            setIsOffline(true);
+            toast({ title: "Download Complete!", description: "Video is now available in your Downloads." });
+        } catch (error) {
+            console.error("Failed to save video for offline:", error);
+            toast({ title: "Download Failed", variant: "destructive" });
+        }
+    };
+
+    const handleRemoveOffline = async () => {
+        if (!post) return;
+        await deleteOfflineVideo(post.id);
+        setIsOffline(false);
+        toast({ title: "Video Removed", description: "The video has been removed from your offline downloads." });
+    };
+
+    const handleDirectDownload = async () => {
+        if (!post?.videoUrl) return;
+        toast({ title: "Starting Download..." });
+        try {
+            // Using a proxy is better for CORS and naming, but for simplicity, we'll do a direct link.
+            const response = await fetch(post.videoUrl);
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `${post.title || post.id}.mp4`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+        } catch (error) {
+            console.error("Direct download failed:", error);
+            toast({ title: "Download Failed", variant: "destructive" });
+        }
+    }
 
     if (loading) {
         return <WatchPageSkeleton />;
@@ -225,7 +281,35 @@ export default function WatchPage() {
                                 <Heart className={cn("mr-2 h-4 w-4", isLiked && "fill-destructive text-destructive")} /> {likesCount}
                             </Button>
                             <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
-                            <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Download</Button>
+                            
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Download</Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    {isOffline ? (
+                                        <DropdownMenuItem onClick={handleRemoveOffline}>
+                                            <Trash2 className="mr-2 h-4 w-4 text-destructive"/>
+                                            <span>Remove from Downloads</span>
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <DropdownMenuItem onClick={handleSaveOffline}>
+                                            <MonitorDown className="mr-2 h-4 w-4"/>
+                                            <span>Save Offline</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    {userData?.isPremium && (
+                                        <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem onClick={handleDirectDownload}>
+                                            <HardDriveDownload className="mr-2 h-4 w-4 text-primary"/>
+                                            <span className="text-primary">Direct Download</span>
+                                        </DropdownMenuItem>
+                                        </>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
                         </div>
                     </div>
 

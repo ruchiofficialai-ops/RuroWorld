@@ -47,6 +47,7 @@ export default function LoginPage() {
                 postsCount: 0,
                 isPrivate: false,
                 bio: '',
+                isPremium: false,
             });
             router.push('/choose-username');
         } else {
