@@ -33,7 +33,9 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   }, [user, userData, loading, router, pathname]);
 
   if (loading) {
-    return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
+    // Return null during loading to prevent hydration mismatch.
+    // The AppLayout will show a loading state if needed.
+    return null;
   }
 
   // Prevent flash of content
