@@ -24,7 +24,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
       {post.type === 'image' && post.imageUrl && (
         <Image
           src={post.imageUrl}
-          alt={post.textContent || `Post by ${post.author.username}`}
+          alt={post.textContent || `Post by ${post.author?.username}`}
           fill
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
@@ -33,7 +33,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
         <>
           <Image
             src={post.imageUrl}
-            alt={post.textContent || `Reel by ${post.author.username}`}
+            alt={post.textContent || `Reel by ${post.author?.username}`}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
@@ -80,7 +80,18 @@ export default function ExplorePage() {
   useEffect(() => {
     const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      const postsData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+          id: doc.id,
+          ...data,
+          author: {
+            id: data.authorId,
+            username: data.authorUsername,
+            avatarUrl: data.authorAvatarUrl
+          }
+        } as Post
+      });
       setAllPosts(postsData);
       setFilteredPosts(postsData);
       setLoading(false);
@@ -92,7 +103,7 @@ export default function ExplorePage() {
   useEffect(() => {
     const lowercasedQuery = searchQuery.toLowerCase();
     const newFilteredPosts = allPosts.filter(post => 
-      post.author.username.toLowerCase().includes(lowercasedQuery) ||
+      post.author?.username?.toLowerCase().includes(lowercasedQuery) ||
       (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery))
     );
     setFilteredPosts(newFilteredPosts);

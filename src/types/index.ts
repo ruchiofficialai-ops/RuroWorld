@@ -12,7 +12,10 @@ export type PostType = 'text' | 'image' | 'video';
 
 export interface Post {
   id: string;
-  author: Author;
+  authorId: string;
+  authorUsername: string;
+  authorAvatarUrl: string | null;
+  author: Author; // Added for easier access in components
   type: PostType;
   textContent?: string;
   imageUrl?: string | null;

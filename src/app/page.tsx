@@ -30,7 +30,18 @@ export default function Home() {
   useEffect(() => {
     const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      const postsData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+          id: doc.id,
+          ...data,
+          author: {
+            id: data.authorId,
+            username: data.authorUsername,
+            avatarUrl: data.authorAvatarUrl
+          }
+        } as Post
+      });
       setFeedPosts(postsData.filter(post => post.type !== 'video'));
       setLoading(false);
     });

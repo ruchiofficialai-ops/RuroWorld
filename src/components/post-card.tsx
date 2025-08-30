@@ -33,6 +33,10 @@ export function PostCard({ post, className }: { post: Post; className?: string }
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
+  if (!post.author) {
+    return null; // Or a loading/error state
+  }
+
   return (
     <Card
       className={cn(cardClasses, className)}
@@ -50,7 +54,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
       <div>
         <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
           <Avatar className="h-10 w-10">
-            <AvatarImage src={post.author.avatarUrl} alt={post.author.username} data-ai-hint="portrait person" />
+            <AvatarImage src={post.author.avatarUrl || undefined} alt={post.author.username} data-ai-hint="portrait person" />
             <AvatarFallback>{post.author.username.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
