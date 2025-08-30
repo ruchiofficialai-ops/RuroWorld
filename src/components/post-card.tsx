@@ -124,12 +124,14 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
       
       <div>
         <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
-            <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
+              <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+          </Link>
           <div className="flex-1">
-            <p className="font-bold text-sm sm:text-base">{post.authorUsername}</p>
+            <Link href={`/profile/${post.authorId}`}><p className="font-bold text-sm sm:text-base hover:underline">{post.authorUsername}</p></Link>
             <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
           </div>
           <DropdownMenu>

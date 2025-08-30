@@ -123,7 +123,7 @@ export default function CreateLongVideoPage() {
         <div className="text-center">
           <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Upload Long Video</h1>
           <p className="mt-2 text-base sm:text-lg text-muted-foreground">
-            Share your story, tutorial, or vlog with the world.
+            Share your story, tutorial, or vlog with the world. Use #hashtags to reach more people.
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">

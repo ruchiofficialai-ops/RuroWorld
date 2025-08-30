@@ -36,7 +36,8 @@ export default function Home() {
 
     const q = query(
       collection(db, "posts"),
-      where("type", "in", ["text", "image", "long-video"])
+      where("type", "in", ["text", "image", "long-video"]),
+      orderBy("createdAt", "desc")
     );
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
@@ -51,7 +52,6 @@ export default function Home() {
           }
         } as Post
       });
-      postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
       setFeedPosts(postsData);
       setLoading(false);
     });
