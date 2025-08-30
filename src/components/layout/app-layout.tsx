@@ -26,11 +26,15 @@ const navItems = [
 
 const BottomNavBar = () => {
   const pathname = usePathname();
-  const bottomNavItems = navItems;
+  const bottomNavItems = navItems.filter(item => item.href !== '/reels' || pathname === '/reels');
+  if (pathname === '/reels') {
+    return null;
+  }
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex justify-around h-16 items-center">
-        {bottomNavItems.map((item) => (
+        {navItems.map((item) => (
           <Link 
             href={item.href} 
             key={item.label} 

@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Image, Video, Type } from "lucide-react";
+import Link from "next/link";
 
 export default function CreatePage() {
   return (
@@ -22,13 +23,15 @@ export default function CreatePage() {
                     <CardDescription>Create a short, engaging video.</CardDescription>
                 </CardHeader>
             </Card>
-            <Card className="glass-card border-none shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all cursor-pointer">
-                <CardHeader className="items-center gap-4 p-8">
-                    <Type className="w-12 h-12 text-accent"/>
-                    <CardTitle>Text/Shayari</CardTitle>
-                    <CardDescription>Write your thoughts or poetry.</CardDescription>
-                </CardHeader>
-            </Card>
+            <Link href="/create/text">
+              <Card className="glass-card border-none shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all cursor-pointer h-full">
+                  <CardHeader className="items-center gap-4 p-8">
+                      <Type className="w-12 h-12 text-accent"/>
+                      <CardTitle>Text/Shayari</CardTitle>
+                      <CardDescription>Write your thoughts or poetry.</CardDescription>
+                  </CardHeader>
+              </Card>
+            </Link>
         </div>
       </div>
     </main>
