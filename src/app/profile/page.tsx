@@ -1,9 +1,10 @@
+
 import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { dummyUser, posts } from "@/lib/dummy-data";
-import { Settings, UserPlus, Grid3x3, Video, Bookmark } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Video, Bookmark, MessageCircle, Share } from "lucide-react";
 import type { Post } from "@/types";
 
 const PostGrid = ({ items }: { items: Post[] }) => (
@@ -24,6 +25,8 @@ const PostGrid = ({ items }: { items: Post[] }) => (
 
 export default function ProfilePage() {
   const user = dummyUser;
+  const isOwnProfile = true; // This would be dynamic in a real app
+
   const userPosts = posts.filter(p => p.author.id === user.id && p.type !== 'video');
   const userReels = posts.filter(p => p.author.id === user.id && p.type === 'video');
   const savedPosts = posts.slice(2, 5); // Dummy data for saved posts
@@ -39,7 +42,17 @@ export default function ProfilePage() {
           <div className="space-y-4 text-center sm:text-left">
             <div className="flex items-center gap-4 justify-center sm:justify-start">
               <h1 className="text-2xl font-light">{user.username}</h1>
-              <Button variant="secondary"><UserPlus className="mr-2 h-4 w-4"/>Follow</Button>
+              {isOwnProfile ? (
+                <>
+                  <Button variant="secondary">Edit Profile</Button>
+                  <Button variant="outline">Share Profile</Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="secondary"><UserPlus className="mr-2 h-4 w-4"/>Follow</Button>
+                  <Button variant="outline"><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
+                </>
+              )}
               <Button variant="ghost" size="icon"><Settings className="h-5 w-5"/></Button>
             </div>
             <div className="flex items-center gap-8 justify-center sm:justify-start">
