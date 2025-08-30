@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, ChangeEvent } from 'react';
+import { useState, useEffect, ChangeEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Camera } from 'lucide-react';
+import { ImageCropper } from '@/components/image-cropper';
 
 export default function EditProfilePage() {
   const { user, userData, loading: userLoading } = useUser();
@@ -25,8 +26,11 @@ export default function EditProfilePage() {
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
-  const [profileImage, setProfileImage] = useState<File | null>(null);
+  
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [croppedImage, setCroppedImage] = useState<Blob | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -43,10 +47,14 @@ export default function EditProfilePage() {
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setProfileImage(file);
-      setPreviewImage(URL.createObjectURL(file));
+      setImageToCrop(URL.createObjectURL(file));
     }
   };
+
+  const onCropComplete = useCallback((croppedAreaPixels: any) => {
+    // This function will be called by ImageCropper with the cropped blob
+    // For now we just set it in state
+  }, []);
 
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,9 +65,9 @@ export default function EditProfilePage() {
       const userRef = doc(db, 'users', user.uid);
       let photoURL = userData?.photoURL;
 
-      if (profileImage) {
+      if (croppedImage) {
         const storageRef = ref(storage, `profile_pictures/${user.uid}`);
-        const snapshot = await uploadBytes(storageRef, profileImage);
+        const snapshot = await uploadBytes(storageRef, croppedImage);
         photoURL = await getDownloadURL(snapshot.ref);
       }
 
@@ -71,7 +79,7 @@ export default function EditProfilePage() {
       });
 
       toast({ title: 'Profile updated successfully!' });
-      router.push('/profile');
+      router.push(`/profile/${user.uid}`);
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
@@ -86,6 +94,22 @@ export default function EditProfilePage() {
 
   if (userLoading) {
     return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
+  }
+  
+  if (imageToCrop) {
+      return (
+        <ImageCropper 
+          imageSrc={imageToCrop}
+          onCropComplete={(blob) => {
+            setCroppedImage(blob);
+            setPreviewImage(URL.createObjectURL(blob));
+            setImageToCrop(null);
+          }}
+          onCancel={() => {
+            setImageToCrop(null);
+          }}
+        />
+      )
   }
 
   return (
