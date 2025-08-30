@@ -8,6 +8,7 @@ const firebaseConfig = {
   appId: "1:1007594318848:web:ea3b8c94ca93e4347afce5",
   storageBucket: "ruroworld.firebasestorage.app",
   apiKey: "AIzaSyCSoLDNaNDFV2UDQw6c2OKmTRtpni6nmmY",
+  authDomain: "ruroworld.firebaseapp.com",
   messagingSenderId: "1007594318848",
 };
 
