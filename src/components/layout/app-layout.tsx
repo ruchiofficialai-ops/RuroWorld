@@ -287,7 +287,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <main className="flex-1 pb-16 md:pb-0 md:max-w-2xl md:mx-auto">
+        <main className="flex-1 pb-16 md:pb-0 md:max-w-4xl md:mx-auto">
           {children}
         </main>
         <BottomNavBar />
