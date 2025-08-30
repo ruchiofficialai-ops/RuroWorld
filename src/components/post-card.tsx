@@ -18,7 +18,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-2xl border-none shadow-lg glass-card overflow-hidden transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]";
+    : "rounded-none sm:rounded-2xl border-none shadow-lg glass-card overflow-hidden transition-all duration-300 hover:shadow-2xl sm:hover:scale-[1.01]";
 
   return (
     <Card className={cn(cardClasses, className)}>
@@ -32,18 +32,18 @@ export function PostCard({ post, className }: { post: Post; className?: string }
         />
       )}
       
-      <CardHeader className={cn("flex flex-row items-center gap-4 p-4", isReel ? "bg-black/20" : "")}>
-        <Avatar>
+      <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
+        <Avatar className="h-10 w-10">
           <AvatarImage src={post.author.avatarUrl} alt={post.author.username} data-ai-hint="portrait person" />
           <AvatarFallback>{post.author.username.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <p className="font-bold text-foreground">{post.author.username}</p>
+          <p className="font-bold text-sm sm:text-base text-foreground">{post.author.username}</p>
           <p className="text-xs text-muted-foreground">{post.createdAt}</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="h-8 w-8">
               <MoreHorizontal className="h-5 w-5" />
               <span className="sr-only">More options</span>
             </Button>
@@ -66,7 +66,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
           )}
           {hasTextContent && (
             <div className={`p-4 ${post.type === 'text' ? 'min-h-[200px] bg-primary/10 flex items-center justify-center text-center' : ''}`}>
-               <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-xl font-headline' : 'text-sm'}`}>
+               <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'}`}>
                 {post.textContent}
               </p>
             </div>
@@ -76,12 +76,12 @@ export function PostCard({ post, className }: { post: Post; className?: string }
 
       {isReel && (
         <div className="flex-1 flex items-center justify-center">
-          <PlayCircle className="h-20 w-20 text-white/70 drop-shadow-lg" />
+          <PlayCircle className="h-16 w-16 sm:h-20 sm:w-20 text-white/70 drop-shadow-lg" />
         </div>
       )}
 
-      <CardFooter className={cn("flex items-end p-4", isReel ? "flex-row" : "flex-col items-start gap-2")}>
-        {!isReel && hasTextContent && (
+      <CardFooter className={cn("flex items-end p-3 sm:p-4", isReel ? "flex-row" : "flex-col items-start gap-2")}>
+        {!isReel && hasTextContent && post.type !== 'text' &&(
            <p className="text-sm pb-2">{post.textContent}</p>
         )}
         <div className={cn("flex w-full items-center", isReel ? "gap-4" : "gap-1")}>
@@ -90,7 +90,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
               <p className="font-semibold text-sm">{post.textContent}</p>
             )}
             <p className="text-sm font-semibold">{post.likes.toLocaleString()} likes</p>
-            {post.comments > 0 && !isReel && <p className="text-sm text-muted-foreground">View all {post.comments.toLocaleString()} comments</p>}
+            {post.comments > 0 && !isReel && <p className="text-xs sm:text-sm text-muted-foreground">View all {post.comments.toLocaleString()} comments</p>}
           </div>
 
           <div className={cn("flex", isReel ? "flex-col gap-4" : "gap-1")}>

@@ -37,23 +37,23 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
             data-ai-hint={post.aiHint || 'video content'}
           />
            <div className="absolute top-2 right-2">
-            <PlayCircle className="h-6 w-6 text-white drop-shadow-lg" />
+            <PlayCircle className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
           </div>
         </>
       )}
       {post.type === 'text' && (
         <div className="flex h-full w-full items-center justify-center bg-primary/10 p-4 transition-colors group-hover:bg-primary/20">
-          <Type className="h-8 w-8 text-primary" />
+          <Type className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
         </div>
       )}
       <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="flex items-center gap-4 text-white">
-          <div className="flex items-center gap-1">
-            <Heart className="w-5 h-5" />
+        <div className="flex items-center gap-2 sm:gap-4 text-white">
+          <div className="flex items-center gap-1 text-xs sm:text-sm">
+            <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>{post.likes.toLocaleString()}</span>
           </div>
-          <div className="flex items-center gap-1">
-            <MessageCircle className="w-5 h-5" />
+          <div className="flex items-center gap-1 text-xs sm:text-sm">
+            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>{post.comments.toLocaleString()}</span>
           </div>
         </div>
@@ -93,16 +93,16 @@ export default function ExplorePage() {
   }
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
-        <h1 className="text-4xl font-bold font-headline text-primary">Explore</h1>
+    <main className="p-2 sm:p-4 lg:p-6">
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
+        <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
         <div className="relative w-full max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           <Input placeholder="Search posts, #shayari..." className="pl-10" />
         </div>
       </div>
 
-      <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-1 sm:gap-2">
+      <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
         {posts.map((post, index) => (
           <ExploreGridItem 
             key={post.id} 
@@ -114,7 +114,7 @@ export default function ExplorePage() {
       </div>
       
       <Dialog open={!!selectedPost} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-        <DialogContent className="max-w-4xl p-0 h-[90vh]">
+        <DialogContent className="max-w-4xl p-0 h-screen sm:h-[90vh] sm:max-h-[800px] w-screen sm:w-full">
           {selectedPost && (
             <div className="grid md:grid-cols-2 h-full">
               <div className="relative hidden md:flex items-center justify-center bg-black">
@@ -131,7 +131,7 @@ export default function ExplorePage() {
                 )}
                  {selectedPost.type === 'text' && (
                   <div className="p-8">
-                    <p className="text-2xl text-white whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
+                    <p className="text-xl sm:text-2xl text-white whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
                   </div>
                 )}
               </div>
@@ -142,7 +142,7 @@ export default function ExplorePage() {
                 <ScrollArea className="flex-1">
                   <div className="p-2 sm:p-4 lg:p-6 space-y-4">
                     <PostCard post={selectedPost} />
-                    <h2 className="text-xl font-bold pt-6 px-2">More posts</h2>
+                    <h2 className="text-lg sm:text-xl font-bold pt-6 px-2">More posts</h2>
                     {relatedPosts.map(p => <PostCard key={p.id} post={p} />)}
                   </div>
                 </ScrollArea>

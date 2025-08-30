@@ -26,7 +26,6 @@ const navItems = [
 
 const BottomNavBar = () => {
   const pathname = usePathname();
-  const bottomNavItems = navItems.filter(item => item.href !== '/reels' || pathname === '/reels');
   if (pathname === '/reels') {
     return null;
   }
@@ -38,7 +37,7 @@ const BottomNavBar = () => {
           <Link 
             href={item.href} 
             key={item.label} 
-            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full"
+            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
             <item.icon className={`h-6 w-6 transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
             <span className={`text-xs font-medium transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
