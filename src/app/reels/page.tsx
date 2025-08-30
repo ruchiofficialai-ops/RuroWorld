@@ -11,19 +11,21 @@ export default function ReelsPage() {
   const reelPosts = posts.filter(p => p.type === 'video');
 
   return (
-    <div className="relative h-screen flex justify-center bg-black/90 overflow-hidden">
+    <div className="relative h-screen w-screen bg-black overflow-hidden">
       <div className="absolute top-4 left-4 z-20">
           <Button variant="ghost" size="icon" className="text-white rounded-full bg-black/20 hover:bg-black/40 hover:text-white" asChild>
             <Link href="/">
               <ArrowLeft />
+              <span className="sr-only">Back to home</span>
             </Link>
           </Button>
       </div>
-      <div className="h-full w-full max-w-md snap-y snap-mandatory overflow-y-auto scrollbar-hide">
-        {reelPosts.map((post, index) => (
+      
+      <div className="h-full w-full snap-y snap-mandatory overflow-y-auto scrollbar-hide">
+        {reelPosts.map((post) => (
           <div key={post.id} className="h-full w-full snap-center flex items-center justify-center relative">
-            <div className="w-full h-[calc(100vh-80px)] max-h-[800px] aspect-[9/16] relative">
-              <PostCard post={post} className="h-full w-full" />
+            <div className="h-full w-full max-w-md relative">
+              <PostCard post={post} className="h-full w-full !rounded-none !border-none !shadow-none !bg-transparent" />
             </div>
           </div>
         ))}
