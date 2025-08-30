@@ -26,8 +26,7 @@ const navItems = [
 
 const BottomNavBar = () => {
   const pathname = usePathname();
-  // We'll hide Reels from bottom nav as it has its own layout
-  const bottomNavItems = navItems.filter(item => item.href !== '/reels');
+  const bottomNavItems = navItems;
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex justify-around h-16 items-center">
@@ -50,7 +49,6 @@ const BottomNavBar = () => {
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   
-  // Reels page has its own layout
   if (pathname === '/reels') {
     return <>{children}</>;
   }
