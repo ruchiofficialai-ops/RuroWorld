@@ -104,23 +104,53 @@ const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAc
 }
 
 const GeneralNotificationItem = ({ notification }: { notification: AppNotification }) => {
-    const Icon = notification.type === 'like' ? Heart : MessageCircle;
+    let Icon = Heart;
+    let message = '';
+    let iconClass = '';
+
+    switch (notification.type) {
+        case 'like':
+            Icon = Heart;
+            message = 'liked your post.';
+            iconClass = 'text-red-500';
+            break;
+        case 'comment':
+            Icon = MessageCircle;
+            message = 'commented on your post.';
+            iconClass = 'text-sky-500';
+            break;
+        case 'follow':
+            Icon = UserPlus;
+            message = 'started following you.';
+            iconClass = 'text-primary';
+            break;
+        case 'follow_accepted':
+            Icon = UserCheck;
+            message = 'accepted your follow request.';
+            iconClass = 'text-green-500';
+            break;
+        default:
+            return null;
+    }
+
     const timeAgo = notification.createdAt ? formatDistanceToNow(notification.createdAt.toDate(), { addSuffix: true }) : '';
 
     return (
       <div className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted">
-        <Icon className={`h-5 w-5 mt-2 flex-shrink-0 ${notification.type === 'like' ? 'text-red-500' : 'text-sky-500'}`} />
+        <Icon className={`h-5 w-5 mt-2 flex-shrink-0 ${iconClass}`} />
         <div className="flex-1">
           <p className="text-sm">
             <span className="font-bold">{notification.fromUser?.username || 'Someone'}</span>
-            {notification.type === 'like' ? ' liked your post.' : ' commented on your post.'}
+            {' '}{message}
           </p>
           <p className="text-xs text-muted-foreground">{timeAgo}</p>
         </div>
-         <Avatar className="h-10 w-10">
-            <AvatarImage src={notification.fromUser?.photoURL || undefined} />
-            <AvatarFallback>{notification.fromUser?.username.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
+         {notification.fromUser?.photoURL && (
+            <Avatar className="h-10 w-10">
+                <AvatarImage src={notification.fromUser?.photoURL || undefined} />
+                <AvatarFallback>{notification.fromUser?.username.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+         )}
       </div>
     );
 };
@@ -255,7 +285,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <main className="flex-1 pb-16 md:pb-0">
+        <main className="flex-1 pb-16 md:pb-0 md:max-w-2xl md:mx-auto">
           {children}
         </main>
         <BottomNavBar />
