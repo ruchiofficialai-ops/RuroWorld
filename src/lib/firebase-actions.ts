@@ -11,6 +11,8 @@ export async function followUser(currentUserId: string, targetUserId: string, ta
   }
 
   const batch = writeBatch(db);
+  const currentUserRef = doc(db, 'users', currentUserId);
+  const targetUserRef = doc(db, 'users', targetUserId);
 
   if (targetUserIsPrivate) {
     // Send a follow request instead of following directly
@@ -26,6 +28,10 @@ export async function followUser(currentUserId: string, targetUserId: string, ta
     const followersRef = doc(db, `users/${targetUserId}/followers`, currentUserId);
     batch.set(followersRef, { timestamp: serverTimestamp() });
     
+    // Increment counts
+    batch.update(currentUserRef, { followingCount: increment(1) });
+    batch.update(targetUserRef, { followersCount: increment(1) });
+
     // Add notification for public follow
     const notificationRef = doc(collection(db, `users/${targetUserId}/notifications`));
     batch.set(notificationRef, {
@@ -41,11 +47,18 @@ export async function followUser(currentUserId: string, targetUserId: string, ta
 export async function unfollowUser(currentUserId: string, targetUserId: string) {
   const batch = writeBatch(db);
 
+  const currentUserRef = doc(db, 'users', currentUserId);
+  const targetUserRef = doc(db, 'users', targetUserId);
+
   const followingRef = doc(db, `users/${currentUserId}/following`, targetUserId);
   batch.delete(followingRef);
 
   const followersRef = doc(db, `users/${targetUserId}/followers`, currentUserId);
   batch.delete(followersRef);
+  
+  // Decrement counts
+  batch.update(currentUserRef, { followingCount: increment(-1) });
+  batch.update(targetUserRef, { followersCount: increment(-1) });
 
   await batch.commit();
 }
@@ -58,11 +71,18 @@ export async function cancelFollowRequest(currentUserId: string, targetUserId: s
 export async function acceptFollowRequest(currentUserId: string, requesterId: string) {
     const batch = writeBatch(db);
     
+    const currentUserRef = doc(db, 'users', currentUserId);
+    const requesterRef = doc(db, 'users', requesterId);
+
     // Add to followers/following
     const followingRef = doc(db, `users/${requesterId}/following`, currentUserId);
     batch.set(followingRef, { timestamp: serverTimestamp() });
     const followersRef = doc(db, `users/${currentUserId}/followers`, requesterId);
     batch.set(followersRef, { timestamp: serverTimestamp() });
+
+    // Update counts
+    batch.update(requesterRef, { followingCount: increment(1) });
+    batch.update(currentUserRef, { followersCount: increment(1) });
 
     // Add notification
     const notificationRef = doc(collection(db, `users/${requesterId}/notifications`));
@@ -119,9 +139,9 @@ export async function unlikePost(userId: string, postId: string) {
 
         const currentLikes = postDoc.data().likes || {};
         if (currentLikes[userId]) {
-            delete currentLikes[userId];
+            // Using update with increment(-1) is safer for concurrent unlikes
             transaction.update(postRef, {
-                likes: currentLikes,
+                [`likes.${userId}`]: deleteDoc, // Firestore V9 syntax to delete a field
                 likesCount: increment(-1)
             });
         }
