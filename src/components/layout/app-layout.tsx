@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -255,7 +256,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarContent>
         </Sidebar>
         <main className="flex-1 pb-16 md:pb-0">
-          {children}
+          <div className="w-full max-w-[480px] mx-auto md:shadow-lg md:my-2 md:rounded-lg md:border bg-background">
+             {children}
+          </div>
         </main>
         <BottomNavBar />
       </div>
