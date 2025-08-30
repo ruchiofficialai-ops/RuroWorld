@@ -113,11 +113,11 @@ export const CommentSection = ({ postId }: { postId: string }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const q = query(collection(db, 'posts', postId, 'comments'), where('parentId', '==', null), orderBy('createdAt', 'desc'));
+        const q = query(collection(db, 'posts', postId, 'comments'), where('parentId', '==', null));
         
         const unsubscribe = onSnapshot(q, async (querySnapshot) => {
             setLoading(true);
-            const commentsData = await Promise.all(
+            let commentsData = await Promise.all(
                 querySnapshot.docs.map(async (docSnap) => {
                     const data = docSnap.data();
                     const userSnap = await getDoc(doc(db, 'users', data.authorId));
@@ -128,6 +128,8 @@ export const CommentSection = ({ postId }: { postId: string }) => {
                     } as CommentType;
                 })
             );
+            // Sort comments by creation date client-side
+            commentsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
             setComments(commentsData);
             setLoading(false);
         });
