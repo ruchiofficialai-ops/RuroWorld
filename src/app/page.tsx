@@ -36,7 +36,6 @@ export default function Home() {
 
     const q = query(
       collection(db, "posts"),
-      where("type", "in", ["text", "image", "long-video"]),
       orderBy("createdAt", "desc")
     );
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -51,7 +50,8 @@ export default function Home() {
             avatarUrl: data.authorAvatarUrl
           }
         } as Post
-      });
+      }).filter(post => post.type !== 'reel'); // Filter out reels on the client
+      
       setFeedPosts(postsData);
       setLoading(false);
     });
