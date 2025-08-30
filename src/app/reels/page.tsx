@@ -33,12 +33,3 @@ export default function ReelsPage() {
     </div>
   );
 }
-
-// Add this to your globals.css or a relevant CSS file
-// .scrollbar-hide::-webkit-scrollbar {
-//     display: none;
-// }
-// .scrollbar-hide {
-//     -ms-overflow-style: none;  /* IE and Edge */
-//     scrollbar-width: none;  /* Firefox */
-// }
