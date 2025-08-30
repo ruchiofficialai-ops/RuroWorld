@@ -131,7 +131,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             </Avatar>
           </Link>
           <div className="flex-1">
-            <Link href={`/profile/${post.authorId}`}><p className="font-bold text-sm sm:text-base hover:underline">{post.authorUsername}</p></Link>
+            <Link href={`/profile/${post.authorId}`}><p className="font-bold text-base hover:underline">{post.authorUsername}</p></Link>
             <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
           </div>
           <DropdownMenu>
@@ -170,23 +170,23 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
                <p className="text-sm font-semibold">
                 {likesCount.toLocaleString()} likes
               </p>
-              {!isReel && !isDetailedView && commentsCount > 0 && <p className="text-xs sm:text-sm text-muted-foreground">View all {commentsCount.toLocaleString()} comments</p>}
+              {!isReel && !isDetailedView && commentsCount > 0 && <p className="text-sm text-muted-foreground">View all {commentsCount.toLocaleString()} comments</p>}
             </div>
 
             <div className={cn("flex", isReel ? "flex-col gap-4" : "gap-1")}>
-              <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
+              <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
                 <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
                 {isReel && <span>{likesCount.toLocaleString()}</span>}
               </Button>
-              <Button variant="ghost" size="icon" aria-label="Comment on post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
+              <Button variant="ghost" size="icon" aria-label="Comment on post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
                 <MessageCircle className="h-6 w-6" />
                  {isReel && <span>{commentsCount.toLocaleString()}</span>}
               </Button>
-              <Button variant="ghost" size="icon" aria-label="Share post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
+              <Button variant="ghost" size="icon" aria-label="Share post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
                 <Send className="h-6 w-6" />
                  {isReel && <span>Share</span>}
               </Button>
-               <Button variant="ghost" size="icon" aria-label="Save post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
+               <Button variant="ghost" size="icon" aria-label="Save post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
                   <Bookmark className="h-6 w-6" />
                   {isReel && <span>Save</span>}
               </Button>
