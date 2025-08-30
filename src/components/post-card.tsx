@@ -30,12 +30,12 @@ export function PostCard({ post, className }: { post: Post; className?: string }
       <CardContent className="p-0">
         {post.type === "image" && post.imageUrl && (
           <div className="relative aspect-square w-full">
-            <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} width={600} height={600} />
+            <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
           </div>
         )}
         {isReel && post.imageUrl && ( // Using imageUrl for thumbnail
           <div className="relative aspect-[9/16] w-full bg-black">
-            <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover opacity-80" data-ai-hint={post.aiHint} width={600} height={1067}/>
+            <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover opacity-80" data-ai-hint={post.aiHint} />
             <div className="absolute inset-0 flex items-center justify-center">
               <PlayCircle className="h-16 w-16 text-white/80 drop-shadow-lg" />
             </div>
