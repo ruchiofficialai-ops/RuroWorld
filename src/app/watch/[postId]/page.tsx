@@ -16,6 +16,7 @@ import { followUser, unfollowUser, likePost, unlikePost } from '@/lib/firebase-a
 import { formatDistanceToNow } from 'date-fns';
 import { PostCard } from '@/components/post-card';
 import Link from 'next/link';
+import { posts as dummyPosts } from '@/lib/dummy-data';
 
 const WatchPageSkeleton = () => (
     <div className="container mx-auto max-w-7xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -90,9 +91,26 @@ export default function WatchPage() {
                         .filter(p => p.id !== postId) // Exclude the current post
                     );
                 });
-
+                setLoading(false);
+            } else {
+                 // Check if it's the dummy post
+                const dummyVideo = dummyPosts.find(p => p.id === postId && p.type === 'long-video');
+                if (dummyVideo) {
+                    setPost(dummyVideo);
+                    setLikesCount(dummyVideo.likesCount);
+                    setAuthor({
+                        uid: dummyVideo.authorId,
+                        username: dummyVideo.authorUsername,
+                        photoURL: dummyVideo.authorAvatarUrl,
+                        displayName: dummyVideo.authorUsername,
+                        email: null,
+                        createdAt: new Date(),
+                    });
+                    // For dummy data, we won't show related posts for simplicity
+                    setRelatedPosts([]);
+                }
+                setLoading(false);
             }
-            setLoading(false);
         });
 
         return () => unsubPost();
@@ -100,7 +118,7 @@ export default function WatchPage() {
 
     useEffect(() => {
         // Check following status
-        if (currentUser && author) {
+        if (currentUser && author && author.uid !== 'google') {
             const followRef = doc(db, `users/${currentUser.uid}/following`, author.uid);
             const unsubFollow = onSnapshot(followRef, (doc) => {
                 setIsFollowing(doc.exists());
@@ -110,7 +128,7 @@ export default function WatchPage() {
     }, [currentUser, author]);
 
     const handleFollow = async () => {
-        if (!currentUser || !author) return;
+        if (!currentUser || !author || author.uid === 'google') return;
         if (isFollowing) {
             await unfollowUser(currentUser.uid, author.uid);
         } else {
@@ -119,7 +137,7 @@ export default function WatchPage() {
     };
     
     const handleLike = async () => {
-        if (!currentUser || !post) return;
+        if (!currentUser || !post || post.id === 'big-buck-bunny') return; // Disable like for dummy post
         setIsLiked(!isLiked); // Optimistic update
         setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
         if (isLiked) {
@@ -167,9 +185,9 @@ export default function WatchPage() {
                                 </Link>
                                 <div>
                                     <Link href={`/profile/${author.uid}`}><p className="font-bold">{author.username}</p></Link>
-                                    <p className="text-sm text-muted-foreground"> {author.followers || 0} followers</p>
+                                    <p className="text-sm text-muted-foreground"> {author.followersCount || 0} followers</p>
                                 </div>
-                                {currentUser?.uid !== author.uid && (
+                                {currentUser?.uid !== author.uid && author.uid !== 'google' && (
                                      <Button onClick={handleFollow} variant={isFollowing ? 'secondary' : 'default'} size="sm">
                                         <Bell className="mr-2 h-4 w-4" />
                                         {isFollowing ? 'Subscribed' : 'Subscribe'}
@@ -178,7 +196,7 @@ export default function WatchPage() {
                             </div>
                         )}
                         <div className="flex items-center gap-2">
-                             <Button variant="outline" onClick={handleLike}>
+                             <Button variant="outline" onClick={handleLike} disabled={post.id === 'big-buck-bunny'}>
                                 <Heart className={cn("mr-2 h-4 w-4", isLiked && "fill-destructive text-destructive")} /> {likesCount}
                             </Button>
                             <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
@@ -192,7 +210,7 @@ export default function WatchPage() {
                      </div>
 
                     {/* Comments */}
-                    <CommentSection postId={postId} />
+                   {post.id !== 'big-buck-bunny' && <CommentSection postId={postId} />}
 
                 </div>
 
