@@ -3,13 +3,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { dummyUser, posts } from "@/lib/dummy-data";
-import { Settings, UserPlus } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Video, Bookmark } from "lucide-react";
 import type { Post } from "@/types";
 
 const PostGrid = ({ items }: { items: Post[] }) => (
-  <div className="grid grid-cols-3 gap-1 sm:gap-2 md:gap-4">
+  <div className="grid grid-cols-3 gap-1">
     {items.map((item) => (
-      <div key={item.id} className="relative aspect-square w-full overflow-hidden rounded-md group">
+      <div key={item.id} className="relative aspect-square w-full overflow-hidden group">
         <Image 
             src={item.imageUrl || `https://picsum.photos/seed/${item.id}/500`} 
             alt={item.textContent || "User post"}
@@ -26,6 +26,7 @@ export default function ProfilePage() {
   const user = dummyUser;
   const userPosts = posts.filter(p => p.author.id === user.id && p.type !== 'video');
   const userReels = posts.filter(p => p.author.id === user.id && p.type === 'video');
+  const savedPosts = posts.slice(2, 5); // Dummy data for saved posts
 
   return (
     <main>
@@ -55,15 +56,19 @@ export default function ProfilePage() {
       </div>
       
       <Tabs defaultValue="posts" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 bg-transparent border-t border-b rounded-none">
-          <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="reels">Reels</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 bg-transparent border-t border-b rounded-none h-14">
+          <TabsTrigger value="posts" className="h-full"><Grid3x3 className="sm:mr-2"/> <span className="hidden sm:inline">Posts</span></TabsTrigger>
+          <TabsTrigger value="reels" className="h-full"><Video className="sm:mr-2"/> <span className="hidden sm:inline">Reels</span></TabsTrigger>
+          <TabsTrigger value="saved" className="h-full"><Bookmark className="sm:mr-2"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
         </TabsList>
-        <TabsContent value="posts" className="p-1 sm:p-4">
+        <TabsContent value="posts" className="p-1">
           <PostGrid items={userPosts} />
         </TabsContent>
-        <TabsContent value="reels" className="p-1 sm:p-4">
+        <TabsContent value="reels" className="p-1">
           <PostGrid items={userReels} />
+        </TabsContent>
+        <TabsContent value="saved" className="p-1">
+          <PostGrid items={savedPosts} />
         </TabsContent>
       </Tabs>
     </main>

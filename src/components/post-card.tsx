@@ -1,8 +1,14 @@
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -21,10 +27,20 @@ export function PostCard({ post, className }: { post: Post; className?: string }
           <p className="font-bold text-foreground">{post.author.username}</p>
           <p className="text-xs text-muted-foreground">{post.createdAt}</p>
         </div>
-        <Button variant="ghost" size="icon">
-          <MoreHorizontal className="h-5 w-5" />
-          <span className="sr-only">More options</span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreHorizontal className="h-5 w-5" />
+              <span className="sr-only">More options</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>
+              <Flag className="mr-2 h-4 w-4" />
+              <span>Report</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </CardHeader>
       
       <CardContent className="p-0">
@@ -51,16 +67,23 @@ export function PostCard({ post, className }: { post: Post; className?: string }
       </CardContent>
 
       <CardFooter className="flex flex-col items-start gap-2 p-4">
-        <div className="flex w-full items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Like post">
-            <Heart className="h-6 w-6" />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="Comment on post">
-            <MessageCircle className="h-6 w-6" />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="Share post">
-            <Send className="h-6 w-6" />
-          </Button>
+        <div className="flex w-full items-center">
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" aria-label="Like post">
+              <Heart className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Comment on post">
+              <MessageCircle className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Share post">
+              <Send className="h-6 w-6" />
+            </Button>
+          </div>
+          <div className="flex-1 text-right">
+             <Button variant="ghost" size="icon" aria-label="Save post">
+                <Bookmark className="h-6 w-6" />
+            </Button>
+          </div>
         </div>
         <p className="px-2 text-sm font-semibold">{post.likes.toLocaleString()} likes</p>
         {post.comments > 0 && <p className="px-2 text-sm text-muted-foreground">View all {post.comments.toLocaleString()} comments</p>}
