@@ -38,7 +38,7 @@ export function PostCard({ post, className }: { post: Post; className?: string }
           <AvatarFallback>{post.author.username.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <p className="font-bold text-sm sm:text-base text-foreground">{post.author.username}</p>
+          <p className="font-bold text-sm sm:text-base">{post.author.username}</p>
           <p className="text-xs text-muted-foreground">{post.createdAt}</p>
         </div>
         <DropdownMenu>
