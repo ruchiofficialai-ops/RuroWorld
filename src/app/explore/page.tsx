@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
 import { posts } from '@/lib/dummy-data';
@@ -65,6 +65,17 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
 
 export default function ExplorePage() {
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredPosts, setFilteredPosts] = useState(posts);
+
+  useEffect(() => {
+    const lowercasedQuery = searchQuery.toLowerCase();
+    const newFilteredPosts = posts.filter(post => 
+      post.author.username.toLowerCase().includes(lowercasedQuery) ||
+      (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery))
+    );
+    setFilteredPosts(newFilteredPosts);
+  }, [searchQuery]);
 
   const handlePostClick = (post: Post) => {
     setSelectedPost(post);
@@ -74,7 +85,7 @@ export default function ExplorePage() {
     setSelectedPost(null);
   };
   
-  const relatedPosts = selectedPost ? posts.filter(p => p.id !== selectedPost.id) : [];
+  const relatedPosts = selectedPost ? filteredPosts.filter(p => p.id !== selectedPost.id) : [];
 
   const getGridItemClass = (index: number) => {
     const pattern = index % 10;
@@ -99,22 +110,33 @@ export default function ExplorePage() {
         <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-          <Input placeholder="Search posts, #shayari..." className="pl-10" />
+          <Input 
+            placeholder="Search posts, #shayari..." 
+            className="pl-10" 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
       </div>
 
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0.5 sm:p-1">
-          <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
-            {posts.map((post, index) => (
-              <ExploreGridItem 
-                key={post.id} 
-                post={post} 
-                onPostClick={handlePostClick} 
-                className={getGridItemClass(index)}
-              />
-            ))}
-          </div>
+          {filteredPosts.length > 0 ? (
+            <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+              {filteredPosts.map((post, index) => (
+                <ExploreGridItem 
+                  key={post.id} 
+                  post={post} 
+                  onPostClick={handlePostClick} 
+                  className={getGridItemClass(index)}
+                />
+              ))}
+            </div>
+          ) : (
+             <div className="text-center py-20">
+              <p className="text-muted-foreground">No posts found for &quot;{searchQuery}&quot;.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
       
