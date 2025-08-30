@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest } from "@/lib/firebase-actions";
+import { UserListDialog } from "@/components/user-list-dialog";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -66,6 +67,8 @@ export default function ProfilePage() {
   const [followRequestSent, setFollowRequestSent] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+
+  const [listType, setListType] = useState<'followers' | 'following' | null>(null);
 
   const userId = paramsFromHook.userId as string;
   const isOwnProfile = currentUser?.uid === userId;
@@ -129,8 +132,9 @@ export default function ProfilePage() {
         return;
     };
     
-    const followRef = doc(db, `users/${userId}/followers`, currentUser.uid);
-    const unsubFollow = onSnapshot(followRef, (snapshot) => {
+    // This listener is for checking if the currentUser is following the profileUser
+    const followingRef = doc(db, `users/${currentUser.uid}/following`, userId);
+    const unsubFollow = onSnapshot(followingRef, (snapshot) => {
         setIsFollowing(snapshot.exists());
     });
 
@@ -218,6 +222,7 @@ export default function ProfilePage() {
   }
 
   return (
+    <>
     <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0">
@@ -250,8 +255,8 @@ export default function ProfilePage() {
                 </div>
                 <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
                   <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
-                  <div><span className="font-bold">{canViewProfile ? followersCount : 0}</span> followers</div>
-                  <div><span className="font-bold">{canViewProfile ? followingCount : 0}</span> following</div>
+                  <div className="cursor-pointer" onClick={() => canViewProfile && setListType('followers')}><span className="font-bold">{canViewProfile ? followersCount : 0}</span> followers</div>
+                  <div className="cursor-pointer" onClick={() => canViewProfile && setListType('following')}><span className="font-bold">{canViewProfile ? followingCount : 0}</span> following</div>
                 </div>
                 <div>
                   <p className="font-bold text-sm sm:text-base">{profileUser.displayName}</p>
@@ -286,5 +291,16 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
     </main>
+    
+    {listType && (
+        <UserListDialog
+            userId={userId}
+            type={listType}
+            onClose={() => setListType(null)}
+        />
+    )}
+    </>
   );
 }
+
+    

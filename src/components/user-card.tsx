@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import type { UserData } from '@/types';
+import { cn } from '@/lib/utils';
 
-export function UserCard({ user }: { user: UserData }) {
-  return (
-    <Link href={`/profile/${user.uid}`}>
-      <Card className="p-4 hover:bg-muted/50 transition-colors cursor-pointer">
+export function UserCard({ user, className, onClick }: { user: UserData, className?: string, onClick?: () => void }) {
+  const content = (
+      <Card className={cn("p-4 hover:bg-muted/50 transition-colors cursor-pointer", className)}>
         <div className="flex items-center gap-4">
           <Avatar className="h-12 w-12">
             <AvatarImage src={user.photoURL || undefined} alt={user.username} />
@@ -19,6 +19,15 @@ export function UserCard({ user }: { user: UserData }) {
           </div>
         </div>
       </Card>
+  )
+
+  if (onClick) {
+    return <div onClick={onClick}>{content}</div>
+  }
+  
+  return (
+    <Link href={`/profile/${user.uid}`}>
+      {content}
     </Link>
   );
 }
