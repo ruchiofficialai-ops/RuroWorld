@@ -1,4 +1,6 @@
 
+import type { User as FirebaseUser } from 'firebase/auth';
+
 export interface User {
   id: string;
   username: string;
@@ -18,7 +20,7 @@ export interface Post {
   textContent?: string;
   imageUrl?: string;
   videoUrl?: string;
-aiHint?: string;
+  aiHint?: string;
   likes: number;
   comments: number;
   createdAt: string;
@@ -29,4 +31,13 @@ export interface Story {
   user: User;
   imageUrl: string;
   createdAt: string;
+}
+
+export interface UserData {
+    uid: string;
+    username: string;
+    email: string | null;
+    displayName: string | null;
+    photoURL: string | null;
+    createdAt: Date;
 }

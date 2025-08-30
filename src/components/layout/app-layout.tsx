@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/logo";
 import { Button } from "../ui/button";
+import { useUser } from "@/hooks/use-user";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -49,8 +50,10 @@ const BottomNavBar = () => {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, loading } = useUser();
   
-  if (pathname === '/reels') {
+  const noLayoutPages = ['/login', '/choose-username', '/reels'];
+  if (noLayoutPages.includes(pathname) || (!user && !loading)) {
     return <>{children}</>;
   }
 
