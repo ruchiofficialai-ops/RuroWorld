@@ -5,13 +5,15 @@ import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Upload, Film } from 'lucide-react';
+import { Loader2, Upload, Film, TriangleAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -150,7 +152,7 @@ export default function CreateReelPage() {
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">
-          <CardContent className="p-4 sm:p-6">
+          <CardContent className="p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-4">
                  <Textarea
@@ -182,6 +184,15 @@ export default function CreateReelPage() {
                  )}
               </Card>
             </div>
+             
+             <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
+              <TriangleAlert className="h-4 w-4 !text-destructive" />
+              <AlertTitle>Copyright Warning</AlertTitle>
+              <AlertDescription>
+                Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
+              </AlertDescription>
+            </Alert>
+
              <div className="mt-6">
                 <Button
                     onClick={handlePost}

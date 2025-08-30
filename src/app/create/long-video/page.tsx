@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Upload, Video } from 'lucide-react';
+import { Loader2, Upload, Video, TriangleAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -174,6 +175,14 @@ export default function CreateLongVideoPage() {
                 </div>
               </div>
             </div>
+
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
+              <TriangleAlert className="h-4 w-4 !text-destructive" />
+              <AlertTitle>Copyright Warning</AlertTitle>
+              <AlertDescription>
+                Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
+              </AlertDescription>
+            </Alert>
 
             <div className="mt-6">
               <Button
