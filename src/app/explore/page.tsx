@@ -18,7 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
 import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
-import { posts as dummyPosts } from '@/lib/dummy-data';
 
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
@@ -100,7 +99,7 @@ export default function ExplorePage() {
   const [activeTab, setActiveTab] = useState("posts");
 
   useEffect(() => {
-    const postsQuery = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"), orderBy("createdAt", "desc"));
     const usersQuery = query(collection(db, "users"));
 
     const unsubPosts = onSnapshot(postsQuery, (querySnapshot) => {
@@ -109,15 +108,13 @@ export default function ExplorePage() {
         return { 
           id: doc.id,
           ...data,
-          authorUsername: data.authorUsername || data.author?.username,
-          authorAvatarUrl: data.authorAvatarUrl || data.author?.avatarUrl,
+          authorUsername: data.authorUsername || 'unknown',
+          authorAvatarUrl: data.authorAvatarUrl,
         } as Post
       });
       
-      const combinedPosts = [...postsData, ...dummyPosts.filter(dp => !postsData.some(p => p.id === dp.id))];
-
-      setAllPosts(combinedPosts);
-      setFilteredPosts(combinedPosts);
+      setAllPosts(postsData);
+      setFilteredPosts(postsData);
       if(loading) setLoading(false);
     });
 
