@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -26,10 +27,7 @@ const navItems = [
 
 const BottomNavBar = () => {
   const pathname = usePathname();
-  if (pathname === '/reels') {
-    return null;
-  }
-
+  
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex justify-around h-16 items-center">
