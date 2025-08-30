@@ -17,6 +17,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { PostCard } from '@/components/post-card';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
+import { cn } from '@/lib/utils';
 
 const WatchPageSkeleton = () => (
     <div className="container mx-auto max-w-7xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
