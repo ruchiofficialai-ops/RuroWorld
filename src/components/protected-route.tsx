@@ -5,7 +5,7 @@ import { ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 
-// Allow profile pages to be public
+// Allow profile pages and auth pages to be public
 const publicPages = ['/login', '/choose-username'];
 
 export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
@@ -16,13 +16,17 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (loading) return;
 
-    const isPublicPage = publicPages.includes(pathname) || pathname.startsWith('/profile/');
+    const isPublicAuthPage = publicPages.includes(pathname);
+    // Profile pages are semi-public, their logic is handled inside the page itself
+    const isProfilePage = pathname.startsWith('/profile/');
 
-    if (!user && !isPublicPage) {
+    if (!user && !isPublicAuthPage && !isProfilePage) {
       router.push('/login');
     } else if (user && !userData?.username && pathname !== '/choose-username') {
+      // If user is logged in but hasn't chosen a username, force them to that page
       router.push('/choose-username');
-    } else if (user && userData?.username && (pathname === '/login' || pathname === '/choose-username')) {
+    } else if (user && userData?.username && isPublicAuthPage) {
+      // If a logged-in user with username tries to access login/choose-username, redirect to home
       router.push('/');
     }
 
@@ -31,8 +35,12 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   if (loading) {
     return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
   }
+
+  // Prevent flash of content
+  const isPublicAuthPage = publicPages.includes(pathname);
+  const isProfilePage = pathname.startsWith('/profile/');
   
-  if (!user && !(publicPages.includes(pathname) || pathname.startsWith('/profile/'))) {
+  if (!user && !isPublicAuthPage && !isProfilePage) {
       return null;
   }
 
@@ -43,5 +51,3 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
   return <>{children}</>;
 };
-
-    

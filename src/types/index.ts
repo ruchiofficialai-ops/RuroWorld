@@ -46,6 +46,5 @@ export interface UserData {
     // These are not stored directly in the document but can be fetched.
     followers?: number; 
     following?: number;
+    followRequests?: any[]; // To handle incoming requests if needed on client
 }
-
-    
