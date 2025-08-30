@@ -169,6 +169,14 @@ export default function ProfilePage() {
     }
   }
 
+  const handleMessage = () => {
+    if (!currentUser || !profileUser) return;
+    // For simplicity, we'll create a chat ID by sorting the two user IDs
+    // This ensures that there's only one chat room between two users
+    const chatId = [currentUser.uid, profileUser.uid].sort().join('_');
+    router.push(`/chat/${chatId}`);
+  };
+
   if (loadingProfile || userLoading || !profileUser || !profileUser.username) {
     return (
         <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
@@ -248,7 +256,7 @@ export default function ProfilePage() {
                   ) : (
                     <div className="flex gap-2">
                         {getFollowButton()}
-                        <Button variant="outline" size="sm"><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
+                        <Button variant="outline" size="sm" onClick={handleMessage}><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
                     </div>
                   )}
                    <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>

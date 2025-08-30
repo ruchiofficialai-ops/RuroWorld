@@ -86,13 +86,15 @@ const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAc
 
     return (
         <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted">
-            <Avatar>
-                <AvatarImage src={request.fromUser.photoURL || undefined} alt={request.fromUser.username} />
-                <AvatarFallback>{request.fromUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
+            <Link href={`/profile/${request.fromUser.uid}`} className="flex-shrink-0">
+                <Avatar>
+                    <AvatarImage src={request.fromUser.photoURL || undefined} alt={request.fromUser.username} />
+                    <AvatarFallback>{request.fromUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+            </Link>
             <div className="flex-1">
                 <p className="text-sm">
-                    <span className="font-bold">{request.fromUser.username}</span> wants to follow you.
+                    <Link href={`/profile/${request.fromUser.uid}`} className="font-bold hover:underline">{request.fromUser.username}</Link> wants to follow you.
                 </p>
             </div>
             <div className="flex gap-2">
@@ -254,7 +256,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   });
 
   const noLayoutPages = ['/login', '/choose-username', '/reels'];
-  if (noLayoutPages.includes(pathname) || (!user && !loading)) {
+  if (noLayoutPages.includes(pathname) || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
 
