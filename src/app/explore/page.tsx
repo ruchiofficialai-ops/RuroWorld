@@ -7,9 +7,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { PostCard } from '@/components/post-card';
 import { posts } from '@/lib/dummy-data';
 import type { Post } from '@/types';
-import { PlayCircle, Type } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   return (
@@ -35,7 +36,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             data-ai-hint={post.aiHint || 'video content'}
           />
-          <div className="absolute bottom-2 right-2">
+           <div className="absolute top-2 right-2">
             <PlayCircle className="h-6 w-6 text-white drop-shadow-lg" />
           </div>
         </>
@@ -45,6 +46,18 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
           <Type className="h-8 w-8 text-primary" />
         </div>
       )}
+      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <div className="flex items-center gap-4 text-white">
+          <div className="flex items-center gap-1">
+            <Heart className="w-5 h-5" />
+            <span>{post.likes.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <MessageCircle className="w-5 h-5" />
+            <span>{post.comments.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -81,7 +94,14 @@ export default function ExplorePage() {
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-4xl font-bold font-headline mb-8 text-primary">Explore</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
+        <h1 className="text-4xl font-bold font-headline text-primary">Explore</h1>
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input placeholder="Search posts, #shayari..." className="pl-10" />
+        </div>
+      </div>
+
       <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-1 sm:gap-2">
         {posts.map((post, index) => (
           <ExploreGridItem 
