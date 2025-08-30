@@ -11,6 +11,7 @@ import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   return (
@@ -102,16 +103,20 @@ export default function ExplorePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
-        {posts.map((post, index) => (
-          <ExploreGridItem 
-            key={post.id} 
-            post={post} 
-            onPostClick={handlePostClick} 
-            className={getGridItemClass(index)}
-          />
-        ))}
-      </div>
+      <Card className="glass-card border-none shadow-lg overflow-hidden">
+        <CardContent className="p-0.5 sm:p-1">
+          <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+            {posts.map((post, index) => (
+              <ExploreGridItem 
+                key={post.id} 
+                post={post} 
+                onPostClick={handlePostClick} 
+                className={getGridItemClass(index)}
+              />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
       
       <Dialog open={!!selectedPost} onOpenChange={(isOpen) => !isOpen && handleClose()}>
         <DialogContent className="max-w-4xl p-0 h-screen sm:h-[90vh] sm:max-h-[800px] w-screen sm:w-full">

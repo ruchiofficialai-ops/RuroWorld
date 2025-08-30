@@ -22,6 +22,22 @@ export default function Home() {
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
+                <Bell className="h-5 w-5" />
+                <span className="sr-only">Notifications</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent>
+              <SheetHeader>
+                <SheetTitle>Notifications</SheetTitle>
+              </SheetHeader>
+              <div className="py-4">
+                 <p className="text-center text-muted-foreground">No new notifications.</p>
+              </div>
+            </SheetContent>
+          </Sheet>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
                 <Send className="h-5 w-5" />
                 <span className="sr-only">Messages</span>
               </Button>
@@ -36,22 +52,6 @@ export default function Home() {
                   <Input placeholder="Search messages..." className="pl-8" />
                 </div>
                  <p className="mt-4 text-center text-muted-foreground">No new messages.</p>
-              </div>
-            </SheetContent>
-          </Sheet>
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Bell className="h-5 w-5" />
-                <span className="sr-only">Notifications</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>Notifications</SheetTitle>
-              </SheetHeader>
-              <div className="py-4">
-                 <p className="text-center text-muted-foreground">No new notifications.</p>
               </div>
             </SheetContent>
           </Sheet>
