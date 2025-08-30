@@ -86,7 +86,12 @@ export default function LoginPage() {
           }
       } catch (error: any) {
          console.error('Error with email/password auth:', error);
-         toast({ title: 'Authentication Failed', description: error.message, variant: 'destructive' });
+         const defaultMessage = isSigningUp ? 'Could not create account. The email might be in use.' : 'Invalid email or password. Please check your credentials or sign up.';
+         toast({ 
+            title: 'Authentication Failed', 
+            description: error.code === 'auth/invalid-credential' ? defaultMessage : error.message, 
+            variant: 'destructive' 
+        });
       } finally {
         setAuthLoading(false);
       }
