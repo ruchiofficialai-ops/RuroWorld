@@ -19,8 +19,7 @@ export default function ReelsPage() {
     const q = query(
       collection(db, "posts"), 
       where("type", "==", "reel"),
-      orderBy("likesCount", "desc"),
-      orderBy("createdAt", "desc")
+      orderBy("likesCount", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {

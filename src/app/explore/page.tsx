@@ -99,7 +99,7 @@ export default function ExplorePage() {
   const [activeTab, setActiveTab] = useState("posts");
 
   useEffect(() => {
-    const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"), orderBy("createdAt", "desc"));
+    const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"));
     const usersQuery = query(collection(db, "users"));
 
     const unsubPosts = onSnapshot(postsQuery, (querySnapshot) => {
