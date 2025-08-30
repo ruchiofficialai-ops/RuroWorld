@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
