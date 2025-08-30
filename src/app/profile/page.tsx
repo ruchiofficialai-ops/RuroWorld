@@ -16,8 +16,6 @@ const PostGrid = ({ items }: { items: Post[] }) => (
             fill 
             className="object-cover transition-transform duration-300 group-hover:scale-105" 
             data-ai-hint="portrait selfie"
-            width={500}
-            height={500}
         />
       </div>
     ))}
