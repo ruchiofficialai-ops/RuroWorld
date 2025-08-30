@@ -1,5 +1,5 @@
 
-import type { User, Post, Story } from "@/types";
+import type { UserData, Post, Story } from "@/types";
 import { Timestamp } from "firebase/firestore";
 
 export const dummyUser: UserData = {
@@ -23,21 +23,6 @@ const users: UserData[] = [
 ];
 
 export const posts: Post[] = [
-    {
-    id: "post-bunny",
-    authorId: users[3].uid,
-    authorUsername: users[3].username,
-    authorAvatarUrl: users[3].photoURL,
-    type: "long-video",
-    title: "Big Buck Bunny",
-    textContent: "A short computer-animated comedy film by the Blender Institute, part of the Blender Foundation. Like the foundation's previous film, Elephants Dream, the film was made using Blender, a free and open-source software application for 3D computer modeling and animation.",
-    imageUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
-    videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-    likes: {},
-    likesCount: 1988,
-    commentsCount: 345,
-    createdAt: Timestamp.fromDate(new Date()),
-  },
   {
     id: "post1",
     authorId: users[0].uid,
@@ -95,29 +80,4 @@ export const posts: Post[] = [
   },
 ];
 
-export const stories: Story[] = [
-    {
-        id: 'story1',
-        user: users[1],
-        imageUrl: 'https://picsum.photos/seed/story1/300/500',
-        createdAt: '1h ago',
-    },
-    {
-        id: 'story2',
-        user: users[2],
-        imageUrl: 'https://picsum.photos/seed/story2/300/500',
-        createdAt: '3h ago',
-    },
-    {
-        id: 'story3',
-        user: users[3],
-        imageUrl: 'https://picsum.photos/seed/story3/300/500',
-        createdAt: '8h ago',
-    },
-     {
-        id: 'story4',
-        user: users[0],
-        imageUrl: 'https://picsum.photos/seed/story4/300/500',
-        createdAt: '12h ago',
-    },
-];
+export const stories: Story[] = [];
