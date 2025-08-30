@@ -11,9 +11,6 @@ import {
   SidebarContent,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarInset,
-  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/logo";
 import { Button } from "../ui/button";
@@ -27,44 +24,69 @@ const navItems = [
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
+const BottomNavBar = () => {
+  const pathname = usePathname();
+  // We'll hide Reels from bottom nav as it has its own layout
+  const bottomNavItems = navItems.filter(item => item.href !== '/reels');
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
+      <div className="flex justify-around h-16 items-center">
+        {bottomNavItems.map((item) => (
+          <Link 
+            href={item.href} 
+            key={item.label} 
+            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full"
+          >
+            <item.icon className={`h-6 w-6 transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
+            <span className={`text-xs font-medium transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+};
+
+
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  
+  // Reels page has its own layout
+  if (pathname === '/reels') {
+    return <>{children}</>;
+  }
 
   return (
     <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="p-4">
-          <Logo />
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.label}>
-                <Button
-                  asChild
-                  variant={pathname === item.href ? "secondary" : "ghost"}
-                  className="w-full justify-start"
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon className="mr-2 h-5 w-5" />
-                    {item.label}
-                  </Link>
-                </Button>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-      </Sidebar>
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
-            <SidebarTrigger>
-              <Logo className="h-5 w-5" />
-              <span className="sr-only">Toggle navigation menu</span>
-            </SidebarTrigger>
-        </header>
-        {children}
-      </SidebarInset>
+      <div className="md:flex">
+        <Sidebar className="hidden md:block">
+          <SidebarHeader className="p-4">
+            <Logo />
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.label}>
+                  <Button
+                    asChild
+                    variant={pathname === item.href ? "secondary" : "ghost"}
+                    className="w-full justify-start"
+                    size="lg"
+                  >
+                    <Link href={item.href}>
+                      <item.icon className="mr-2 h-5 w-5" />
+                      {item.label}
+                    </Link>
+                  </Button>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+        </Sidebar>
+        <main className="flex-1 pb-16 md:pb-0">
+          {children}
+        </main>
+        <BottomNavBar />
+      </div>
     </SidebarProvider>
   );
 }

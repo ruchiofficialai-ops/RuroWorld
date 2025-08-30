@@ -6,6 +6,7 @@ import { posts, stories, dummyUser } from "@/lib/dummy-data";
 import { Bell, Search, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
+import { Logo } from "@/components/logo";
 
 export default function Home() {
   const feedPosts = posts.filter(post => post.type !== 'video');
@@ -13,7 +14,10 @@ export default function Home() {
   return (
     <div>
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
-        <h1 className="text-xl font-semibold">Home</h1>
+        <div className="md:hidden">
+          <Logo className="h-8 w-auto" />
+        </div>
+        <h1 className="text-xl font-semibold hidden md:block">Home</h1>
         <div className="flex items-center gap-2">
           <Sheet>
             <SheetTrigger asChild>
