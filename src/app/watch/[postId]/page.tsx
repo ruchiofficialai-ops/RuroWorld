@@ -126,6 +126,9 @@ export default function WatchPage() {
                         photoURL: dummyVideo.authorAvatarUrl,
                         displayName: dummyVideo.authorUsername,
                         email: null,
+                        followersCount: 123,
+                        followingCount: 45,
+                        postsCount: 12,
                         createdAt: new Date(),
                     });
                     // For dummy data, we won't show related posts for simplicity
@@ -138,18 +141,6 @@ export default function WatchPage() {
         return () => unsubPost();
     }, [postId, currentUser]);
     
-    useEffect(() => {
-        if (!currentUser || !author || isFollowing || author.uid === 'google') return;
-        const unsub = onSnapshot(doc(db, "users", author.uid), (doc) => {
-            const data = doc.data() as UserData;
-            if (data?.followersCount) {
-                setAuthor(prev => prev ? {...prev, followersCount: data.followersCount} : null);
-            }
-        });
-        return () => unsub();
-    }, [isFollowing, author, currentUser]);
-
-
     useEffect(() => {
         // Check following status
         if (currentUser && author && author.uid !== 'google') {
@@ -166,7 +157,7 @@ export default function WatchPage() {
         if (isFollowing) {
             await unfollowUser(currentUser.uid, author.uid);
         } else {
-            await followUser(currentUser.uid, author);
+            await followUser(currentUser.uid, author.uid, !!author.isPrivate);
         }
     };
     
