@@ -21,7 +21,7 @@ import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 
 
-const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
+const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post: Post) => void }) => {
   const isVideo = post.type === 'reel' || post.type === 'long-video';
   
   const Wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -31,10 +31,18 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
     return <div onClick={() => onPostClick(post)}>{children}</div>
   }
 
+  const getGridItemClass = (postType: Post['type']) => {
+    if (postType === 'long-video') {
+      return "col-span-2 row-span-2";
+    }
+    // All other post types will be 1x1 by default
+    return "";
+  }
+
   return (
     <Wrapper>
       <div 
-        className={cn("relative w-full h-full overflow-hidden rounded-md group cursor-pointer", className)}
+        className={cn("relative w-full h-full overflow-hidden rounded-md group cursor-pointer", getGridItemClass(post.type))}
       >
         {(post.type === 'image' || isVideo) && post.imageUrl && (
           <Image
@@ -174,23 +182,6 @@ export default function ExplorePage() {
   
   const relatedPosts = selectedPost ? filteredPosts.filter(p => p.id !== selectedPost.id) : [];
 
-  const getGridItemClass = (index: number) => {
-    const pattern = index % 10;
-    switch (pattern) {
-      case 0: return "col-span-1 row-span-2";
-      case 1: return "";
-      case 2: return "";
-      case 3: return "col-span-2 row-span-2";
-      case 4: return "";
-      case 5: return "";
-      case 6: return "col-span-1 row-span-2";
-      case 7: return "";
-      case 8: return "";
-      case 9: return "col-span-2";
-      default: return "";
-    }
-  }
-
   const showTabs = searchQuery.length > 0;
 
   return (
@@ -223,12 +214,11 @@ export default function ExplorePage() {
                         <ExploreGridSkeleton />
                     ) : filteredPosts.length > 0 ? (
                         <div className="grid grid-cols-3 auto-rows-[150px] sm:auto-rows-[200px] md:auto-rows-[250px] gap-1">
-                        {filteredPosts.map((post, index) => (
+                        {filteredPosts.map((post) => (
                             <ExploreGridItem 
-                            key={post.id} 
-                            post={post} 
-                            onPostClick={handlePostClick} 
-                            className={getGridItemClass(index)}
+                              key={post.id} 
+                              post={post} 
+                              onPostClick={handlePostClick}
                             />
                         ))}
                         </div>
