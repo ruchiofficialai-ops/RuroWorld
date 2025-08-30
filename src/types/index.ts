@@ -1,3 +1,4 @@
+
 export interface User {
   id: string;
   username: string;
@@ -17,8 +18,15 @@ export interface Post {
   textContent?: string;
   imageUrl?: string;
   videoUrl?: string;
-  aiHint?: string;
+aiHint?: string;
   likes: number;
   comments: number;
+  createdAt: string;
+}
+
+export interface Story {
+  id: string;
+  user: User;
+  imageUrl: string;
   createdAt: string;
 }

@@ -2,8 +2,9 @@
 import { PostCard } from "@/components/post-card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { posts } from "@/lib/dummy-data";
+import { posts, stories, dummyUser } from "@/lib/dummy-data";
 import { Bell, Send } from "lucide-react";
+import { StoriesBar } from "@/components/stories-bar";
 
 export default function Home() {
   return (
@@ -45,11 +46,14 @@ export default function Home() {
           </Sheet>
         </div>
       </header>
-      <main className="flex justify-center p-2 sm:p-4 lg:p-6">
-        <div className="w-full max-w-xl space-y-6">
-          {posts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
+      <main className="flex flex-col items-center p-2 sm:p-4 lg:p-6">
+        <div className="w-full max-w-xl">
+          <StoriesBar stories={stories} currentUser={dummyUser} />
+          <div className="space-y-6 mt-4">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
         </div>
       </main>
     </div>

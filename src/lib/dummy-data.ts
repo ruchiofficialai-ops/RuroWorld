@@ -1,4 +1,5 @@
-import type { User, Post } from "@/types";
+
+import type { User, Post, Story } from "@/types";
 
 export const dummyUser: User = {
   id: "user1",
@@ -82,4 +83,37 @@ export const posts: Post[] = [
     comments: 70,
     createdAt: "4d ago",
   },
+];
+
+export const stories: Story[] = [
+    {
+        id: 'story1',
+        user: users[1],
+        imageUrl: 'https://picsum.photos/seed/story1/300/500',
+        createdAt: '1h ago',
+    },
+    {
+        id: 'story2',
+        user: users[2],
+        imageUrl: 'https://picsum.photos/seed/story2/300/500',
+        createdAt: '3h ago',
+    },
+    {
+        id: 'story3',
+        user: users[3],
+        imageUrl: 'https://picsum.photos/seed/story3/300/500',
+        createdAt: '8h ago',
+    },
+     {
+        id: 'story4',
+        user: users[0],
+        imageUrl: 'https://picsum.photos/seed/story4/300/500',
+        createdAt: '12h ago',
+    },
+     {
+        id: 'story5',
+        user: users[1],
+        imageUrl: 'https://picsum.photos/seed/story5/300/500',
+        createdAt: '1d ago',
+    }
 ];
