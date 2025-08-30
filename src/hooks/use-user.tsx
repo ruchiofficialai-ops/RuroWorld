@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
@@ -66,4 +67,3 @@ export const useUser = () => {
   }
   return context;
 };
-
