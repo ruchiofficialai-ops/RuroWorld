@@ -74,72 +74,61 @@ export default function ProfilePage() {
     if (!userId) return;
 
     setLoadingProfile(true);
+    setLoadingPosts(true);
+
     const userRef = doc(db, "users", userId);
     const unsubUser = onSnapshot(userRef, (doc) => {
       if (doc.exists()) {
-        setProfileUser(doc.data() as UserData);
+        const userData = doc.data() as UserData;
+        setProfileUser(userData);
+        setFollowersCount(userData.followersCount || 0);
+        setFollowingCount(userData.followingCount || 0);
       } else {
         router.push('/explore');
       }
       setLoadingProfile(false);
     });
 
-    return () => unsubUser();
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
+    const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
+        const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+          postsData.sort((a, b) => {
+          const dateA = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
+          const dateB = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
+          return dateB - dateA;
+        });
+        setUserPosts(postsData);
+        setLoadingPosts(false);
+    });
+
+    return () => {
+        unsubUser();
+        unsubPosts();
+    }
   }, [userId, router]);
   
   useEffect(() => {
-    if (!userId || !currentUser) return;
-    
-    setLoadingPosts(true);
-
-    const checkFollowStatus = () => {
-        const followersQuery = query(collection(db, `users/${userId}/followers`));
-        const unsubFollowers = onSnapshot(followersQuery, (snapshot) => {
-          setFollowersCount(snapshot.size);
-          const isUserFollowing = snapshot.docs.some(doc => doc.id === currentUser.uid);
-          setIsFollowing(isUserFollowing);
-        });
-
-        const requestQuery = query(collection(db, `users/${userId}/followRequests`));
-        const unsubRequests = onSnapshot(requestQuery, (snapshot) => {
-            const hasRequested = snapshot.docs.some(doc => doc.id === currentUser.uid);
-            setFollowRequestSent(hasRequested);
-        });
-        return {unsubFollowers, unsubRequests};
-    };
-
-    const fetchFollowingCount = () => {
-        const followingQuery = query(collection(db, `users/${userId}/following`));
-        return onSnapshot(followingQuery, (snapshot) => {
-          setFollowingCount(snapshot.size);
-        });
-    };
-
-    const fetchPosts = () => {
-        const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
-        return onSnapshot(postsQuery, (snapshot) => {
-            const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-             postsData.sort((a, b) => {
-              const dateA = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
-              const dateB = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
-              return dateB - dateA;
-            });
-            setUserPosts(postsData);
-            setLoadingPosts(false);
-        });
+    if (!userId || !currentUser || isOwnProfile) {
+        setIsFollowing(false);
+        setFollowRequestSent(false);
+        return;
     };
     
-    const {unsubFollowers, unsubRequests} = checkFollowStatus();
-    const unsubFollowing = fetchFollowingCount();
-    const unsubPosts = fetchPosts();
+    const followRef = doc(db, `users/${userId}/followers`, currentUser.uid);
+    const unsubFollow = onSnapshot(followRef, (snapshot) => {
+        setIsFollowing(snapshot.exists());
+    });
+
+    const requestRef = doc(db, `users/${userId}/followRequests`, currentUser.uid);
+    const unsubRequest = onSnapshot(requestRef, (snapshot) => {
+        setFollowRequestSent(snapshot.exists());
+    });
 
     return () => {
-        unsubFollowers();
-        unsubRequests();
-        unsubFollowing();
-        unsubPosts();
+        unsubFollow();
+        unsubRequest();
     }
-  }, [userId, currentUser]);
+  }, [userId, currentUser, isOwnProfile]);
 
   const canViewProfile = profileUser && (!profileUser.isPrivate || isFollowing || isOwnProfile);
   const postsCount = userPosts.length;
@@ -284,3 +273,4 @@ export default function ProfilePage() {
     </main>
   );
 }
+
