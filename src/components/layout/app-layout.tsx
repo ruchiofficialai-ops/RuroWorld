@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, PlusSquare, Sparkles, User } from "lucide-react";
+import { Compass, Home, PlusSquare, Sparkles, User, Video } from "lucide-react";
 
 import {
   SidebarProvider,
@@ -23,6 +23,7 @@ const navItems = [
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
   { href: "/create", icon: PlusSquare, label: "Create" },
+  { href: "/reels", icon: Video, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -57,11 +58,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
-            <SidebarTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0">
-                    <Logo className="h-5 w-5" />
-                    <span className="sr-only">Toggle navigation menu</span>
-                </Button>
+            <SidebarTrigger>
+              <Logo className="h-5 w-5" />
+              <span className="sr-only">Toggle navigation menu</span>
             </SidebarTrigger>
         </header>
         {children}
