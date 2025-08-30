@@ -13,7 +13,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest } from "@/lib/firebase-actions";
 
@@ -77,9 +77,24 @@ export default function ProfilePage() {
     setLoadingPosts(true);
 
     const userRef = doc(db, "users", userId);
-    const unsubUser = onSnapshot(userRef, (doc) => {
-      if (doc.exists()) {
-        const userData = doc.data() as UserData;
+    const unsubUser = onSnapshot(userRef, async (docSnap) => {
+      if (docSnap.exists()) {
+        const userData = docSnap.data() as UserData;
+
+        // Auto-correct negative counts
+        const updates: { [key: string]: number } = {};
+        if (userData.followersCount < 0) {
+          updates.followersCount = 0;
+        }
+        if (userData.followingCount < 0) {
+          updates.followingCount = 0;
+        }
+        if (Object.keys(updates).length > 0) {
+          await updateDoc(userRef, updates);
+          // Snapshot listener will re-trigger with corrected data
+          return; 
+        }
+        
         setProfileUser(userData);
         setFollowersCount(userData.followersCount || 0);
         setFollowingCount(userData.followingCount || 0);
@@ -273,4 +288,3 @@ export default function ProfilePage() {
     </main>
   );
 }
-
