@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
 import { useEffect, useState } from "react";
 import { Post } from "@/types";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -27,7 +27,11 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const q = query(
+      collection(db, "posts"),
+      where("type", "in", ["text", "image", "long-video"]),
+      orderBy("createdAt", "desc")
+    );
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
         const data = doc.data();
@@ -41,7 +45,7 @@ export default function Home() {
           }
         } as Post
       });
-      setFeedPosts(postsData.filter(post => post.type !== 'video'));
+      setFeedPosts(postsData);
       setLoading(false);
     });
 

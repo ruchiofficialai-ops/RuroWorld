@@ -65,10 +65,10 @@ export async function acceptFollowRequest(currentUserId: string, requesterId: st
     batch.set(followersRef, { timestamp: serverTimestamp() });
 
     // Add notification
-    const notificationRef = doc(collection(db, `users/${currentUserId}/notifications`));
+    const notificationRef = doc(collection(db, `users/${requesterId}/notifications`));
     batch.set(notificationRef, {
         type: 'follow_accepted',
-        fromUserId: requesterId, // The person who can now see the private user's content
+        fromUserId: currentUserId,
         createdAt: serverTimestamp(),
         read: false
     });

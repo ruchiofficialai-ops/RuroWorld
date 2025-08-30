@@ -26,15 +26,19 @@ const PostGridSkeleton = () => (
 const PostGrid = ({ items }: { items: Post[] }) => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
     {items.map((item) => (
-      <div key={item.id} className="relative aspect-square w-full overflow-hidden group">
-        <Image 
-            src={item.imageUrl || `https://picsum.photos/seed/${item.id}/500`} 
-            alt={item.textContent || "User post"}
-            fill 
-            className="object-cover transition-transform duration-300 group-hover:scale-105" 
-            data-ai-hint="portrait selfie"
-        />
-      </div>
+       <Link href={item.type === 'long-video' ? `/watch/${item.id}` : '#'} key={item.id}>
+        <div className="relative aspect-square w-full overflow-hidden group">
+          <Image 
+              src={item.imageUrl || `https://picsum.photos/seed/${item.id}/500`} 
+              alt={item.textContent || "User post"}
+              fill 
+              className="object-cover transition-transform duration-300 group-hover:scale-105" 
+              data-ai-hint="portrait selfie"
+          />
+           {item.type === 'reel' && <Video className="absolute top-2 right-2 text-white h-5 w-5" />}
+          {item.type === 'long-video' && <Video className="absolute top-2 right-2 text-white h-5 w-5" />}
+        </div>
+      </Link>
     ))}
   </div>
 );
@@ -183,8 +187,8 @@ export default function ProfilePage() {
     )
   }
 
-  const userReels = userPosts.filter(p => p.type === 'video');
-  const regularPosts = userPosts.filter(p => p.type !== 'video');
+  const userVideos = userPosts.filter(p => p.type === 'long-video' || p.type === 'reel');
+  const regularPosts = userPosts.filter(p => p.type !== 'long-video' && p.type !== 'reel');
   const savedPosts: Post[] = [];
 
   const getFollowButton = () => {
@@ -257,14 +261,14 @@ export default function ProfilePage() {
               <Tabs defaultValue="posts" className="w-full">
                 <TabsList className="grid w-full grid-cols-3 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
                   <TabsTrigger value="posts" className="h-full text-xs sm:text-sm"><Grid3x3 className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Posts</span></TabsTrigger>
-                  <TabsTrigger value="reels" className="h-full text-xs sm:text-sm"><Video className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Reels</span></TabsTrigger>
+                  <TabsTrigger value="videos" className="h-full text-xs sm:text-sm"><Video className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Videos</span></TabsTrigger>
                   <TabsTrigger value="saved" className="h-full text-xs sm:text-sm"><Bookmark className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
                 </TabsList>
                 <TabsContent value="posts" className="p-0.5 sm:p-1">
                   {loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
                 </TabsContent>
-                <TabsContent value="reels" className="p-0.5 sm:p-1">
-                   {loadingPosts ? <PostGridSkeleton /> : userReels.length > 0 ? <PostGrid items={userReels} /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>}
+                <TabsContent value="videos" className="p-0.5 sm:p-1">
+                   {loadingPosts ? <PostGridSkeleton /> : userVideos.length > 0 ? <PostGrid items={userVideos} /> : <p className="text-center p-8 text-muted-foreground">No videos yet.</p>}
                 </TabsContent>
                 <TabsContent value="saved" className="p-0.5 sm:p-1">
                    {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}

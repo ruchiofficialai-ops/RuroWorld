@@ -7,7 +7,7 @@ export interface Author {
   avatarUrl: string | null;
 }
 
-export type PostType = 'text' | 'image' | 'video';
+export type PostType = 'text' | 'image' | 'reel' | 'long-video';
 
 export interface Post {
   id: string;
@@ -15,8 +15,9 @@ export interface Post {
   authorUsername: string;
   authorAvatarUrl: string | null;
   type: PostType;
+  title?: string; // For long videos
   textContent?: string;
-  imageUrl?: string | null;
+  imageUrl?: string | null; // Thumbnail for videos
   videoUrl?: string;
   aiHint?: string;
   likes: { [key: string]: boolean }; // Map of user UIDs to true

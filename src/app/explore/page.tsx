@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Youtube } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -17,53 +17,61 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
 import { CommentSection } from '@/components/comment-section';
+import Link from 'next/link';
 
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
+  const isVideo = post.type === 'reel' || post.type === 'long-video';
+  
+  const Wrapper = ({ children }: { children: React.ReactNode }) => {
+    if (post.type === 'long-video') {
+      return <Link href={`/watch/${post.id}`}>{children}</Link>
+    }
+    return <div onClick={() => onPostClick(post)}>{children}</div>
+  }
+
   return (
-    <div 
-      className={cn("relative w-full overflow-hidden rounded-md group cursor-pointer", className)}
-      onClick={() => onPostClick(post)}
-    >
-      {post.type === 'image' && post.imageUrl && (
-        <Image
-          src={post.imageUrl}
-          alt={post.textContent || `Post by ${post.authorUsername}`}
-          fill
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      )}
-      {post.type === 'video' && post.imageUrl && (
-        <>
+    <Wrapper>
+      <div 
+        className={cn("relative w-full overflow-hidden rounded-md group cursor-pointer", className)}
+      >
+        {(post.type === 'image' || isVideo) && post.imageUrl && (
           <Image
             src={post.imageUrl}
-            alt={post.textContent || `Reel by ${post.authorUsername}`}
+            alt={post.textContent || `Post by ${post.authorUsername}`}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
-           <div className="absolute top-2 right-2">
-            <PlayCircle className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
+        )}
+        {post.type === 'reel' && (
+             <div className="absolute top-2 right-2">
+              <PlayCircle className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
+            </div>
+        )}
+        {post.type === 'long-video' && (
+             <div className="absolute top-2 right-2">
+              <Youtube className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
+            </div>
+        )}
+        {post.type === 'text' && (
+          <div className="flex h-full w-full items-center justify-center bg-primary/10 p-4 transition-colors group-hover:bg-primary/20">
+            <Type className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
           </div>
-        </>
-      )}
-      {post.type === 'text' && (
-        <div className="flex h-full w-full items-center justify-center bg-primary/10 p-4 transition-colors group-hover:bg-primary/20">
-          <Type className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-        </div>
-      )}
-      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <div className="flex items-center gap-2 sm:gap-4 text-white">
-          <div className="flex items-center gap-1 text-xs sm:text-sm">
-            <Heart className="w-4 h-4 sm:w-5 sm:w-5" />
-            <span>{post.likesCount || 0}</span>
-          </div>
-          <div className="flex items-center gap-1 text-xs sm:text-sm">
-            <MessageCircle className="w-4 h-4 sm:w-5 sm:w-5" />
-            <span>{post.commentsCount || 0}</span>
+        )}
+        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="flex items-center gap-2 sm:gap-4 text-white">
+            <div className="flex items-center gap-1 text-xs sm:text-sm">
+              <Heart className="w-4 h-4 sm:w-5 sm:w-5" />
+              <span>{post.likesCount || 0}</span>
+            </div>
+            <div className="flex items-center gap-1 text-xs sm:text-sm">
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:w-5" />
+              <span>{post.commentsCount || 0}</span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </Wrapper>
   );
 };
 
@@ -100,8 +108,6 @@ export default function ExplorePage() {
         return { 
           id: doc.id,
           ...data,
-          // Legacy support for older post structures
-          authorId: data.authorId || data.author?.id,
           authorUsername: data.authorUsername || data.author?.username,
           authorAvatarUrl: data.authorAvatarUrl || data.author?.avatarUrl,
         } as Post
@@ -134,7 +140,8 @@ export default function ExplorePage() {
 
     const newFilteredPosts = allPosts.filter(post => 
       post.authorUsername?.toLowerCase().includes(lowercasedQuery) ||
-      (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery))
+      (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery)) ||
+      (post.title && post.title.toLowerCase().includes(lowercasedQuery))
     );
     setFilteredPosts(newFilteredPosts);
     
@@ -147,6 +154,10 @@ export default function ExplorePage() {
   }, [searchQuery, allPosts, allUsers]);
 
   const handlePostClick = (post: Post) => {
+    if (post.type === 'long-video') {
+      // Handled by Link component now
+      return;
+    }
     setSelectedPost(post);
   };
 
@@ -256,13 +267,8 @@ export default function ExplorePage() {
                 {selectedPost.type === 'image' && selectedPost.imageUrl && (
                   <Image src={selectedPost.imageUrl} alt="Selected post" fill className="object-contain" />
                 )}
-                {selectedPost.type === 'video' && selectedPost.imageUrl && (
-                  <div className="relative w-full aspect-[9/16]">
-                    <Image src={selectedPost.imageUrl} alt="Selected post thumbnail" fill className="object-contain" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <PlayCircle className="h-16 w-16 text-white/80 drop-shadow-lg" />
-                    </div>
-                  </div>
+                {selectedPost.type === 'reel' && selectedPost.videoUrl && (
+                  <video src={selectedPost.videoUrl} autoPlay loop muted playsInline className="w-full h-full object-contain" />
                 )}
                  {selectedPost.type === 'text' && (
                   <div className="p-8">

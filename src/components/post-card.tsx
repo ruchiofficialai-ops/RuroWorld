@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag, Youtube } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import { useUser } from "@/hooks/use-user";
 import { likePost, unlikePost } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import Link from "next/link";
 
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
@@ -57,7 +58,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     }
   };
 
-  const isReel = post.type === 'video';
+  const isReel = post.type === 'reel';
+  const isLongVideo = post.type === 'long-video';
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
 
   const cardClasses = isReel
@@ -66,22 +68,57 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
-  // This check is important as post data might be loading
   if (!post.authorUsername) {
     return null; 
   }
+
+  const PostContent = () => (
+     <CardContent className="p-0 relative">
+      {post.type === "image" && post.imageUrl && (
+        <div className="relative aspect-square w-full">
+          <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
+        </div>
+      )}
+       {isLongVideo && post.imageUrl && (
+          <Link href={`/watch/${post.id}`}>
+            <div className="relative aspect-video w-full cursor-pointer group">
+              <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
+              <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Youtube className="h-16 w-16 text-white" />
+              </div>
+            </div>
+          </Link>
+        )}
+      {hasTextContent && !isLongVideo && (
+        <div className={`p-4 ${post.type === 'text' ? 'min-h-[200px] bg-primary/10 flex items-center justify-center text-center' : ''}`}>
+           <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'}`}>
+            {post.textContent}
+          </p>
+        </div>
+      )}
+    </CardContent>
+  )
+
+  const PostWrapper = ({children}: {children: React.ReactNode}) => {
+    if (isLongVideo) {
+      return <div>{children}</div>
+    }
+    return <Link href={`/watch/${post.id}`}>{children}</Link>
+  }
+
 
   return (
     <Card
       className={cn(cardClasses, className)}
     >
-      {isReel && post.imageUrl && (
-        <Image 
-          src={post.imageUrl} 
-          alt={post.aiHint || 'Reel background'} 
-          fill 
-          className="object-cover -z-10" 
-          data-ai-hint={post.aiHint} 
+      {isReel && post.videoUrl && (
+        <video 
+          src={post.videoUrl}
+          loop
+          autoPlay
+          playsInline
+          muted
+          className="absolute top-0 left-0 w-full h-full object-cover -z-10"
         />
       )}
       
@@ -93,7 +130,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           </Avatar>
           <div className="flex-1">
             <p className="font-bold text-sm sm:text-base">{post.authorUsername}</p>
-            <p className="text-xs text-muted-foreground">{createdAt}</p>
+            <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -111,26 +148,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           </DropdownMenu>
         </CardHeader>
         
-        {!isReel && (
-          <CardContent className="p-0 relative">
-            {post.type === "image" && post.imageUrl && (
-              <div className="relative aspect-square w-full">
-                <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
-              </div>
-            )}
-            {hasTextContent && (
-              <div className={`p-4 ${post.type === 'text' ? 'min-h-[200px] bg-primary/10 flex items-center justify-center text-center' : ''}`}>
-                 <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'}`}>
-                  {post.textContent}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        )}
+        {!isReel && <PostContent />}
 
         {isReel && (
           <div className="flex-1 flex items-center justify-center">
-            <PlayCircle className="h-16 w-16 sm:h-20 sm:w-20 text-white/70 drop-shadow-lg" />
+             {/* This could be a custom video player in the future */}
           </div>
         )}
 

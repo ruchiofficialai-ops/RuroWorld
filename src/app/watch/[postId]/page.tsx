@@ -1,0 +1,222 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
+import { doc, onSnapshot, collection, query, where, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Post, UserData } from '@/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CommentSection } from '@/components/comment-section';
+import { ThumbsUp, ThumbsDown, Share2, Download, Bell, Heart } from 'lucide-react';
+import { useUser } from '@/hooks/use-user';
+import { followUser, unfollowUser, likePost, unlikePost } from '@/lib/firebase-actions';
+import { formatDistanceToNow } from 'date-fns';
+import { PostCard } from '@/components/post-card';
+import Link from 'next/link';
+
+const WatchPageSkeleton = () => (
+    <div className="container mx-auto max-w-7xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-4">
+            <Skeleton className="w-full aspect-video rounded-lg" />
+            <Skeleton className="h-8 w-3/4" />
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-12 w-12 rounded-full" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-20" />
+                    </div>
+                </div>
+                <Skeleton className="h-10 w-24 rounded-md" />
+            </div>
+        </div>
+        <div className="space-y-4">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+        </div>
+    </div>
+)
+
+export default function WatchPage() {
+    const params = useParams();
+    const postId = params.postId as string;
+    const { user: currentUser } = useUser();
+    
+    const [post, setPost] = useState<Post | null>(null);
+    const [author, setAuthor] = useState<UserData | null>(null);
+    const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [isLiked, setIsLiked] = useState(false);
+    const [likesCount, setLikesCount] = useState(0);
+
+    useEffect(() => {
+        if (!postId) return;
+
+        // Fetch the main post
+        const postRef = doc(db, 'posts', postId);
+        const unsubPost = onSnapshot(postRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const postData = { id: docSnap.id, ...docSnap.data() } as Post;
+                setPost(postData);
+                setLikesCount(postData.likesCount);
+
+                if (currentUser) {
+                    setIsLiked(postData.likes?.[currentUser.uid] || false);
+                }
+
+                // Fetch author data
+                const authorRef = doc(db, 'users', postData.authorId);
+                onSnapshot(authorRef, (authorSnap) => {
+                    if (authorSnap.exists()) {
+                        setAuthor(authorSnap.data() as UserData);
+                    }
+                });
+
+                 // Fetch related posts (by same author)
+                const relatedQuery = query(
+                    collection(db, 'posts'),
+                    where('authorId', '==', postData.authorId),
+                    where('type', '==', 'long-video'),
+                    orderBy('createdAt', 'desc')
+                );
+                onSnapshot(relatedQuery, (snapshot) => {
+                    setRelatedPosts(snapshot.docs
+                        .map(d => ({ id: d.id, ...d.data() } as Post))
+                        .filter(p => p.id !== postId) // Exclude the current post
+                    );
+                });
+
+            }
+            setLoading(false);
+        });
+
+        return () => unsubPost();
+    }, [postId, currentUser]);
+
+    useEffect(() => {
+        // Check following status
+        if (currentUser && author) {
+            const followRef = doc(db, `users/${currentUser.uid}/following`, author.uid);
+            const unsubFollow = onSnapshot(followRef, (doc) => {
+                setIsFollowing(doc.exists());
+            });
+            return () => unsubFollow();
+        }
+    }, [currentUser, author]);
+
+    const handleFollow = async () => {
+        if (!currentUser || !author) return;
+        if (isFollowing) {
+            await unfollowUser(currentUser.uid, author.uid);
+        } else {
+            await followUser(currentUser.uid, author);
+        }
+    };
+    
+    const handleLike = async () => {
+        if (!currentUser || !post) return;
+        setIsLiked(!isLiked); // Optimistic update
+        setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+        if (isLiked) {
+            await unlikePost(currentUser.uid, post.id);
+        } else {
+            await likePost(currentUser.uid, post);
+        }
+    };
+
+    if (loading) {
+        return <WatchPageSkeleton />;
+    }
+
+    if (!post) {
+        return <div className="text-center p-8">Post not found.</div>;
+    }
+
+    return (
+        <main className="container mx-auto max-w-7xl p-2 sm:p-4 lg:p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Main Content */}
+                <div className="lg:col-span-2 space-y-4">
+                    {/* Video Player */}
+                    <div className="aspect-video w-full bg-black rounded-lg overflow-hidden shadow-lg">
+                        {post.videoUrl ? (
+                            <video src={post.videoUrl} controls autoPlay className="w-full h-full" />
+                        ) : (
+                            <Skeleton className="w-full h-full" />
+                        )}
+                    </div>
+
+                    {/* Title & Metadata */}
+                    <h1 className="text-2xl font-bold">{post.title}</h1>
+                    <p className="text-sm text-muted-foreground">{post.createdAt ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : ''}</p>
+
+                    {/* Actions & Author Info */}
+                    <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+                        {author && (
+                            <div className="flex items-center gap-4">
+                                <Link href={`/profile/${author.uid}`}>
+                                    <Avatar className="h-12 w-12">
+                                        <AvatarImage src={author.photoURL || undefined} />
+                                        <AvatarFallback>{author.username.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                </Link>
+                                <div>
+                                    <Link href={`/profile/${author.uid}`}><p className="font-bold">{author.username}</p></Link>
+                                    <p className="text-sm text-muted-foreground"> {author.followers || 0} followers</p>
+                                </div>
+                                {currentUser?.uid !== author.uid && (
+                                     <Button onClick={handleFollow} variant={isFollowing ? 'secondary' : 'default'} size="sm">
+                                        <Bell className="mr-2 h-4 w-4" />
+                                        {isFollowing ? 'Subscribed' : 'Subscribe'}
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                             <Button variant="outline" onClick={handleLike}>
+                                <Heart className={cn("mr-2 h-4 w-4", isLiked && "fill-destructive text-destructive")} /> {likesCount}
+                            </Button>
+                            <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
+                            <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Download</Button>
+                        </div>
+                    </div>
+
+                     {/* Description */}
+                     <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="whitespace-pre-wrap">{post.textContent}</p>
+                     </div>
+
+                    {/* Comments */}
+                    <CommentSection postId={postId} />
+
+                </div>
+
+                {/* Related Videos */}
+                <div className="space-y-4">
+                    <h2 className="text-xl font-bold">Up Next</h2>
+                    {relatedPosts.map(relatedPost => (
+                         <Link href={`/watch/${relatedPost.id}`} key={relatedPost.id}>
+                            <Card className="p-0 hover:bg-muted/50 transition-colors cursor-pointer overflow-hidden">
+                               <div className="flex gap-2">
+                                    <div className="relative w-40 aspect-video flex-shrink-0">
+                                        {relatedPost.imageUrl && <img src={relatedPost.imageUrl} alt={relatedPost.title || ''} className="w-full h-full object-cover"/>}
+                                    </div>
+                                    <div className="p-2">
+                                        <h3 className="font-bold text-sm line-clamp-2">{relatedPost.title}</h3>
+                                        <p className="text-xs text-muted-foreground">{relatedPost.authorUsername}</p>
+                                        <p className="text-xs text-muted-foreground">{relatedPost.createdAt ? formatDistanceToNow(relatedPost.createdAt.toDate()) : ''}</p>
+                                    </div>
+                               </div>
+                            </Card>
+                        </Link>
+                    ))}
+                </div>
+            </div>
+        </main>
+    );
+}
