@@ -6,11 +6,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { posts } from "@/lib/dummy-data";
-import { Settings, UserPlus, Grid3x3, Video, Bookmark, MessageCircle, Share, LogOut } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Video, Bookmark, LogOut, UserCheck, MessageCircle } from "lucide-react";
 import type { Post } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 
 const PostGrid = ({ items }: { items: Post[] }) => (
@@ -33,15 +34,25 @@ export default function ProfilePage() {
   const { user, userData, loading } = useUser();
   const router = useRouter();
 
-  // This would be dynamic in a real app
+  // This would be dynamic in a real app based on whose profile is being viewed.
+  // For now, we'll simulate viewing both our own and another user's profile.
   const isOwnProfile = true; 
+  const [isFollowing, setIsFollowing] = useState(false);
+  
+  // Dummy stats
+  const followersCount = isFollowing ? 1235 : 1234;
+  const followingCount = 210;
+  const postsCount = posts.filter(p => p.author.id === 'user1').length;
+
 
   if (loading) {
     return <div className="flex items-center justify-center h-screen"><p>Loading profile...</p></div>;
   }
   
   if (!user || !userData) {
-    return null; // Or a message indicating user not found
+    // This will be handled by ProtectedRoute, but as a fallback:
+    router.push('/login');
+    return null;
   }
 
   const userPosts = posts.filter(p => p.author.id === user.uid && p.type !== 'video');
@@ -52,6 +63,11 @@ export default function ProfilePage() {
     await auth.signOut();
     router.push('/login');
   };
+
+  const handleFollowToggle = () => {
+    // In a real app, this would trigger a backend call to follow/unfollow the user
+    setIsFollowing(!isFollowing);
+  }
 
   return (
     <main>
@@ -67,24 +83,28 @@ export default function ProfilePage() {
               {isOwnProfile ? (
                 <div className="flex gap-2">
                   <Button variant="secondary" size="sm">Edit Profile</Button>
-                  <Button variant="outline" size="sm" onClick={handleLogout}><LogOut className="mr-2 h-4 w-4"/>Logout</Button>
+                  <Button variant="outline" size="sm">View Archive</Button>
                 </div>
               ) : (
-                <div className="flex gap-2">
-                  <Button variant="secondary" size="sm"><UserPlus className="mr-2 h-4 w-4"/>Follow</Button>
+                 <div className="flex gap-2">
+                  <Button variant={isFollowing ? "secondary" : "default"} size="sm" onClick={handleFollowToggle} className="w-28">
+                    {isFollowing ? <UserCheck className="mr-2 h-4 w-4"/> : <UserPlus className="mr-2 h-4 w-4"/>}
+                    {isFollowing ? 'Following' : 'Follow'}
+                  </Button>
                   <Button variant="outline" size="sm"><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
                 </div>
               )}
-              <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
+               <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
+               {isOwnProfile && <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>}
             </div>
             <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
-              <div><span className="font-bold">{posts.filter(p => p.author.id === 'user1').length}</span> posts</div>
-              <div><span className="font-bold">0</span> followers</div>
-              <div><span className="font-bold">0</span> following</div>
+              <div><span className="font-bold">{postsCount}</span> posts</div>
+              <div><span className="font-bold">{followersCount}</span> followers</div>
+              <div><span className="font-bold">{followingCount}</span> following</div>
             </div>
             <div>
               <p className="font-bold text-sm sm:text-base">{userData.displayName}</p>
-              <p className="text-muted-foreground text-xs sm:text-sm">{userData.email}</p>
+              <p className="text-muted-foreground text-xs sm:text-sm">{/* Bio would go here */}</p>
             </div>
           </div>
         </header>
@@ -97,13 +117,13 @@ export default function ProfilePage() {
           <TabsTrigger value="saved" className="h-full text-xs sm:text-sm"><Bookmark className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
         </TabsList>
         <TabsContent value="posts" className="p-0.5 sm:p-1">
-          <PostGrid items={userPosts} />
+           {userPosts.length > 0 ? <PostGrid items={userPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
         </TabsContent>
         <TabsContent value="reels" className="p-0.5 sm:p-1">
-          <PostGrid items={userReels} />
+          {userReels.length > 0 ? <PostGrid items={userReels} /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>}
         </TabsContent>
         <TabsContent value="saved" className="p-0.5 sm:p-1">
-          <PostGrid items={savedPosts} />
+          {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}
         </TabsContent>
       </Tabs>
     </main>
