@@ -43,9 +43,9 @@ export interface UserData {
     createdAt: Date;
     bio?: string;
     isPrivate?: boolean;
-    followersCount?: number; 
-    followingCount?: number;
-    postsCount?: number;
+    followersCount: number; 
+    followingCount: number;
+    postsCount: number;
     followRequests?: any[]; 
 }
 

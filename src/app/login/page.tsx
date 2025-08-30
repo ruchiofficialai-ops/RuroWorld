@@ -42,6 +42,11 @@ export default function LoginPage() {
                 displayName: firebaseUser.displayName || email.split('@')[0],
                 photoURL: firebaseUser.photoURL,
                 createdAt: new Date(),
+                followersCount: 0,
+                followingCount: 0,
+                postsCount: 0,
+                isPrivate: false,
+                bio: '',
             });
             router.push('/choose-username');
         } else {
