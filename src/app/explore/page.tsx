@@ -19,8 +19,6 @@ export default function ExplorePage() {
               fill
               className="object-cover transition-transform duration-300 group-hover:scale-105"
               data-ai-hint="fashion style"
-              width={500}
-              height={500}
             />
           </div>
         ))}
