@@ -35,14 +35,16 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post
     if (postType === 'long-video') {
       return "col-span-2 row-span-2";
     }
-    // All other post types will be 1x1 by default
     return "";
   }
 
   return (
     <Wrapper>
       <div 
-        className={cn("relative w-full h-full overflow-hidden rounded-md group cursor-pointer", getGridItemClass(post.type))}
+        className={cn(
+            "relative w-full h-full overflow-hidden rounded-md group cursor-pointer", 
+            getGridItemClass(post.type)
+        )}
       >
         {(post.type === 'image' || isVideo) && post.imageUrl && (
           <Image
@@ -85,7 +87,7 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post
 };
 
 const ExploreGridSkeleton = () => (
-  <div className="grid grid-cols-3 auto-rows-[150px] sm:auto-rows-[200px] md:auto-rows-[250px] gap-1">
+  <div className="grid grid-cols-4 auto-rows-[150px] gap-1">
     {[...Array(12)].map((_, i) => <Skeleton key={i} className="w-full h-full" />)}
   </div>
 );
@@ -213,7 +215,7 @@ export default function ExplorePage() {
                     {loading ? (
                         <ExploreGridSkeleton />
                     ) : filteredPosts.length > 0 ? (
-                        <div className="grid grid-cols-3 auto-rows-[150px] sm:auto-rows-[200px] md:auto-rows-[250px] gap-1">
+                        <div className="grid grid-cols-4 auto-rows-[150px] gap-1">
                         {filteredPosts.map((post) => (
                             <ExploreGridItem 
                               key={post.id} 
@@ -291,3 +293,5 @@ export default function ExplorePage() {
     </main>
   );
 }
+
+    
