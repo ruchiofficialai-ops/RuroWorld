@@ -13,6 +13,15 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
+const extractHashtags = (text: string): string[] => {
+  const regex = /#(\w+)/g;
+  const matches = text.match(regex);
+  if (!matches) return [];
+  // Return unique tags without the '#' symbol
+  return [...new Set(matches.map(tag => tag.substring(1)))];
+};
+
+
 export default function CreateReelPage() {
   const [description, setDescription] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -86,8 +95,8 @@ export default function CreateReelPage() {
       }
       
       // 2. Upload Video
-      const videoRef = ref(storage, `posts/${user.uid}/reels/${Date.now()}_${videoFile.name}`);
-      const videoUploadResult = await uploadBytes(videoRef, videoFile);
+      const videoStorageRef = ref(storage, `posts/${user.uid}/reels/${Date.now()}_${videoFile.name}`);
+      const videoUploadResult = await uploadBytes(videoStorageRef, videoFile);
       const videoUrl = await getDownloadURL(videoUploadResult.ref);
 
       // 3. Upload Thumbnail
@@ -95,7 +104,10 @@ export default function CreateReelPage() {
       const thumbnailUploadResult = await uploadBytes(thumbnailRef, thumbnailBlob);
       const imageUrl = await getDownloadURL(thumbnailUploadResult.ref);
 
-      // 4. Create Post Document
+      // 4. Extract hashtags
+      const tags = extractHashtags(description);
+
+      // 5. Create Post Document
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
         authorUsername: userData.username,
@@ -104,6 +116,7 @@ export default function CreateReelPage() {
         textContent: description,
         videoUrl: videoUrl,
         imageUrl: imageUrl, // For thumbnail
+        tags: tags,
         likes: {},
         likesCount: 0,
         commentsCount: 0,
@@ -141,7 +154,7 @@ export default function CreateReelPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-4">
                  <Textarea
-                  placeholder="Add a caption..."
+                  placeholder="Add a caption with #hashtags..."
                   className="min-h-[150px] sm:min-h-[200px] text-base bg-background/50"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}

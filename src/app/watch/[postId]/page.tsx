@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { doc, onSnapshot, collection, query, where, orderBy } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, where, orderBy, getDocs, limit } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post, UserData } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -61,7 +61,7 @@ export default function WatchPage() {
 
         // Fetch the main post
         const postRef = doc(db, 'posts', postId);
-        const unsubPost = onSnapshot(postRef, (docSnap) => {
+        const unsubPost = onSnapshot(postRef, async (docSnap) => {
             if (docSnap.exists()) {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 setPost(postData);
@@ -80,19 +80,40 @@ export default function WatchPage() {
                     setLoading(false);
                 });
 
-                 // Fetch related posts (by same author)
-                const relatedQuery = query(
-                    collection(db, 'posts'),
-                    where('authorId', '==', postData.authorId),
-                    where('type', '==', 'long-video'),
-                    orderBy('createdAt', 'desc')
-                );
-                onSnapshot(relatedQuery, (snapshot) => {
-                    setRelatedPosts(snapshot.docs
-                        .map(d => ({ id: d.id, ...d.data() } as Post))
-                        .filter(p => p.id !== postId) // Exclude the current post
+                // Fetch related posts
+                let fetchedRelatedPosts: Post[] = [];
+                // 1. By tags
+                if (postData.tags && postData.tags.length > 0) {
+                    const relatedQuery = query(
+                        collection(db, 'posts'),
+                        where('tags', 'array-contains-any', postData.tags),
+                        where('__name__', '!=', postId), // Exclude the current post
+                        limit(10)
                     );
-                });
+                    const relatedSnapshot = await getDocs(relatedQuery);
+                    fetchedRelatedPosts = relatedSnapshot.docs.map(d => ({ id: d.id, ...d.data() } as Post));
+                }
+
+                // 2. Fallback to same author if not enough tag-related posts
+                if (fetchedRelatedPosts.length < 5) {
+                    const authorPostsQuery = query(
+                        collection(db, 'posts'),
+                        where('authorId', '==', postData.authorId),
+                        where('__name__', '!=', postId),
+                        limit(5)
+                    );
+                    const authorPostsSnapshot = await getDocs(authorPostsQuery);
+                    const authorPosts = authorPostsSnapshot.docs.map(d => ({ id: d.id, ...d.data() } as Post));
+                    
+                    // Combine and remove duplicates
+                    const allRelated = [...fetchedRelatedPosts, ...authorPosts];
+                    const uniqueRelated = Array.from(new Map(allRelated.map(p => [p.id, p])).values());
+                    setRelatedPosts(uniqueRelated.filter(p => p.id !== postId));
+                } else {
+                     setRelatedPosts(fetchedRelatedPosts.filter(p => p.id !== postId));
+                }
+
+
             } else {
                  // Check if it's the dummy post
                 const dummyVideo = dummyPosts.find(p => p.id === postId && p.type === 'long-video');
@@ -116,6 +137,18 @@ export default function WatchPage() {
 
         return () => unsubPost();
     }, [postId, currentUser]);
+    
+    useEffect(() => {
+        if (!currentUser || !author || isFollowing || author.uid === 'google') return;
+        const unsub = onSnapshot(doc(db, "users", author.uid), (doc) => {
+            const data = doc.data() as UserData;
+            if (data?.followersCount) {
+                setAuthor(prev => prev ? {...prev, followersCount: data.followersCount} : null);
+            }
+        });
+        return () => unsub();
+    }, [isFollowing, author, currentUser]);
+
 
     useEffect(() => {
         // Check following status

@@ -15,6 +15,14 @@ import { db, storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
 
+const extractHashtags = (text: string): string[] => {
+  const regex = /#(\w+)/g;
+  const matches = text.match(regex);
+  if (!matches) return [];
+  // Return unique tags without the '#' symbol
+  return [...new Set(matches.map(tag => tag.substring(1)))];
+};
+
 export default function CreateLongVideoPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -71,8 +79,11 @@ export default function CreateLongVideoPage() {
       const thumbnailRef = ref(storage, `posts/${user.uid}/${Date.now()}_${thumbnailFile.name}`);
       const thumbnailUploadResult = await uploadBytes(thumbnailRef, thumbnailFile);
       const imageUrl = await getDownloadURL(thumbnailUploadResult.ref);
+      
+      // 3. Extract hashtags
+      const tags = extractHashtags(description);
 
-      // 3. Create Post Document
+      // 4. Create Post Document
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
         authorUsername: userData.username,
@@ -82,6 +93,7 @@ export default function CreateLongVideoPage() {
         textContent: description,
         videoUrl: videoUrl,
         imageUrl: imageUrl, // For thumbnail
+        tags: tags,
         likes: {},
         likesCount: 0,
         commentsCount: 0,
@@ -125,7 +137,7 @@ export default function CreateLongVideoPage() {
             />
 
             <Textarea
-              placeholder="Video Description"
+              placeholder="Video Description with #hashtags..."
               className="min-h-[150px]"
               value={description}
               onChange={(e) => setDescription(e.target.value)}

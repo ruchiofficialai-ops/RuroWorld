@@ -14,6 +14,14 @@ import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+const extractHashtags = (text: string): string[] => {
+  const regex = /#(\w+)/g;
+  const matches = text.match(regex);
+  if (!matches) return [];
+  // Return unique tags without the '#' symbol
+  return [...new Set(matches.map(tag => tag.substring(1)))];
+};
+
 export default function CreateTextPostPage() {
   const [text, setText] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -60,6 +68,8 @@ export default function CreateTextPostPage() {
 
     setIsPosting(true);
     try {
+      const tags = extractHashtags(text);
+
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
         authorUsername: userData.username,
@@ -67,6 +77,7 @@ export default function CreateTextPostPage() {
         type: generatedImage ? 'image' : 'text',
         textContent: text,
         imageUrl: generatedImage?.imageUrl || null,
+        tags: tags,
         likes: 0,
         comments: 0,
         createdAt: serverTimestamp(),
@@ -103,7 +114,7 @@ export default function CreateTextPostPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-4">
                 <Textarea
-                  placeholder="Type your Shayari, poem, or thoughts here..."
+                  placeholder="Type your Shayari, poem, or thoughts with #hashtags..."
                   className="min-h-[250px] sm:min-h-[300px] text-base bg-background/50"
                   value={text}
                   onChange={(e) => setText(e.target.value)}

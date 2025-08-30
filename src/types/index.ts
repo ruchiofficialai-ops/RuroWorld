@@ -20,6 +20,7 @@ export interface Post {
   imageUrl?: string | null; // Thumbnail for videos
   videoUrl?: string;
   aiHint?: string;
+  tags?: string[];
   likes: { [key: string]: boolean }; // Map of user UIDs to true
   likesCount: number;
   commentsCount: number;
