@@ -14,14 +14,47 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { formatDistanceToNow } from 'date-fns';
+import { useUser } from "@/hooks/use-user";
+import { likePost, unlikePost } from "@/lib/firebase-actions";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
-export function PostCard({ post, className }: { post: Post; className?: string }) {
+export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
+  const { user } = useUser();
   const [isLiked, setIsLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(post.likesCount || 0);
+  const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
 
-  const handleLikeClick = () => {
+  useEffect(() => {
+    if (!post?.id) return;
+    const postRef = doc(db, 'posts', post.id);
+    const unsubscribe = onSnapshot(postRef, (doc) => {
+        if (doc.exists()) {
+            const postData = doc.data();
+            setLikesCount(postData.likesCount || 0);
+            setCommentsCount(postData.commentsCount || 0);
+            if(user) {
+                setIsLiked(postData.likes && postData.likes[user.uid]);
+            }
+        }
+    });
+    return () => unsubscribe();
+  }, [post?.id, user]);
+
+  const handleLikeClick = async () => {
+    if (!user) return; // Or prompt to login
+    
+    // Optimistic update
     setIsLiked(!isLiked);
+    setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+
+    if (isLiked) {
+      await unlikePost(user.uid, post.id);
+    } else {
+      await likePost(user.uid, post);
+    }
   };
 
   const isReel = post.type === 'video';
@@ -33,8 +66,9 @@ export function PostCard({ post, className }: { post: Post; className?: string }
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
-  if (!post.author) {
-    return null; // Or a loading/error state
+  // This check is important as post data might be loading
+  if (!post.authorUsername) {
+    return null; 
   }
 
   return (
@@ -54,11 +88,11 @@ export function PostCard({ post, className }: { post: Post; className?: string }
       <div>
         <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
           <Avatar className="h-10 w-10">
-            <AvatarImage src={post.author.avatarUrl || undefined} alt={post.author.username} data-ai-hint="portrait person" />
-            <AvatarFallback>{post.author.username.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
+            <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
-            <p className="font-bold text-sm sm:text-base">{post.author.username}</p>
+            <p className="font-bold text-sm sm:text-base">{post.authorUsername}</p>
             <p className="text-xs text-muted-foreground">{createdAt}</p>
           </div>
           <DropdownMenu>
@@ -109,20 +143,20 @@ export function PostCard({ post, className }: { post: Post; className?: string }
               {isReel && hasTextContent && (
                 <p className="font-semibold text-sm">{post.textContent}</p>
               )}
-              <p className="text-sm font-semibold">
-                {(post.likes + (isLiked ? 1 : 0)).toLocaleString()} likes
+               <p className="text-sm font-semibold">
+                {likesCount.toLocaleString()} likes
               </p>
-              {post.comments > 0 && !isReel && <p className="text-xs sm:text-sm text-muted-foreground">View all {post.comments.toLocaleString()} comments</p>}
+              {!isReel && !isDetailedView && commentsCount > 0 && <p className="text-xs sm:text-sm text-muted-foreground">View all {commentsCount.toLocaleString()} comments</p>}
             </div>
 
             <div className={cn("flex", isReel ? "flex-col gap-4" : "gap-1")}>
               <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
                 <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
-                {isReel && <span>{post.likes.toLocaleString()}</span>}
+                {isReel && <span>{likesCount.toLocaleString()}</span>}
               </Button>
               <Button variant="ghost" size="icon" aria-label="Comment on post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
                 <MessageCircle className="h-6 w-6" />
-                 {isReel && <span>{post.comments.toLocaleString()}</span>}
+                 {isReel && <span>{commentsCount.toLocaleString()}</span>}
               </Button>
               <Button variant="ghost" size="icon" aria-label="Share post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-xs')}>
                 <Send className="h-6 w-6" />

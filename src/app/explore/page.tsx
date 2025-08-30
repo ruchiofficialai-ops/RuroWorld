@@ -16,6 +16,7 @@ import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
+import { CommentSection } from '@/components/comment-section';
 
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
@@ -54,11 +55,11 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
         <div className="flex items-center gap-2 sm:gap-4 text-white">
           <div className="flex items-center gap-1 text-xs sm:text-sm">
             <Heart className="w-4 h-4 sm:w-5 sm:w-5" />
-            <span>{post.likes.toLocaleString()}</span>
+            <span>{post.likesCount || 0}</span>
           </div>
           <div className="flex items-center gap-1 text-xs sm:text-sm">
             <MessageCircle className="w-4 h-4 sm:w-5 sm:w-5" />
-            <span>{post.comments.toLocaleString()}</span>
+            <span>{post.commentsCount || 0}</span>
           </div>
         </div>
       </div>
@@ -215,9 +216,9 @@ export default function ExplorePage() {
                         </div>
                     ) : (
                         <div className="text-center py-20">
-                        <p className="text-muted-foreground">
+                          <p className="text-muted-foreground">
                             {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
-                        </p>
+                          </p>
                         </div>
                     )}
                     </CardContent>
@@ -269,16 +270,15 @@ export default function ExplorePage() {
                   </div>
                 )}
               </div>
-              <div className="flex flex-col h-full">
+              <div className="flex flex-col h-full bg-background">
                 <DialogHeader className="p-4 border-b">
                    <DialogTitle className="sr-only">Post Details</DialogTitle>
                 </DialogHeader>
                 <ScrollArea className="flex-1">
-                  <div className="p-2 sm:p-4 lg:p-6 space-y-4">
-                    <PostCard post={selectedPost} />
-                    <h2 className="text-lg sm:text-xl font-bold pt-6 px-2">More posts</h2>
-                    {relatedPosts.map(p => <PostCard key={p.id} post={p} />)}
-                  </div>
+                    <div className="p-2 sm:p-4 lg:p-6 space-y-4">
+                        <PostCard post={selectedPost} isDetailedView />
+                        <CommentSection postId={selectedPost.id} />
+                    </div>
                 </ScrollArea>
               </div>
             </div>
@@ -288,5 +288,3 @@ export default function ExplorePage() {
     </main>
   );
 }
-
-    

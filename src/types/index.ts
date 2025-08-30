@@ -1,8 +1,6 @@
 
-import type { User as FirebaseUser } from 'firebase/auth';
 import type { Timestamp } from 'firebase/firestore';
 
-// This is a slimmed down author type for embedding in posts
 export interface Author {
   id: string;
   username: string;
@@ -21,8 +19,9 @@ export interface Post {
   imageUrl?: string | null;
   videoUrl?: string;
   aiHint?: string;
-  likes: number;
-  comments: number;
+  likes: { [key: string]: boolean }; // Map of user UIDs to true
+  likesCount: number;
+  commentsCount: number;
   createdAt: Timestamp;
 }
 
@@ -33,7 +32,6 @@ export interface Story {
   createdAt: string;
 }
 
-// This is the full user data stored in the 'users' collection
 export interface UserData {
     uid: string;
     username: string;
@@ -43,8 +41,36 @@ export interface UserData {
     createdAt: Date;
     bio?: string;
     isPrivate?: boolean;
-    // These are not stored directly in the document but can be fetched.
     followers?: number; 
     following?: number;
-    followRequests?: any[]; // To handle incoming requests if needed on client
+    followRequests?: any[]; 
+}
+
+
+export interface FollowRequest {
+    id: string; // The ID of the user who is requesting to follow
+    type: 'follow_request';
+    fromUser?: UserData;
+    createdAt: Timestamp;
+}
+
+export interface AppNotification {
+    id: string;
+    type: 'like' | 'comment' | 'follow' | 'follow_accepted';
+    fromUser?: UserData; // The user who performed the action
+    post?: Post;
+    postId?: string;
+    read: boolean;
+    createdAt: Timestamp;
+}
+
+export interface Comment {
+    id: string;
+    author: UserData; // Embedded author data
+    text: string;
+    createdAt: Timestamp;
+    likesCount: number;
+    repliesCount?: number;
+    parentId: string | null;
+    replies?: Comment[];
 }

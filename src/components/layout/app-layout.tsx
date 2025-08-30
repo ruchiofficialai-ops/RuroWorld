@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
@@ -18,11 +18,12 @@ import { Button } from "../ui/button";
 import { useUser } from "@/hooks/use-user";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { db } from "@/lib/firebase";
-import { collection, onSnapshot, doc } from "firebase/firestore";
-import type { UserData } from "@/types";
+import { collection, onSnapshot, doc, query, orderBy, where, getDoc } from "firebase/firestore";
+import type { UserData, FollowRequest, AppNotification } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { acceptFollowRequest, declineFollowRequest } from "@/lib/firebase-actions";
 import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from "date-fns";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -62,33 +63,35 @@ const BottomNavBar = () => {
   );
 };
 
-const NotificationItem = ({ request, onAction }: { request: { id: string, data: UserData }, onAction: () => void }) => {
+const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAction: () => void }) => {
     const { user: currentUser } = useUser();
     const { toast } = useToast();
 
     const handleAccept = async () => {
-        if (!currentUser) return;
-        await acceptFollowRequest(currentUser.uid, request.id);
+        if (!currentUser || !request.fromUser) return;
+        await acceptFollowRequest(currentUser.uid, request.fromUser.uid);
         toast({ title: "Follow request accepted." });
         onAction();
     }
 
     const handleDecline = async () => {
-        if (!currentUser) return;
-        await declineFollowRequest(currentUser.uid, request.id);
+        if (!currentUser || !request.fromUser) return;
+        await declineFollowRequest(currentUser.uid, request.fromUser.uid);
         toast({ title: "Follow request declined." });
         onAction();
     }
 
+    if (!request.fromUser) return null;
+
     return (
         <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted">
             <Avatar>
-                <AvatarImage src={request.data.photoURL || undefined} alt={request.data.username} />
-                <AvatarFallback>{request.data.username.charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarImage src={request.fromUser.photoURL || undefined} alt={request.fromUser.username} />
+                <AvatarFallback>{request.fromUser.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
                 <p className="text-sm">
-                    <span className="font-bold">{request.data.username}</span> wants to follow you.
+                    <span className="font-bold">{request.fromUser.username}</span> wants to follow you.
                 </p>
             </div>
             <div className="flex gap-2">
@@ -99,38 +102,79 @@ const NotificationItem = ({ request, onAction }: { request: { id: string, data: 
     )
 }
 
+const GeneralNotificationItem = ({ notification }: { notification: AppNotification }) => {
+    const Icon = notification.type === 'like' ? Heart : MessageCircle;
+    const timeAgo = notification.createdAt ? formatDistanceToNow(notification.createdAt.toDate(), { addSuffix: true }) : '';
+
+    return (
+      <div className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted">
+        <Icon className={`h-5 w-5 mt-2 flex-shrink-0 ${notification.type === 'like' ? 'text-red-500' : 'text-sky-500'}`} />
+        <div className="flex-1">
+          <p className="text-sm">
+            <span className="font-bold">{notification.fromUser?.username || 'Someone'}</span>
+            {notification.type === 'like' ? ' liked your post.' : ' commented on your post.'}
+          </p>
+          <p className="text-xs text-muted-foreground">{timeAgo}</p>
+        </div>
+         <Avatar className="h-10 w-10">
+            <AvatarImage src={notification.fromUser?.photoURL || undefined} />
+            <AvatarFallback>{notification.fromUser?.username.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+      </div>
+    );
+};
+
+
 const NotificationsPanel = () => {
     const { user } = useUser();
-    const [requests, setRequests] = useState<{ id: string, data: UserData }[]>([]);
+    const [requests, setRequests] = useState<FollowRequest[]>([]);
+    const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [open, setOpen] = useState(false);
+    
+    const allNotifications = [...requests, ...notifications].sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+    const unreadCount = allNotifications.length; // Can be improved with a 'read' flag
 
     useEffect(() => {
         if (!user) return;
+        
+        // Listener for follow requests
         const requestsRef = collection(db, `users/${user.uid}/followRequests`);
-        const unsub = onSnapshot(requestsRef, async (snapshot) => {
-            const newRequests: { id: string, data: UserData }[] = [];
-            for (const docSnap of snapshot.docs) {
-                // The doc id is the requester's UID. We need to fetch their data.
-                const userRef = doc(db, 'users', docSnap.id);
-                const userSnap = await onSnapshot(userRef, (userDoc) => {
-                    if (userDoc.exists()) {
-                         // Check if request already exists before adding
-                        if(!newRequests.find(req => req.id === docSnap.id)) {
-                             newRequests.push({ id: docSnap.id, data: userDoc.data() as UserData });
-                             // This part is tricky, might need to re-set state
-                             setRequests(current => [...current.filter(r => r.id !== docSnap.id), { id: docSnap.id, data: userDoc.data() as UserData }]);
-                        }
-                    }
-                });
-            }
-             // Initial set
+        const unsubRequests = onSnapshot(requestsRef, async (snapshot) => {
+            const newRequests: FollowRequest[] = await Promise.all(snapshot.docs.map(async (docSnap) => {
+                const requesterSnap = await getDoc(doc(db, 'users', docSnap.id));
+                return { 
+                    id: docSnap.id,
+                    type: 'follow_request',
+                    fromUser: requesterSnap.data() as UserData,
+                    createdAt: (docSnap.data().timestamp)
+                };
+            }));
             setRequests(newRequests);
         });
-        return () => unsub();
+
+        // Listener for general notifications
+        const notifsRef = query(collection(db, `users/${user.uid}/notifications`), orderBy('createdAt', 'desc'));
+        const unsubNotifs = onSnapshot(notifsRef, async (snapshot) => {
+            const newNotifs: AppNotification[] = await Promise.all(snapshot.docs.map(async (docSnap) => {
+                const data = docSnap.data();
+                const fromUserSnap = await getDoc(doc(db, 'users', data.fromUserId));
+                return {
+                    id: docSnap.id,
+                    ...data,
+                    fromUser: fromUserSnap.data() as UserData,
+                } as AppNotification
+            }));
+            setNotifications(newNotifs);
+        });
+
+        return () => {
+            unsubRequests();
+            unsubNotifs();
+        }
     }, [user]);
 
     const handleAction = () => {
-        // This could trigger a re-fetch, but onSnapshot should handle it.
+        // onSnapshot will handle the UI update
     }
     
     return (
@@ -138,8 +182,10 @@ const NotificationsPanel = () => {
             <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
                     <Bell className="h-5 w-5" />
-                    {requests.length > 0 && (
-                        <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-primary animate-ping" />
+                    {unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs flex items-center justify-center text-primary-foreground">
+                            {unreadCount}
+                        </span>
                     )}
                     <span className="sr-only">Notifications</span>
                 </Button>
@@ -149,8 +195,13 @@ const NotificationsPanel = () => {
                     <SheetTitle>Notifications</SheetTitle>
                 </SheetHeader>
                 <div className="py-4 space-y-4">
-                    {requests.length > 0 ? (
-                        requests.map(req => <NotificationItem key={req.id} request={req} onAction={handleAction} />)
+                    {allNotifications.length > 0 ? (
+                        allNotifications.map(item => {
+                            if (item.type === 'follow_request') {
+                                return <FollowRequestItem key={item.id} request={item as FollowRequest} onAction={handleAction} />;
+                            }
+                            return <GeneralNotificationItem key={item.id} notification={item as AppNotification} />;
+                        })
                     ) : (
                         <p className="text-center text-muted-foreground">No new notifications.</p>
                     )}
@@ -203,6 +254,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   </Button>
                 </SidebarMenuItem>
               ))}
+                <SidebarMenuItem>
+                    <div className="w-full justify-start pl-2 pt-2">
+                        <NotificationsPanel />
+                    </div>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
