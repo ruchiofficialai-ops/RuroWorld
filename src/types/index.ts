@@ -40,4 +40,6 @@ export interface UserData {
     displayName: string | null;
     photoURL: string | null;
     createdAt: Date;
+    bio?: string;
+    isPrivate?: boolean;
 }

@@ -12,6 +12,7 @@ import { useUser } from "@/hooks/use-user";
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Link from "next/link";
 
 
 const PostGrid = ({ items }: { items: Post[] }) => (
@@ -82,7 +83,9 @@ export default function ProfilePage() {
               <h1 className="text-xl sm:text-2xl font-light w-full sm:w-auto">{userData.username}</h1>
               {isOwnProfile ? (
                 <div className="flex gap-2">
-                  <Button variant="secondary" size="sm">Edit Profile</Button>
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link href="/profile/edit">Edit Profile</Link>
+                  </Button>
                   <Button variant="outline" size="sm">View Archive</Button>
                 </div>
               ) : (
@@ -104,7 +107,7 @@ export default function ProfilePage() {
             </div>
             <div>
               <p className="font-bold text-sm sm:text-base">{userData.displayName}</p>
-              <p className="text-muted-foreground text-xs sm:text-sm">{/* Bio would go here */}</p>
+              <p className="text-muted-foreground text-xs sm:text-sm">{userData.bio || 'No bio yet.'}</p>
             </div>
           </div>
         </header>
