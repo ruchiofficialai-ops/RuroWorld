@@ -32,7 +32,6 @@ const navItems = [
   { href: "/generate", icon: Sparkles, label: "Generate" },
   { href: "/create", icon: PlusSquare, label: "Create" },
   { href: "/reels", icon: Video, label: "Reels" },
-  { href: "/downloads", icon: Download, label: "Downloads"},
   { href: "/profile", icon: User, label: "Profile" },
 ];
 

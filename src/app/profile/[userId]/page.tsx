@@ -1,11 +1,12 @@
 
+
 'use client';
 
 import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Video, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Video, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download } from "lucide-react";
 import type { Post, UserData } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -206,6 +207,15 @@ export default function ProfilePage() {
   const userVideos = userPosts.filter(p => p.type === 'long-video' || p.type === 'reel');
   const regularPosts = userPosts.filter(p => p.type !== 'long-video' && p.type !== 'reel');
   const savedPosts: Post[] = [];
+  const TABS = [
+    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
+    { value: "videos", icon: Video, label: "Videos", content: loadingPosts ? <PostGridSkeleton /> : userVideos.length > 0 ? <PostGrid items={userVideos} /> : <p className="text-center p-8 text-muted-foreground">No videos yet.</p> },
+    { value: "saved", icon: Bookmark, label: "Saved", content: savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> }
+  ];
+
+  if (isOwnProfile) {
+    TABS.push({ value: "downloads", icon: Download, label: "Downloads", content: <Link href="/downloads"><p className="text-center p-8 text-muted-foreground hover:underline">View Downloads</p></Link> });
+  }
 
   const getFollowButton = () => {
       if (isFollowing) {
@@ -280,6 +290,9 @@ export default function ProfilePage() {
                   <TabsTrigger value="posts" className="h-full text-xs sm:text-sm"><Grid3x3 className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Posts</span></TabsTrigger>
                   <TabsTrigger value="videos" className="h-full text-xs sm:text-sm"><Video className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Videos</span></TabsTrigger>
                   <TabsTrigger value="saved" className="h-full text-xs sm:text-sm"><Bookmark className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Saved</span></TabsTrigger>
+                   {isOwnProfile && (
+                     <TabsTrigger value="downloads" className="h-full text-xs sm:text-sm"><Download className="sm:mr-2 h-5 w-5"/> <span className="hidden sm:inline">Downloads</span></TabsTrigger>
+                   )}
                 </TabsList>
                 <TabsContent value="posts" className="p-0.5 sm:p-1">
                   {loadingPosts ? <PostGridSkeleton /> : regularPosts.length > 0 ? <PostGrid items={regularPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>}
@@ -290,6 +303,15 @@ export default function ProfilePage() {
                 <TabsContent value="saved" className="p-0.5 sm:p-1">
                    {savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p>}
                 </TabsContent>
+                 {isOwnProfile && (
+                    <TabsContent value="downloads">
+                        <div className="p-4 text-center">
+                            <Button asChild>
+                                <Link href="/downloads">View My Downloads</Link>
+                            </Button>
+                        </div>
+                    </TabsContent>
+                )}
               </Tabs>
             ) : (
                 <div className="border-t">
