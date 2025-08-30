@@ -47,7 +47,8 @@ export interface UserData {
     followingCount: number;
     postsCount: number;
     followRequests?: any[];
-    isPremium?: boolean; 
+    isPremium?: boolean;
+    hasAcceptedTerms?: boolean;
 }
 
 

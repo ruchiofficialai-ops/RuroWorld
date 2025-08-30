@@ -25,6 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { acceptFollowRequest, declineFollowRequest } from "@/lib/firebase-actions";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { TermsOfServiceDialog } from "../terms-of-service-dialog";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -246,7 +247,8 @@ export const NotificationsPanel = () => {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, loading } = useUser();
+  const { user, userData, loading } = useUser();
+  const [showTerms, setShowTerms] = useState(false);
   
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -254,6 +256,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       }
       return item;
   });
+
+  useEffect(() => {
+    if (!loading && user && userData && userData.username && !userData.hasAcceptedTerms) {
+        setShowTerms(true);
+    }
+  }, [loading, user, userData]);
 
   const noLayoutPages = ['/login', '/choose-username', '/reels'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/chat/')) {
@@ -288,6 +296,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarContent>
         </Sidebar>
         <main className="flex-1 pb-16 md:pb-0 md:max-w-4xl md:mx-auto">
+          {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>
         <BottomNavBar />

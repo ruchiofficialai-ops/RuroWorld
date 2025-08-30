@@ -48,6 +48,7 @@ export default function LoginPage() {
                 isPrivate: false,
                 bio: '',
                 isPremium: false,
+                hasAcceptedTerms: false,
             });
             router.push('/choose-username');
         } else {
