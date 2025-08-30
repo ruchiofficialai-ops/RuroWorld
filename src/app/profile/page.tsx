@@ -53,9 +53,17 @@ export default function ProfilePage() {
   useEffect(() => {
     if (user) {
       setLoadingPosts(true);
-      const q = query(collection(db, "posts"), where("authorId", "==", user.uid), orderBy("createdAt", "desc"));
+      const q = query(collection(db, "posts"), where("authorId", "==", user.uid));
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+        
+        // Sort posts by creation date on the client side
+        postsData.sort((a, b) => {
+          const dateA = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
+          const dateB = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
+          return dateB - dateA;
+        });
+
         setUserPosts(postsData);
         setLoadingPosts(false);
       });
