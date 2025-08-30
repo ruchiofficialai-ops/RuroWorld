@@ -5,6 +5,7 @@ import { ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 
+// Allow profile pages to be public
 const publicPages = ['/login', '/choose-username'];
 
 export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
@@ -15,7 +16,7 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (loading) return;
 
-    const isPublicPage = publicPages.includes(pathname);
+    const isPublicPage = publicPages.includes(pathname) || pathname.startsWith('/profile/');
 
     if (!user && !isPublicPage) {
       router.push('/login');
@@ -31,7 +32,7 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
     return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
   }
   
-  if (!user && !publicPages.includes(pathname)) {
+  if (!user && !(publicPages.includes(pathname) || pathname.startsWith('/profile/'))) {
       return null;
   }
 
@@ -42,3 +43,5 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
   return <>{children}</>;
 };
+
+    

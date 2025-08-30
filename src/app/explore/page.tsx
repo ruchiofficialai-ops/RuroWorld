@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
-import type { Post } from '@/types';
+import type { Post, UserData } from '@/types';
 import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UserCard } from '@/components/user-card';
+
 
 const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   return (
@@ -24,7 +27,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
       {post.type === 'image' && post.imageUrl && (
         <Image
           src={post.imageUrl}
-          alt={post.textContent || `Post by ${post.author?.username}`}
+          alt={post.textContent || `Post by ${post.authorUsername}`}
           fill
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
@@ -33,7 +36,7 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
         <>
           <Image
             src={post.imageUrl}
-            alt={post.textContent || `Reel by ${post.author?.username}`}
+            alt={post.textContent || `Reel by ${post.authorUsername}`}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
@@ -50,11 +53,11 @@ const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostC
       <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
         <div className="flex items-center gap-2 sm:gap-4 text-white">
           <div className="flex items-center gap-1 text-xs sm:text-sm">
-            <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
+            <Heart className="w-4 h-4 sm:w-5 sm:w-5" />
             <span>{post.likes.toLocaleString()}</span>
           </div>
           <div className="flex items-center gap-1 text-xs sm:text-sm">
-            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+            <MessageCircle className="w-4 h-4 sm:w-5 sm:w-5" />
             <span>{post.comments.toLocaleString()}</span>
           </div>
         </div>
@@ -69,45 +72,78 @@ const ExploreGridSkeleton = () => (
   </div>
 );
 
+const UserListSkeleton = () => (
+    <div className="space-y-4 p-4">
+        {[...Array(5)].map((_, i) => <Skeleton key={i} className="w-full h-20 rounded-lg" />)}
+    </div>
+)
+
 
 export default function ExplorePage() {
   const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredPosts, setFilteredPosts] = useState<Post[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<UserData[]>([]);
+  const [activeTab, setActiveTab] = useState("posts");
 
   useEffect(() => {
-    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const postsQuery = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    const usersQuery = query(collection(db, "users"));
+
+    const unsubPosts = onSnapshot(postsQuery, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return { 
           id: doc.id,
           ...data,
-          author: {
-            id: data.authorId,
-            username: data.authorUsername,
-            avatarUrl: data.authorAvatarUrl
-          }
+          // Legacy support for older post structures
+          authorId: data.authorId || data.author?.id,
+          authorUsername: data.authorUsername || data.author?.username,
+          authorAvatarUrl: data.authorAvatarUrl || data.author?.avatarUrl,
         } as Post
       });
       setAllPosts(postsData);
       setFilteredPosts(postsData);
-      setLoading(false);
+      if(loading) setLoading(false);
     });
 
-    return () => unsubscribe();
+     const unsubUsers = onSnapshot(usersQuery, (querySnapshot) => {
+        const usersData = querySnapshot.docs.map(doc => doc.data() as UserData);
+        setAllUsers(usersData);
+        setFilteredUsers(usersData);
+        if(loading) setLoading(false);
+    });
+
+    return () => {
+        unsubPosts();
+        unsubUsers();
+    }
   }, []);
 
   useEffect(() => {
-    const lowercasedQuery = searchQuery.toLowerCase();
+    const lowercasedQuery = searchQuery.toLowerCase().trim();
+    if (!lowercasedQuery) {
+        setFilteredPosts(allPosts);
+        setFilteredUsers([]); // Don't show users unless searching
+        return;
+    }
+
     const newFilteredPosts = allPosts.filter(post => 
-      post.author?.username?.toLowerCase().includes(lowercasedQuery) ||
+      post.authorUsername?.toLowerCase().includes(lowercasedQuery) ||
       (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery))
     );
     setFilteredPosts(newFilteredPosts);
-  }, [searchQuery, allPosts]);
+    
+    const newFilteredUsers = allUsers.filter(user =>
+        user.username?.toLowerCase().includes(lowercasedQuery) ||
+        user.displayName?.toLowerCase().includes(lowercasedQuery)
+    );
+    setFilteredUsers(newFilteredUsers);
+
+  }, [searchQuery, allPosts, allUsers]);
 
   const handlePostClick = (post: Post) => {
     setSelectedPost(post);
@@ -136,6 +172,8 @@ export default function ExplorePage() {
     }
   }
 
+  const showTabs = searchQuery.length > 0;
+
   return (
     <main className="p-2 sm:p-4 lg:p-6">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
@@ -143,7 +181,7 @@ export default function ExplorePage() {
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
           <Input 
-            placeholder="Search posts, #shayari..." 
+            placeholder="Search posts or users..." 
             className="pl-10" 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -151,30 +189,63 @@ export default function ExplorePage() {
         </div>
       </div>
 
-      <Card className="glass-card border-none shadow-lg overflow-hidden">
-        <CardContent className="p-0.5 sm:p-1">
-          {loading ? (
-            <ExploreGridSkeleton />
-          ) : filteredPosts.length > 0 ? (
-            <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
-              {filteredPosts.map((post, index) => (
-                <ExploreGridItem 
-                  key={post.id} 
-                  post={post} 
-                  onPostClick={handlePostClick} 
-                  className={getGridItemClass(index)}
-                />
-              ))}
-            </div>
-          ) : (
-             <div className="text-center py-20">
-              <p className="text-muted-foreground">
-                {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            {showTabs && (
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                    <TabsTrigger value="posts">Posts ({filteredPosts.length})</TabsTrigger>
+                    <TabsTrigger value="users">Users ({filteredUsers.length})</TabsTrigger>
+                </TabsList>
+            )}
+
+            <TabsContent value="posts">
+                <Card className="glass-card border-none shadow-lg overflow-hidden">
+                    <CardContent className="p-0.5 sm:p-1">
+                    {loading ? (
+                        <ExploreGridSkeleton />
+                    ) : filteredPosts.length > 0 ? (
+                        <div className="grid grid-cols-3 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-0.5 sm:gap-1">
+                        {filteredPosts.map((post, index) => (
+                            <ExploreGridItem 
+                            key={post.id} 
+                            post={post} 
+                            onPostClick={handlePostClick} 
+                            className={getGridItemClass(index)}
+                            />
+                        ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-20">
+                        <p className="text-muted-foreground">
+                            {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
+                        </p>
+                        </div>
+                    )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            
+            <TabsContent value="users">
+                <Card className="glass-card border-none shadow-lg overflow-hidden">
+                    <CardContent className="p-2 sm:p-4">
+                        {loading ? (
+                           <UserListSkeleton />
+                        ) : filteredUsers.length > 0 ? (
+                            <div className="space-y-3">
+                                {filteredUsers.map(user => (
+                                    <UserCard key={user.uid} user={user} />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-20">
+                                <p className="text-muted-foreground">
+                                    No users found for "{searchQuery}".
+                                </p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+       </Tabs>
       
       <Dialog open={!!selectedPost} onOpenChange={(isOpen) => !isOpen && handleClose()}>
         <DialogContent className="max-w-4xl p-0 h-screen sm:h-[90vh] sm:max-h-[800px] w-screen sm:w-full">
@@ -217,3 +288,5 @@ export default function ExplorePage() {
     </main>
   );
 }
+
+    

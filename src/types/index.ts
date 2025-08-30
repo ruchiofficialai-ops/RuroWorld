@@ -2,6 +2,7 @@
 import type { User as FirebaseUser } from 'firebase/auth';
 import type { Timestamp } from 'firebase/firestore';
 
+// This is a slimmed down author type for embedding in posts
 export interface Author {
   id: string;
   username: string;
@@ -15,7 +16,6 @@ export interface Post {
   authorId: string;
   authorUsername: string;
   authorAvatarUrl: string | null;
-  author: Author; // Added for easier access in components
   type: PostType;
   textContent?: string;
   imageUrl?: string | null;
@@ -33,6 +33,7 @@ export interface Story {
   createdAt: string;
 }
 
+// This is the full user data stored in the 'users' collection
 export interface UserData {
     uid: string;
     username: string;
@@ -42,4 +43,9 @@ export interface UserData {
     createdAt: Date;
     bio?: string;
     isPrivate?: boolean;
+    // These are not stored directly in the document but can be fetched.
+    followers?: number; 
+    following?: number;
 }
+
+    

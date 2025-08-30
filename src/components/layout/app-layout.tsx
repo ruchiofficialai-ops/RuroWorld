@@ -28,18 +28,27 @@ const navItems = [
 
 const BottomNavBar = () => {
   const pathname = usePathname();
+  const { user } = useUser();
   
+  // Adjust profile link to point to the dynamic route
+  const finalNavItems = navItems.map(item => {
+      if (item.href === "/profile") {
+          return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
+      }
+      return item;
+  });
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex justify-around h-16 items-center">
-        {navItems.map((item) => (
+        {finalNavItems.map((item) => (
           <Link 
             href={item.href} 
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={`h-6 w-6 transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
-            <span className={`text-xs font-medium transition-colors ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
+            <item.icon className={`h-6 w-6 transition-colors ${pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
+            <span className={`text-xs font-medium transition-colors ${pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
           </Link>
         ))}
       </div>
@@ -52,6 +61,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading } = useUser();
   
+  const finalNavItems = navItems.map(item => {
+      if (item.href === "/profile") {
+          return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
+      }
+      return item;
+  });
+
   const noLayoutPages = ['/login', '/choose-username', '/reels'];
   if (noLayoutPages.includes(pathname) || (!user && !loading)) {
     return <>{children}</>;
@@ -66,11 +82,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
-              {navItems.map((item) => (
+              {finalNavItems.map((item) => (
                 <SidebarMenuItem key={item.label}>
                   <Button
                     asChild
-                    variant={pathname === item.href ? "secondary" : "ghost"}
+                    variant={pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? "secondary" : "ghost"}
                     className="w-full justify-start"
                     size="lg"
                   >
@@ -92,3 +108,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    
