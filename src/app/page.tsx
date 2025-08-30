@@ -3,8 +3,9 @@ import { PostCard } from "@/components/post-card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { posts, stories, dummyUser } from "@/lib/dummy-data";
-import { Bell, Send } from "lucide-react";
+import { Bell, Search, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
+import { Input } from "@/components/ui/input";
 
 export default function Home() {
   return (
@@ -19,12 +20,16 @@ export default function Home() {
                 <span className="sr-only">Messages</span>
               </Button>
             </SheetTrigger>
-            <SheetContent>
+            <SheetContent side="left" className="w-full sm:max-w-md">
               <SheetHeader>
                 <SheetTitle>Messages</SheetTitle>
               </SheetHeader>
               <div className="py-4">
-                <p className="text-center text-muted-foreground">No new messages.</p>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search messages..." className="pl-8" />
+                </div>
+                 <p className="mt-4 text-center text-muted-foreground">No new messages.</p>
               </div>
             </SheetContent>
           </Sheet>
