@@ -125,7 +125,7 @@ const GeneralNotificationItem = ({ notification }: { notification: AppNotificati
 };
 
 
-const NotificationsPanel = () => {
+export const NotificationsPanel = () => {
     const { user } = useUser();
     const [requests, setRequests] = useState<FollowRequest[]>([]);
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -233,9 +233,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar className="hidden md:block">
           <SidebarHeader className="p-4 flex items-center justify-between">
             <Logo />
-            <div className="md:hidden">
-              <NotificationsPanel />
-            </div>
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
@@ -254,11 +251,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   </Button>
                 </SidebarMenuItem>
               ))}
-                <SidebarMenuItem>
-                    <div className="w-full justify-start pl-2 pt-2">
-                        <NotificationsPanel />
-                    </div>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>

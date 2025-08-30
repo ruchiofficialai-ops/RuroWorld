@@ -4,7 +4,7 @@
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { stories, dummyUser } from "@/lib/dummy-data";
-import { Search } from "lucide-react";
+import { Search, Bell, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
@@ -13,6 +13,8 @@ import { Post } from "@/types";
 import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NotificationsPanel } from "@/components/layout/app-layout";
+import { Button } from "@/components/ui/button";
 
 
 const PostFeedSkeleton = () => (
@@ -44,7 +46,7 @@ export default function Home() {
           }
         } as Post
       });
-      postsData.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+      postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
       setFeedPosts(postsData);
       setLoading(false);
     });
@@ -60,6 +62,13 @@ export default function Home() {
           <Logo className="h-8 w-auto" />
         </div>
         <h1 className="text-xl font-semibold hidden md:block">Home</h1>
+        <div className="flex items-center gap-2">
+            <NotificationsPanel />
+            <Button variant="ghost" size="icon">
+                <Send className="h-5 w-5" />
+                <span className="sr-only">Messages</span>
+            </Button>
+        </div>
       </header>
       <main className="flex flex-col items-center p-0 sm:p-4 lg:p-6">
         <div className="w-full max-w-xl">
