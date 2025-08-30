@@ -9,11 +9,12 @@ import { posts } from '@/lib/dummy-data';
 import type { Post } from '@/types';
 import { PlayCircle, Type } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
-const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post: Post) => void }) => {
+const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   return (
     <div 
-      className="relative aspect-square w-full overflow-hidden rounded-md md:rounded-xl group cursor-pointer"
+      className={cn("relative w-full overflow-hidden rounded-md md:rounded-xl group cursor-pointer", className)}
       onClick={() => onPostClick(post)}
     >
       {post.type === 'image' && post.imageUrl && (
@@ -61,12 +62,34 @@ export default function ExplorePage() {
   
   const relatedPosts = selectedPost ? posts.filter(p => p.id !== selectedPost.id) : [];
 
+  const getGridItemClass = (index: number) => {
+    const pattern = index % 10;
+    switch (pattern) {
+      case 0: return "col-span-2 row-span-2 aspect-square";
+      case 1: return "aspect-square";
+      case 2: return "aspect-[9/16]";
+      case 3: return "aspect-square";
+      case 4: return "aspect-square";
+      case 5: return "col-span-2 aspect-video";
+      case 6: return "aspect-square";
+      case 7: return "col-span-2 row-span-2 aspect-square";
+      case 8: return "aspect-[9/16]";
+      case 9: return "aspect-square";
+      default: return "aspect-square";
+    }
+  }
+
   return (
     <main className="p-4 sm:p-6 lg:p-8">
       <h1 className="text-4xl font-bold font-headline mb-8 text-primary">Explore</h1>
-      <div className="grid grid-cols-3 gap-1 sm:gap-2 md:gap-4">
-        {posts.map((post) => (
-          <ExploreGridItem key={post.id} post={post} onPostClick={handlePostClick} />
+      <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[100px] sm:auto-rows-[150px] md:auto-rows-[200px] gap-2 sm:gap-4">
+        {posts.map((post, index) => (
+          <ExploreGridItem 
+            key={post.id} 
+            post={post} 
+            onPostClick={handlePostClick} 
+            className={getGridItemClass(index)}
+          />
         ))}
       </div>
       
