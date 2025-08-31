@@ -33,11 +33,15 @@ const generateImageFlow = ai.defineFlow(
   },
   async (input) => {
     const { media } = await ai.generate({
-      model: 'googleai/imagen-4.0-fast-generate-001',
+      model: 'googleai/gemini-2.0-flash-preview-image-generation',
       prompt: `Generate a visually stunning, high-quality, and emotionally resonant background image for the following Shayari (poem). The image should capture the mood and essence of the text. Focus on abstract concepts, metaphors, and feelings rather than literal depictions. Make it artistic and suitable for a social media post. Shayari: "${input.prompt}"`,
+       config: {
+        // Must provide both TEXT and IMAGE, IMAGE only won't work
+        responseModalities: ['TEXT', 'IMAGE'],
+      },
     });
 
-    if (!media.url) {
+    if (!media?.url) {
         throw new Error('Image generation failed to produce an image.');
     }
 
