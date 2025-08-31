@@ -31,12 +31,44 @@ export default function CreateReelPage() {
   const router = useRouter();
   const videoInputRef = useRef<HTMLInputElement>(null);
 
-  const handleVideoChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleVideoChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setVideoFile(file);
       const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+
+      // Validate video duration and aspect ratio
+      const videoElement = document.createElement('video');
+      videoElement.src = url;
+
+      videoElement.onloadedmetadata = () => {
+        const duration = videoElement.duration;
+        if (duration > 90) { // Max 90 seconds
+          toast({
+            title: "Video Too Long",
+            description: "Reels cannot be longer than 1 minute and 30 seconds.",
+            variant: "destructive",
+          });
+          // Reset the input
+          if(videoInputRef.current) videoInputRef.current.value = "";
+          return;
+        }
+
+        const aspectRatio = videoElement.videoWidth / videoElement.videoHeight;
+        // Allow for some tolerance, e.g., 9:16 is ~0.56. We can allow anything less than 1 (portrait).
+        if (aspectRatio > 1.1) {
+            toast({
+                title: "Invalid Aspect Ratio",
+                description: "Please upload a vertical video (e.g., 9:16).",
+                variant: "destructive",
+            });
+             if(videoInputRef.current) videoInputRef.current.value = "";
+            return;
+        }
+        
+        // If validation passes
+        setVideoFile(file);
+        setPreviewUrl(url);
+      };
     }
   };
 
@@ -100,7 +132,7 @@ export default function CreateReelPage() {
         <CardHeader>
           <CardTitle>Create a New Reel</CardTitle>
           <CardDescription>
-            Upload a short video and share it with your friends.
+            Upload a short video (max 1:30 min) and share it with your friends.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -120,6 +152,7 @@ export default function CreateReelPage() {
                             e.stopPropagation();
                             setPreviewUrl(null);
                             setVideoFile(null);
+                            if(videoInputRef.current) videoInputRef.current.value = "";
                         }}
                     >
                         <X className="h-4 w-4" />
