@@ -144,9 +144,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const PostContent = () => (
      <CardContent className="p-0 relative">
       {post.type === "image" && post.imageUrl && (
-        <div className="relative aspect-square w-full">
-          <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
-        </div>
+         <Link href={`/post/${post.id}`}>
+          <div className="relative aspect-square w-full">
+            <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
+          </div>
+        </Link>
       )}
        {post.type === "long-video" && (
          <div className="relative aspect-video w-full bg-black">
@@ -164,6 +166,16 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             )}
         </div>
       )}
+       {post.type === 'reel' && (
+         <Link href={`/reels`}>
+          <div className="relative aspect-square w-full">
+            {post.imageUrl && <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />}
+            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+              <Play className="h-12 w-12 text-white/80" />
+            </div>
+          </div>
+         </Link>
+       )}
       {hasTextContent && (
         <div 
           className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
@@ -196,8 +208,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         <div className="flex-1">
           <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5">
             <p className="font-bold text-sm hover:underline">{post.authorUsername}</p>
-            {/* VerifiedTick will fetch user data, but post already has some. Can't pass post author data directly.
-                A small fetch is OK here for this feature. */}
+             {isDummyPost ? (
+                <VerifiedTick user={{ isOwner: post.authorUsername === 'Blender' || post.authorUsername === 'FleischerStudios', isVerified: true }} />
+             ) : (
+                 <VerifiedTick user={{ isOwner: post.isOwner, isVerified: post.isVerified }} />
+             )}
           </Link>
           <p className="text-xs text-muted-foreground">{createdAt}</p>
         </div>
@@ -272,3 +287,5 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
+
+    

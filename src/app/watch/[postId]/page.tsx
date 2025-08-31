@@ -266,7 +266,7 @@ export default function WatchPage() {
                                         <Save className="mr-2 h-4 w-4"/>
                                         <span>{isVideoDownloaded ? 'Saved for Offline' : 'Save for Offline'}</span>
                                     </DropdownMenuItem>
-                                    {currentUserData?.isPremium && (
+                                    {currentUserData?.isPremium && !isDummyPost && (
                                         <DropdownMenuItem onClick={handleDownloadToDevice}>
                                             <MonitorDown className="mr-2 h-4 w-4" />
                                             <span>Download to Device</span>
@@ -304,3 +304,5 @@ export default function WatchPage() {
         </main>
     )
 }
+
+    
