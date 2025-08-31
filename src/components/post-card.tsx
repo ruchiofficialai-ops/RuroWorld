@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { saveVideoForOffline, isVideoOffline } from "@/lib/indexeddb";
 import { SharePostDialog } from "./share-post-dialog";
 import { cartoonPosts } from "@/lib/dummy-data";
+import { VerifiedTick } from "./verified-tick";
 
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
@@ -187,7 +188,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           </Avatar>
         </Link>
         <div className="flex-1">
-          <Link href={`/profile/${post.authorId}`}><p className="font-bold text-sm hover:underline">{post.authorUsername}</p></Link>
+          <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5">
+            <p className="font-bold text-sm hover:underline">{post.authorUsername}</p>
+            {/* VerifiedTick will fetch user data, but post already has some. Can't pass post author data directly.
+                A small fetch is OK here for this feature. */}
+          </Link>
           <p className="text-xs text-muted-foreground">{createdAt}</p>
         </div>
         <DropdownMenu>
@@ -235,7 +240,9 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             </p>
              {hasTextContent && (
               <p className="text-sm mt-1">
-                <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline">{post.authorUsername}</Link>
+                <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1">
+                    {post.authorUsername}
+                </Link>
                 <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
               </p>
             )}

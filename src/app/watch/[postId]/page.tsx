@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { doc, getDoc, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, limit, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post, UserData } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -21,6 +21,7 @@ import { useUser } from '@/hooks/use-user';
 import { cartoonPosts } from '@/lib/dummy-data';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { VerifiedTick } from '@/components/verified-tick';
 
 
 const WatchPageSkeleton = () => (
@@ -77,8 +78,7 @@ export default function WatchPage() {
 
         setLoading(true);
 
-        const postRef = doc(db, 'posts', postId);
-        const unsubPost = onSnapshot(postRef, async (docSnap) => {
+        const unsubPost = onSnapshot(doc(db, 'posts', postId), async (docSnap) => {
             if (docSnap.exists()) {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 setPost(postData);
@@ -97,6 +97,7 @@ export default function WatchPage() {
                 const dummyPost = cartoonPosts.find(p => p.id === postId);
                 if (dummyPost) {
                     setPost(dummyPost);
+                    setAuthorData({ uid: dummyPost.authorId, username: dummyPost.authorUsername, photoURL: dummyPost.authorAvatarUrl } as UserData);
                     setLikesCount(dummyPost.likesCount || 0);
                 } else {
                      setPost(null);
@@ -233,12 +234,15 @@ export default function WatchPage() {
                         <div className="flex items-center gap-3">
                             <Link href={`/profile/${post.authorId}`}>
                                 <Avatar className="h-12 w-12">
-                                    <AvatarImage src={post.authorAvatarUrl || undefined} />
+                                    <AvatarImage src={authorData?.photoURL || post.authorAvatarUrl || undefined} />
                                     <AvatarFallback>{post.authorUsername.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </Link>
                              <div>
-                               <Link href={`/profile/${post.authorId}`}><p className="font-bold">{post.authorUsername}</p></Link>
+                               <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5">
+                                <p className="font-bold">{post.authorUsername}</p>
+                                {authorData && <VerifiedTick user={authorData} />}
+                               </Link>
                                 <p className="text-sm text-muted-foreground">{isDummyPost ? `${(post.likesCount / 1000).toFixed(1)}k` : authorData?.followersCount || 0} followers</p>
                              </div>
                              <div className="ml-4">

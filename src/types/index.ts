@@ -1,5 +1,4 @@
 
-
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -53,6 +52,8 @@ export interface UserData {
     postsCount: number;
     followRequests?: any[];
     isPremium: boolean;
+    isVerified?: boolean; // For blue tick
+    isOwner?: boolean; // For golden owner tick
     hasAcceptedTerms?: boolean;
     status?: 'online' | 'offline';
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version

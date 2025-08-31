@@ -23,6 +23,7 @@ import Image from 'next/image';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { uploadFile } from "@/lib/storage-service";
 import Link from 'next/link';
+import { VerifiedTick } from "@/components/verified-tick";
 
 const SharedPostBubble = ({ post }: { post: Post }) => {
      let linkHref = `/post/${post.id}`;
@@ -376,7 +377,10 @@ export default function ChatPage() {
                     <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                    <p className="font-bold">{otherUser.displayName}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-bold">{otherUser.displayName}</p>
+                      <VerifiedTick user={otherUser} />
+                    </div>
                     {renderUserStatus()}
                 </div>
                 <DropdownMenu>

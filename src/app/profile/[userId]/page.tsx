@@ -21,6 +21,7 @@ import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { UserCard } from "@/components/user-card";
+import { VerifiedTick } from "@/components/verified-tick";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -330,7 +331,8 @@ export default function ProfilePage() {
             </Avatar>
 
              <h1 className="text-xl sm:text-2xl font-light mt-4 flex items-center gap-2">
-                {profileUser.username}
+                <span>@{profileUser.username}</span>
+                <VerifiedTick user={profileUser} />
                 {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
               </h1>
 

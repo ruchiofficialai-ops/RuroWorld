@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import type { UserData } from '@/types';
 import { cn } from '@/lib/utils';
+import { VerifiedTick } from './verified-tick';
 
 export function UserCard({ user, className, onClick }: { user: UserData, className?: string, onClick?: () => void }) {
   const content = (
@@ -14,7 +15,10 @@ export function UserCard({ user, className, onClick }: { user: UserData, classNa
             <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
-            <p className="font-bold">{user.username}</p>
+            <div className="flex items-center gap-1.5">
+                <p className="font-bold">{user.username}</p>
+                <VerifiedTick user={user} />
+            </div>
             <p className="text-sm text-muted-foreground">{user.displayName}</p>
           </div>
         </div>
@@ -31,5 +35,3 @@ export function UserCard({ user, className, onClick }: { user: UserData, classNa
     </Link>
   );
 }
-
-    
