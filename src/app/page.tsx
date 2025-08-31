@@ -28,6 +28,18 @@ const PostFeedSkeleton = () => (
   </div>
 );
 
+// Fisher-Yates (aka Knuth) Shuffle algorithm
+const shuffleArray = (array: any[]) => {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+  return array;
+};
+
 export default function Home() {
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,9 +89,9 @@ export default function Home() {
       }).filter(post => post.type === 'image' || post.type === 'text'); // Only show image and text posts
       
       if (postsData.length === 0) {
-        setFeedPosts(dummyPosts.filter(p => p.type === 'image' || p.type === 'text'));
+        setFeedPosts(shuffleArray([...dummyPosts.filter(p => p.type === 'image' || p.type === 'text')]));
       } else {
-        setFeedPosts(postsData);
+        setFeedPosts(shuffleArray(postsData));
       }
 
       setLoading(false);

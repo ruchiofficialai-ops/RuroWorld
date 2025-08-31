@@ -126,6 +126,18 @@ const Reel = ({ post }: { post: Post }) => {
     )
 }
 
+// Fisher-Yates (aka Knuth) Shuffle algorithm
+const shuffleArray = (array: any[]) => {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+  return array;
+};
+
 export default function ReelsPage() {
     const [reels, setReels] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
@@ -139,11 +151,11 @@ export default function ReelsPage() {
                 collection(db, 'posts'),
                 where('type', '==', 'reel'),
                 orderBy('createdAt', 'desc'),
-                limit(5)
+                limit(20) // Fetch more reels to shuffle
             );
             const documentSnapshots = await getDocs(q);
             const newReels = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            setReels(newReels);
+            setReels(shuffleArray(newReels)); // Shuffle the fetched reels
             setLastVisible(documentSnapshots.docs[documentSnapshots.docs.length-1]);
         } catch (error) {
             console.error("Error fetching reels: ", error);
