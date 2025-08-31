@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format, isToday, isYesterday } from 'date-fns';
+import { format, isToday, isYesterday, formatDistanceToNowStrict } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
@@ -118,21 +119,22 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
             )}>
                 <p className="text-sm whitespace-pre-wrap">{message.text}</p>
                  <p className="text-xs mt-1 opacity-70 text-right">
-                    {message.createdAt ? format(message.createdAt.toDate(), 'p') : 'sending...'}
+                    {message.createdAt ? format(new Date(message.createdAt as string), 'p') : 'sending...'}
                 </p>
             </div>
         </div>
     );
 }
 
-const DateSeparator = ({ date }: { date: Date }) => {
+const DateSeparator = ({ date }: { date: Date | string }) => {
+  const d = typeof date === 'string' ? new Date(date) : date;
   let formattedDate: string;
-  if (isToday(date)) {
+  if (isToday(d)) {
     formattedDate = 'Today';
-  } else if (isYesterday(date)) {
+  } else if (isYesterday(d)) {
     formattedDate = 'Yesterday';
   } else {
-    formattedDate = format(date, 'MMMM d, yyyy');
+    formattedDate = format(d, 'MMMM d, yyyy');
   }
 
   return (
@@ -208,7 +210,7 @@ export default function ChatPage() {
 
         // Determine the correct collection path based on whether it's a vault chat
         const chatCollectionPath = isVaultChat 
-            ? `users/${currentUser.uid}/vault/hiddenChats/${otherUserId}/messages` 
+            ? `users/${currentUser.uid}/vault_chats/${otherUserId}/messages` 
             : `chats/${[currentUser.uid, otherUserId].sort().join('_')}/messages`;
 
         const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
@@ -305,6 +307,21 @@ export default function ChatPage() {
             }
         }
     }
+    
+    const renderUserStatus = () => {
+        if (!otherUser) return null;
+        if (otherUser.status === 'online') {
+            return <p className="text-xs text-green-500">Online</p>;
+        }
+        if (otherUser.lastSeen) {
+            const lastSeenDate = typeof otherUser.lastSeen === 'string' 
+                ? new Date(otherUser.lastSeen) 
+                : otherUser.lastSeen.toDate();
+            
+            return <p className="text-xs text-muted-foreground">Active {formatDistanceToNowStrict(lastSeenDate)} ago</p>;
+        }
+        return <p className="text-xs text-muted-foreground">Offline</p>;
+    }
 
 
     if (loading || !otherUser) {
@@ -327,7 +344,7 @@ export default function ChatPage() {
         );
     }
     
-    let lastMessageDate: Date | null = null;
+    let lastMessageDate: string | null = null;
     const isChatDisabled = isBlockedByMe || isBlockedByOther;
 
 
@@ -343,7 +360,7 @@ export default function ChatPage() {
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-bold">{otherUser.displayName}</p>
-                    <p className="text-xs text-muted-foreground">{otherUser.status}</p>
+                    {renderUserStatus()}
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -392,11 +409,12 @@ export default function ChatPage() {
             <main className="flex-1 p-4 overflow-y-auto space-y-4">
                  {messages.map((msg) => {
                     let showDateSeparator = false;
-                    const messageDate = msg.createdAt ? msg.createdAt.toDate() : new Date();
+                    const messageDate = msg.createdAt ? (typeof msg.createdAt === 'string' ? msg.createdAt : msg.createdAt.toDate().toISOString()) : new Date().toISOString();
+                    const messageDateString = new Date(messageDate).toDateString();
 
-                    if (!lastMessageDate || lastMessageDate.toDateString() !== messageDate.toDateString()) {
+                    if (lastMessageDate !== messageDateString) {
                         showDateSeparator = true;
-                        lastMessageDate = messageDate;
+                        lastMessageDate = messageDateString;
                     }
                     
                     return (

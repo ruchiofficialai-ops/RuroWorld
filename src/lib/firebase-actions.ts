@@ -256,8 +256,8 @@ export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl
   if (isVault) {
       // For vault chats, we write the same message to both users' private vault collections
       // This is a denormalized approach for privacy and simplicity.
-      const senderVaultChatRef = collection(db, `users/${senderId}/vault/hiddenChats/users/${receiverId}/messages`);
-      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault/hiddenChats/users/${senderId}/messages`);
+      const senderVaultChatRef = collection(db, `users/${senderId}/vault_chats/${receiverId}/messages`);
+      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault_chats/${senderId}/messages`);
       
       const newMessageRefSender = doc(senderVaultChatRef);
       const newMessageRefReceiver = doc(receiverVaultChatRef);
@@ -362,18 +362,18 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 // VAULT FUNCTIONS
 
 export async function hideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
-    await setDoc(hiddenChatRef, { timestamp: serverTimestamp() });
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault_chats`, targetUserId);
+    await setDoc(hiddenChatRef, { timestamp: serverTimestamp(), isHidden: true });
 }
 
 export async function unhideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault_chats`, targetUserId);
     await deleteDoc(hiddenChatRef);
 }
 
 export async function getHiddenChats(userId: string): Promise<UserData[]> {
-    const ref = collection(db, `users/${userId}/vault/hiddenChats/users`);
-    const snapshot = await getDocs(ref);
+    const ref = collection(db, `users/${userId}/vault_chats`);
+    const snapshot = await getDocs(query(ref, where("isHidden", "==", true)));
     const userIds = snapshot.docs.map(doc => doc.id);
 
     if (userIds.length === 0) return [];
@@ -384,7 +384,7 @@ export async function getHiddenChats(userId: string): Promise<UserData[]> {
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
-    const ref = collection(db, `users/${userId}/vault/${type}`);
+    const ref = collection(db, `users/${userId}/vault_media/${type}`);
     await addDoc(ref, {
         ...mediaData,
         createdAt: serverTimestamp()
@@ -392,13 +392,12 @@ export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', 
 }
 
 export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'): Promise<HiddenMedia[]> {
-    const ref = collection(db, `users/${userId}/vault/${type}`);
+    const ref = collection(db, `users/${userId}/vault_media/${type}`);
     const snapshot = await getDocs(query(ref, orderBy('createdAt', 'desc')));
     return snapshot.docs.map(doc => ({ id: doc.id, ...toSerializableObject(doc.data()) } as HiddenMedia));
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
-    const ref = doc(db, `users/${userId}/vault/${type}`, mediaId);
+    const ref = doc(db, `users/${userId}/vault_media/${type}`, mediaId);
     await deleteDoc(ref);
 }
-
