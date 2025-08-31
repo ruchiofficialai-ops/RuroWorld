@@ -34,6 +34,10 @@ export const posts: Post[] = [
     likesCount: 1203,
     commentsCount: 45,
     createdAt: Timestamp.fromDate(new Date()),
+    style: {
+      backgroundColor: '#1a2a6c',
+      textColor: '#ffffff'
+    }
   },
   {
     id: "post2",
@@ -47,7 +51,7 @@ export const posts: Post[] = [
     likes: {},
     likesCount: 3456,
     commentsCount: 123,
-    createdAt: Timestamp.fromDate(new Date()),
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000 * 5)), // 5 hours ago
   },
   {
     id: "post3",
@@ -62,7 +66,7 @@ export const posts: Post[] = [
     likes: {},
     likesCount: 567,
     commentsCount: 33,
-    createdAt: Timestamp.fromDate(new Date()),
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000 * 12)), // 12 hours ago
   },
   {
     id: "post4",
@@ -76,7 +80,7 @@ export const posts: Post[] = [
     likes: {},
     likesCount: 2109,
     commentsCount: 88,
-    createdAt: Timestamp.fromDate(new Date()),
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000 * 24)), // 1 day ago
   },
   {
     id: 'big-buck-bunny',
@@ -95,4 +99,9 @@ export const posts: Post[] = [
   }
 ];
 
-export const stories: Story[] = [];
+export const stories: Story[] = [
+  { id: 'story1', user: users[2], imageUrl: 'https://picsum.photos/seed/story1/400/700', createdAt: '3h'},
+  { id: 'story2', user: users[3], imageUrl: 'https://picsum.photos/seed/story2/400/700', createdAt: '5h'},
+  { id: 'story3', user: users[1], imageUrl: 'https://picsum.photos/seed/story3/400/700', createdAt: '1d'},
+  { id: 'story4', user: users[0], imageUrl: 'https://picsum.photos/seed/story4/400/700', createdAt: '2d'},
+];

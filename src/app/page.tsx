@@ -3,7 +3,7 @@
 
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { dummyUser } from "@/lib/dummy-data";
+import { dummyUser, posts as dummyPosts, stories as dummyStories } from "@/lib/dummy-data";
 import { Search, Bell, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
@@ -31,8 +31,8 @@ export default function Home() {
 
   useEffect(() => {
     // In a real app, you would fetch stories from Firebase
-    // For now, we'll keep it empty as requested
-    setStories([]);
+    // For now, we'll use dummy data
+    setStories(dummyStories);
 
     const q = query(
       collection(db, "posts"),
@@ -52,7 +52,12 @@ export default function Home() {
         } as Post
       }).filter(post => post.type !== 'reel'); // Filter out reels on the client
       
-      setFeedPosts(postsData);
+      if (postsData.length === 0) {
+        setFeedPosts(dummyPosts.filter(p => p.type !== 'reel'));
+      } else {
+        setFeedPosts(postsData);
+      }
+
       setLoading(false);
     });
 
