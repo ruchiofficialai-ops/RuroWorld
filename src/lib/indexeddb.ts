@@ -30,7 +30,14 @@ export async function saveVideoForOffline(post: Post): Promise<void> {
   if (!post.videoUrl) throw new Error("Post has no video URL");
 
   const db = await getDb();
-  const response = await fetch(post.videoUrl);
+  // Construct a URL that is more likely to succeed with CORS.
+  // Using the storage.cloud.google.com endpoint for the media CDN.
+  const fetchUrl = post.videoUrl.replace(
+      'storage.googleapis.com',
+      'storage.cloud.google.com'
+  ) + '?authuser=2';
+
+  const response = await fetch(fetchUrl);
   if (!response.ok) throw new Error(`Failed to fetch video: ${response.statusText}`);
 
   const videoBlob = await response.blob();
