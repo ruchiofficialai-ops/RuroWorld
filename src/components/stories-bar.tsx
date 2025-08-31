@@ -19,9 +19,13 @@ interface StoryViewerProps {
 const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) => {
   const [currentStoryIndex, setCurrentStoryIndex] = useState(initialStoryIndex);
   const [progress, setProgress] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     setProgress(0); // Reset progress when story changes
+    
+    if (isPaused) return;
+
     const timer = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
@@ -33,7 +37,7 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
     }, 100);
 
     return () => clearInterval(timer);
-  }, [currentStoryIndex]);
+  }, [currentStoryIndex, isPaused]);
 
   const handleNextStory = () => {
     if (currentStoryIndex < stories.length - 1) {
@@ -54,7 +58,12 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
 
   return (
      <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="p-0 m-0 bg-black/90 border-none max-w-full h-screen sm:max-w-md sm:h-[95vh] sm:rounded-lg flex items-center justify-center">
+      <DialogContent 
+        className="p-0 m-0 bg-black/90 border-none max-w-full h-screen sm:max-w-md sm:h-[95vh] sm:rounded-lg flex items-center justify-center"
+        onPointerDown={() => setIsPaused(true)}
+        onPointerUp={() => setIsPaused(false)}
+        onPointerLeave={() => setIsPaused(false)}
+      >
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden">
            <Image src={currentStory.imageUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
