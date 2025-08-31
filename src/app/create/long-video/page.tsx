@@ -5,7 +5,7 @@ import { useState, ChangeEvent, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Video, X, Upload } from 'lucide-react';
+import { Loader2, Video, X, Upload, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -112,10 +112,15 @@ export default function CreateLongVideoPostPage() {
     <main className="container mx-auto max-w-2xl p-4">
       <Card className="glass-card border-none shadow-lg">
         <CardHeader>
-          <CardTitle>Upload a Video</CardTitle>
-          <CardDescription>
+          <div className="flex items-center gap-4 mb-2">
+            <Button variant="ghost" size="icon" onClick={() => router.back()}>
+              <ArrowLeft />
+            </Button>
+            <CardTitle>Upload a Video</CardTitle>
+          </div>
+          <CardDescription className="ml-14">
             Share your knowledge, stories, or creations with the world.
-          </Description>
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           

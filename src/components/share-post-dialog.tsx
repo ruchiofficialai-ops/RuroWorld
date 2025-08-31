@@ -87,7 +87,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
 
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md glass-card border-none">
                 <DialogHeader>
                     <DialogTitle>Share Post</DialogTitle>
                     <DialogDescription>Select followers to send this post to.</DialogDescription>
@@ -128,5 +128,3 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         </Dialog>
     )
 }
-
-    

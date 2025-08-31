@@ -5,7 +5,7 @@ import { useState, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Image as ImageIcon, X } from 'lucide-react';
+import { Loader2, Image as ImageIcon, X, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -114,8 +114,13 @@ export default function CreateImagePostPage() {
     <main className="container mx-auto max-w-2xl p-4">
       <Card className="glass-card border-none shadow-lg">
         <CardHeader>
-          <CardTitle>Create an Image Post</CardTitle>
-          <CardDescription>
+          <div className="flex items-center gap-4 mb-2">
+            <Button variant="ghost" size="icon" onClick={() => router.back()}>
+              <ArrowLeft />
+            </Button>
+            <CardTitle>Create an Image Post</CardTitle>
+          </div>
+          <CardDescription className="ml-14">
             Share a moment with your followers. A picture is worth a thousand words.
           </CardDescription>
         </CardHeader>

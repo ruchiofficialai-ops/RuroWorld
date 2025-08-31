@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { claimUsername } from '@/lib/firebase-actions';
+import { Card } from '@/components/ui/card';
 
 export default function ChooseUsernamePage() {
   const { user, userData, loading: userLoading } = useUser();
@@ -103,7 +104,7 @@ export default function ChooseUsernamePage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-background">
-      <div className="w-full max-w-md text-center">
+      <Card className="w-full max-w-md text-center glass-card p-6 sm:p-8">
         <h1 className="text-3xl font-bold mb-4">Choose Your Username</h1>
         <p className="text-muted-foreground mb-8">
           Pick a unique username. You can always change it later.
@@ -134,7 +135,7 @@ export default function ChooseUsernamePage() {
             {isLoading ? <Loader2 className="animate-spin" /> : 'Claim Username'}
           </Button>
         </form>
-      </div>
+      </Card>
     </main>
   );
 }

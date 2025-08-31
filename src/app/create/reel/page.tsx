@@ -5,7 +5,7 @@ import { useState, ChangeEvent, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Video, X } from 'lucide-react';
+import { Loader2, Video, X, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -130,8 +130,13 @@ export default function CreateReelPage() {
     <main className="container mx-auto max-w-2xl p-4">
       <Card className="glass-card border-none shadow-lg">
         <CardHeader>
-          <CardTitle>Create a New Reel</CardTitle>
-          <CardDescription>
+          <div className="flex items-center gap-4 mb-2">
+            <Button variant="ghost" size="icon" onClick={() => router.back()}>
+              <ArrowLeft />
+            </Button>
+            <CardTitle>Create a New Reel</CardTitle>
+          </div>
+          <CardDescription className="ml-14">
             Upload a short video (max 1:30 min) and share it with your friends.
           </CardDescription>
         </CardHeader>

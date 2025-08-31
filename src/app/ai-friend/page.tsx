@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
-import { chatWithAIFriend, type ChatMessage } from '@/ai/flows/ai-roleplay-flow';
+import { chatWithAIFriend } from '@/ai/flows/ai-roleplay-flow';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +28,7 @@ export default function AIFriendPage() {
     const router = useRouter();
     const { toast } = useToast();
 
-    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [messages, setMessages] = useState<{ role: 'user' | 'model', content: string }[]>([]);
     const [currentMessage, setCurrentMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export default function AIFriendPage() {
     const handleSendMessage = async () => {
         if (!currentMessage.trim() || isLoading) return;
 
-        const userMessage: ChatMessage = { role: 'user', content: currentMessage };
+        const userMessage = { role: 'user' as const, content: currentMessage };
         setMessages(prev => [...prev, userMessage]);
         setCurrentMessage('');
         setIsLoading(true);
@@ -63,7 +63,7 @@ export default function AIFriendPage() {
                 history: messages,
             });
 
-            const modelMessage: ChatMessage = { role: 'model', content: aiResponse.response };
+            const modelMessage = { role: 'model' as const, content: aiResponse.response };
             setMessages(prev => [...prev, modelMessage]);
 
             // Generate audio in parallel
@@ -117,7 +117,8 @@ export default function AIFriendPage() {
                                     )}
                                     <div className={cn(
                                         "p-3 rounded-2xl max-w-sm sm:max-w-md",
-                                        msg.role === 'user' ? "animated-gradient-background text-primary-foreground rounded-br-none" : "animated-gradient-background text-primary-foreground rounded-bl-none"
+                                        "animated-gradient-background text-primary-foreground",
+                                        msg.role === 'user' ? "rounded-br-none" : "rounded-bl-none"
                                     )}>
                                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                     </div>

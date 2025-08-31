@@ -12,6 +12,7 @@ import { useUser } from '@/hooks/use-user';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 
 export default function LoginPage() {
   const { user, loading } = useUser();
@@ -124,7 +125,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
        <div className="flex flex-col items-center justify-center w-full max-w-sm">
-        <div className="glass-card p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
+        <Card className="glass-card p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
             <div className="flex justify-center mb-6">
                 <Logo />
             </div>
@@ -166,10 +167,8 @@ export default function LoginPage() {
                     {isSigningUp ? 'Sign In' : 'Sign Up'}
                 </button>
             </p>
-        </div>
+        </Card>
       </div>
     </main>
   );
 }
-
-    

@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -74,7 +73,7 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
     
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md glass-card border-none">
                 <DialogHeader>
                     <DialogTitle className="capitalize">{type}</DialogTitle>
                 </DialogHeader>

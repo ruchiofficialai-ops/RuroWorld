@@ -308,6 +308,9 @@ const VaultContentView = ({ onLock }: { onLock: () => void }) => {
         <div>
             <div className="flex justify-between items-center mb-4">
                 <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                        <ArrowLeft />
+                    </Button>
                     <EyeOff className="h-6 w-6 text-primary" />
                     <h2 className="text-2xl font-bold">Private Vault</h2>
                 </div>
