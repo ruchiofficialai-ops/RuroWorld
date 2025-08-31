@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   SidebarProvider,
   Sidebar,
@@ -42,7 +42,14 @@ const navItems = [
 const BottomNavBar = () => {
   const pathname = usePathname();
   const { user } = useUser();
-  
+  const router = useRouter();
+
+  const handleLogoClick = () => {
+    // This is a placeholder for the secret AI friend navigation.
+    // The actual logic is on the home page header logo.
+    // We can add a similar feature here if needed, but for now it does nothing.
+  };
+
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
           return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
@@ -51,9 +58,11 @@ const BottomNavBar = () => {
   });
 
   const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels" || href === "/ai-friend") return pathname.startsWith(href);
+    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
     if (href === "/explore") return pathname === "/explore";
+    // Check for profile page specifically
+    if (href.startsWith('/profile/')) return pathname.startsWith('/profile/');
     return pathname.startsWith(href) && href !== "/";
   }
 
@@ -66,7 +75,7 @@ const BottomNavBar = () => {
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={cn("h-7 w-7 transition-colors icon-hover-effect", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
+            <item.icon className={cn("h-7 w-7 transition-colors icon-hover-effect", isActive(item.href) ? 'text-primary' : 'text-white')} />
           </Link>
         ))}
       </div>
@@ -257,7 +266,7 @@ export const NotificationsPanel = () => {
                     <span className="sr-only">Notifications</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent>
+            <SheetContent className="glass-card">
                 <SheetHeader>
                     <SheetTitle>Notifications</SheetTitle>
                 </SheetHeader>
@@ -298,9 +307,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [loading, user, userData]);
 
   const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels" || href === "/ai-friend") return pathname.startsWith(href);
+    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    if (href.startsWith('/profile/')) return pathname.startsWith('/profile/');
+    return pathname.startsWith(href) && href !== "/";
   }
 
   const noLayoutPages = ['/login', '/choose-username', '/ai-friend'];
