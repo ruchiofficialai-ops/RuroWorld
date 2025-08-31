@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, Bot } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
@@ -34,6 +34,7 @@ const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
+  { href: "/ai-friend", icon: Bot, label: "AI Dost" },
   { href: "/create", icon: PlusSquare, label: "Create" },
   { href: "/reels", icon: Video, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
@@ -51,7 +52,7 @@ const BottomNavBar = () => {
   });
 
   const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
+    if (href === "/create" || href === "/reels" || href === "/ai-friend") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
     if (href === "/explore") return pathname === "/explore";
     return pathname.startsWith(href) && href !== "/";
@@ -59,7 +60,7 @@ const BottomNavBar = () => {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
-      <div className="flex justify-around h-16 items-center">
+      <div className="grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${finalNavItems.length}, 1fr)` }}>
         {finalNavItems.map((item) => (
           <Link 
             href={item.href} 
@@ -298,12 +299,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [loading, user, userData]);
 
   const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
+    if (href === "/create" || href === "/reels" || href === "/ai-friend") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }
 
-  const noLayoutPages = ['/login', '/choose-username'];
+  const noLayoutPages = ['/login', '/choose-username', '/ai-friend'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
