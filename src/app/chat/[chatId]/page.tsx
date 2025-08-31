@@ -6,17 +6,18 @@ import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef } from "react";
 import { doc, getDoc, collection, query, onSnapshot, orderBy, where, getDocs, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { sendMessage } from "@/lib/firebase-actions";
+import { sendMessage, blockUser, unblockUser } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, EyeOff, Timer, Eraser, Share2, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format, isToday, isYesterday, formatDistanceToNow, formatDistanceToNowStrict } from 'date-fns';
+import { format, isToday, isYesterday } from 'date-fns';
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
     return (
@@ -55,7 +56,7 @@ const DateSeparator = ({ date }: { date: Date }) => {
 export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
-    const { user: currentUser } = useUser();
+    const { user: currentUser, userData: currentUserData } = useUser();
     const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
@@ -63,6 +64,8 @@ export default function ChatPage() {
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [chatIdState, setChatIdState] = useState<string | null>(null);
+    const [isBlockedByMe, setIsBlockedByMe] = useState(false);
+    const [isBlockedByOther, setIsBlockedByOther] = useState(false);
     
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -75,22 +78,18 @@ export default function ChatPage() {
         
         const otherUserId = chatId as string;
         
-        // 1. Set up listener for other user's data (for presence)
         const userRef = doc(db, 'users', otherUserId);
         const unsubUser = onSnapshot(userRef, (docSnap) => {
              if (docSnap.exists()) {
                 setOtherUser(docSnap.data() as UserData);
             } else {
-                 console.error("Chat user not found");
                  router.push('/inbox');
             }
         });
 
-        // 2. Determine chat ID
         const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
         setChatIdState(chatDocId);
 
-        // 3. Set up messages listener
         const messagesQuery = query(
             collection(db, `chats/${chatDocId}/messages`),
             orderBy("createdAt", "asc")
@@ -102,15 +101,25 @@ export default function ChatPage() {
             setLoading(false);
         });
 
+        // Check block status
+        const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
+        const unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
+        
+        const otherBlockRef = doc(db, `users/${otherUserId}/blocked`, currentUser.uid);
+        const unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
+
+
         return () => {
             unsubUser();
             unsubMessages();
+            unsubMyBlock();
+            unsubOtherBlock();
         }
         
     }, [chatId, currentUser, router]);
 
     const handleSendMessage = async () => {
-        if (!newMessage.trim() || !currentUser || !chatIdState || !otherUser) return;
+        if (!newMessage.trim() || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
         
         const text = newMessage;
         setNewMessage('');
@@ -119,7 +128,6 @@ export default function ChatPage() {
             await sendMessage(chatIdState, currentUser.uid, otherUser.uid, text);
         } catch (error) {
             console.error("Error sending message: ", error);
-            // Optionally, show a toast or revert the input
             setNewMessage(text);
         }
     }
@@ -128,8 +136,23 @@ export default function ChatPage() {
         toast({ title: "Coming Soon!", description: `The "${action}" feature is not yet implemented.`})
     }
 
+    const handleBlockToggle = async () => {
+        if (!currentUser || !otherUser) return;
+        try {
+            if (isBlockedByMe) {
+                await unblockUser(currentUser.uid, otherUser.uid);
+                toast({ title: 'User Unblocked', description: `You can now send messages to ${otherUser.username}.` });
+            } else {
+                await blockUser(currentUser.uid, otherUser.uid);
+                toast({ title: 'User Blocked', description: `You have blocked ${otherUser.username}.`, variant: "destructive" });
+            }
+        } catch (error) {
+             toast({ title: 'Action Failed', description: `Could not ${isBlockedByMe ? 'unblock' : 'block'} user.`, variant: 'destructive' });
+        }
+    }
 
-    if (loading || !otherUser) {
+
+    if (loading || !otherUser || !currentUserData) {
         return (
             <div className="flex flex-col h-screen">
                 <header className="flex items-center gap-4 border-b p-3">
@@ -150,12 +173,8 @@ export default function ChatPage() {
     }
     
     let lastMessageDate: Date | null = null;
+    const isChatDisabled = isBlockedByMe || isBlockedByOther;
 
-    const userStatus = otherUser.status === 'online' 
-        ? <span className="text-green-500">Online</span>
-        : otherUser.lastSeen 
-          ? `Active ${formatDistanceToNow(otherUser.lastSeen.toDate(), { addSuffix: true })}`
-          : 'Offline';
 
     return (
         <div className="flex flex-col h-screen bg-background">
@@ -169,7 +188,7 @@ export default function ChatPage() {
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-bold">{otherUser.displayName}</p>
-                    <p className="text-xs text-muted-foreground">{userStatus}</p>
+                    <p className="text-xs text-muted-foreground">{otherUser.status}</p>
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -208,9 +227,9 @@ export default function ChatPage() {
                             <span>Clear Chat</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleMenuClick('Block User')} className="text-destructive">
-                            <ShieldAlert className="mr-2 h-4 w-4" />
-                            <span>Block User</span>
+                        <DropdownMenuItem onClick={handleBlockToggle} className={cn(isBlockedByMe && "text-destructive")}>
+                            {isBlockedByMe ? <ShieldCheck className="mr-2 h-4 w-4" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                            <span>{isBlockedByMe ? 'Unblock User' : 'Block User'}</span>
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -235,18 +254,31 @@ export default function ChatPage() {
                 <div ref={messagesEndRef} />
             </main>
             <footer className="p-4 border-t sticky bottom-0 bg-background">
-                <div className="flex items-center gap-2">
-                    <Input 
-                        placeholder="Type a message..." 
-                        className="flex-1"
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                    />
-                    <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim()}>
-                        <Send className="h-4 w-4" />
-                    </Button>
-                </div>
+                {isChatDisabled ? (
+                    <Alert variant={isBlockedByMe ? "destructive" : "default"} className="text-center">
+                        <Shield className="h-4 w-4" />
+                        <AlertTitle>Chat Disabled</AlertTitle>
+                        <AlertDescription>
+                            {isBlockedByMe 
+                                ? `You have blocked ${otherUser.username}. You must unblock them to send messages.`
+                                : `${otherUser.username} has blocked you.`
+                            }
+                        </AlertDescription>
+                    </Alert>
+                ) : (
+                    <div className="flex items-center gap-2">
+                        <Input 
+                            placeholder="Type a message..." 
+                            className="flex-1"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                        />
+                        <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim()}>
+                            <Send className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
             </footer>
         </div>
     );

@@ -236,4 +236,13 @@ export async function sendMessage(chatId: string, senderId: string, receiverId: 
   await batch.commit();
 }
 
-    
+
+export async function blockUser(currentUserId: string, targetUserId: string) {
+    const blockRef = doc(db, `users/${currentUserId}/blocked`, targetUserId);
+    await setDoc(blockRef, { timestamp: serverTimestamp() });
+}
+
+export async function unblockUser(currentUserId: string, targetUserId: string) {
+    const blockRef = doc(db, `users/${currentUserId}/blocked`, targetUserId);
+    await deleteDoc(blockRef);
+}

@@ -55,6 +55,7 @@ export interface UserData {
     hasAcceptedTerms?: boolean;
     status?: 'online' | 'offline';
     lastSeen?: Timestamp;
+    blocked?: { [key: string]: boolean };
 }
 
 export interface Chat {
