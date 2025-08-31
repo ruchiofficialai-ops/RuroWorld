@@ -13,6 +13,8 @@ interface ImageCropperProps {
   imageSrc: string;
   onCropComplete: (croppedImage: Blob) => void;
   onCancel: () => void;
+  aspect?: number;
+  cropShape?: 'rect' | 'round';
 }
 
 // Utility function to create an image from a URL
@@ -68,7 +70,13 @@ async function getCroppedImg(
   });
 }
 
-export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCropperProps) {
+export function ImageCropper({ 
+    imageSrc, 
+    onCropComplete, 
+    onCancel,
+    aspect = 1,
+    cropShape = 'round',
+ }: ImageCropperProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
@@ -105,8 +113,8 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
             image={imageSrc}
             crop={crop}
             zoom={zoom}
-            aspect={1}
-            cropShape="round"
+            aspect={aspect}
+            cropShape={cropShape}
             onCropChange={onCropChange}
             onZoomChange={onZoomChange}
             onCropComplete={onCropFull}

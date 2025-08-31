@@ -5,7 +5,7 @@ import { useState, ChangeEvent, FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Image as ImageIcon, Upload } from 'lucide-react';
+import { Loader2, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { useUser } from '@/hooks/use-user';
@@ -14,6 +14,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Label } from '@/components/ui/label';
 import { uploadFile } from '@/lib/storage-service';
+import { ImageCropper } from '@/components/image-cropper';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -25,8 +26,9 @@ const extractHashtags = (text: string): string[] => {
 
 export default function CreateImagePostPage() {
   const [text, setText] = useState('');
-  const [localImageFile, setLocalImageFile] = useState<File | null>(null);
-  const [localImagePreview, setLocalImagePreview] = useState<string | null>(null);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [croppedImageFile, setCroppedImageFile] = useState<File | null>(null);
+  const [croppedImagePreview, setCroppedImagePreview] = useState<string | null>(null);
 
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
@@ -34,22 +36,28 @@ export default function CreateImagePostPage() {
   const router = useRouter();
 
 
-  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (file.type.startsWith('image/')) {
-        setLocalImageFile(file);
-        setLocalImagePreview(URL.createObjectURL(file));
+        setImageToCrop(URL.createObjectURL(file));
       } else {
         toast({ title: "Invalid file type", description: "Please select an image file.", variant: "destructive" });
       }
     }
   }
 
+  const onCropComplete = (blob: Blob) => {
+    const file = new File([blob], 'post_image.jpg', { type: 'image/jpeg' });
+    setCroppedImageFile(file);
+    setCroppedImagePreview(URL.createObjectURL(file));
+    setImageToCrop(null);
+  }
+
   const handlePost = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!localImageFile || !user || !userData) {
+    if (!croppedImageFile || !user || !userData) {
       toast({
         title: 'Cannot create post',
         description: 'You must be logged in and have an image to post.',
@@ -62,10 +70,10 @@ export default function CreateImagePostPage() {
     try {
       const tags = extractHashtags(text);
       
-      const imagePath = `posts/${user.uid}/images/${Date.now()}_${localImageFile.name}`;
+      const imagePath = `posts/${user.uid}/images/${Date.now()}_${croppedImageFile.name}`;
 
       const formData = new FormData();
-      formData.append('file', localImageFile);
+      formData.append('file', croppedImageFile);
       formData.append('path', imagePath);
       
       const finalImageUrl = await uploadFile(formData);
@@ -101,6 +109,18 @@ export default function CreateImagePostPage() {
       setIsPosting(false);
     }
   };
+  
+  if (imageToCrop) {
+      return (
+        <ImageCropper 
+          imageSrc={imageToCrop}
+          onCropComplete={onCropComplete}
+          onCancel={() => setImageToCrop(null)}
+          aspect={1}
+          cropShape="rect"
+        />
+      )
+  }
 
   return (
     <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
@@ -126,25 +146,25 @@ export default function CreateImagePostPage() {
                   </div>
 
                   <Card className="aspect-square w-full bg-background/50 flex items-center justify-center relative overflow-hidden">
-                    {!localImagePreview && (
+                    {!croppedImagePreview && (
                         <Label htmlFor="image-upload" className="w-full h-full cursor-pointer flex flex-col items-center justify-center space-y-4 text-center p-4">
                             <Upload className="h-10 w-10 text-muted-foreground" />
                             <p className="text-muted-foreground text-sm">
                                 Click to upload a photo.
                             </p>
-                            <input id="image-upload" name="file" type="file" className="sr-only" accept="image/*" onChange={handleImageUpload} />
+                            <input id="image-upload" name="file" type="file" className="sr-only" accept="image/*" onChange={handleImageSelect} />
                         </Label>
                     )}
 
-                    {localImagePreview && (
+                    {croppedImagePreview && (
                       <>
                         <Label htmlFor="image-upload" className="absolute top-2 right-2 z-10 bg-background/70 p-2 rounded-full cursor-pointer hover:bg-background">
                             <Upload className="h-5 w-5 text-foreground" />
-                            <input id="image-upload" name="file" type="file" className="sr-only" accept="image/*" onChange={handleImageUpload} />
+                            <input id="image-upload" name="file" type="file" className="sr-only" accept="image/*" onChange={handleImageSelect} />
                         </Label>
                         <Image
-                            src={localImagePreview}
-                            alt="Post background"
+                            src={croppedImagePreview}
+                            alt="Post preview"
                             fill
                             className="object-cover"
                         />
@@ -155,7 +175,7 @@ export default function CreateImagePostPage() {
                  <div className="mt-6">
                     <Button
                         type="submit"
-                        disabled={isPosting || !localImageFile}
+                        disabled={isPosting || !croppedImageFile}
                         className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                         size="lg"
                     >
