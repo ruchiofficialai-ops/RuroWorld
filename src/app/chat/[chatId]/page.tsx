@@ -111,6 +111,23 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
          )
     }
 
+    const getFormattedTime = () => {
+        if (!message.createdAt) {
+            return 'sending...';
+        }
+        // Firestore Timestamps are objects with a toDate() method.
+        // On initial client-side render, it might not be a Timestamp object yet.
+        if (typeof message.createdAt === 'object' && 'toDate' in message.createdAt) {
+             return format(message.createdAt.toDate(), 'p');
+        }
+        // Fallback for string or number representations if necessary, though less ideal.
+        const date = new Date(message.createdAt as any);
+        if (!isNaN(date.getTime())) {
+            return format(date, 'p');
+        }
+        return '...';
+    };
+
     return (
         <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
             <div className={cn(
@@ -119,7 +136,7 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
             )}>
                 <p className="text-sm whitespace-pre-wrap">{message.text}</p>
                  <p className="text-xs mt-1 opacity-70 text-right">
-                    {message.createdAt ? format(new Date(message.createdAt as string), 'p') : 'sending...'}
+                    {getFormattedTime()}
                 </p>
             </div>
         </div>
@@ -409,8 +426,11 @@ export default function ChatPage() {
             <main className="flex-1 p-4 overflow-y-auto space-y-4">
                  {messages.map((msg) => {
                     let showDateSeparator = false;
-                    const messageDate = msg.createdAt ? (typeof msg.createdAt === 'string' ? msg.createdAt : msg.createdAt.toDate().toISOString()) : new Date().toISOString();
-                    const messageDateString = new Date(messageDate).toDateString();
+                    const messageDate = (msg.createdAt && typeof msg.createdAt === 'object' && 'toDate' in msg.createdAt)
+                        ? msg.createdAt.toDate()
+                        : new Date();
+                    const messageDateString = messageDate.toDateString();
+
 
                     if (lastMessageDate !== messageDateString) {
                         showDateSeparator = true;
