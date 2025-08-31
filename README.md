@@ -11,14 +11,18 @@ This is a Next.js social media application built with Firebase.
 ### **1. अपने ऐप का URL कॉपी करें**
 अपने ब्राउज़र के **एड्रेस बार (Address Bar)** से अपने ऐप का पूरा URL कॉपी करें। **यह वह टैब या विंडो है जिसमें आपका RuroWorld ऐप चल रहा है (लाइव प्रीव्यू), न कि यह स्टूडियो जहाँ आप मुझसे बात कर रहे हैं।**
 
-यह कुछ ऐसा दिख सकता है: `your-app-name.web.app` या `your-app-name.firebaseapp.com` या `12345-abcde-....web.app`
+यह कुछ ऐसा दिख सकता है:
+- `your-app-name.web.app`
+- `your-app-name.firebaseapp.com`
+- `12345-abcde-....web.app`
+- `6000-firebase-studio-....cloudworkstations.dev`
 
 ### **2. Firebase कंसोल में डोमेन जोड़ें**
 1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
 2.  **Build > Authentication** पर क्लिक करें।
 3.  ऊपर **Settings** टैब पर जाएँ।
 4.  **Authorized domains** पर क्लिक करें।
-5.  **Add domain** पर क्लिक करें और अपने ऐप का URL (जो आपने चरण 1 में कॉपी किया था) पेस्ट करें।
+5.  **Add domain** पर क्लिक करें और अपने ऐप का URL (जो आपने चरण 1 में कॉपी किया था) का केवल **डोमेन वाला हिस्सा** पेस्ट करें। (उदाहरण: `6000-firebase-studio-....cloudworkstations.dev`)
 6.  **Add** पर क्लिक करें।
 
 यह करने के बाद लॉग-इन की समस्या ठीक हो जाएगी और अपलोड भी सही से काम करेगा।
