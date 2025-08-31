@@ -84,9 +84,6 @@
   body {
     @apply bg-background text-foreground;
     background-color: hsl(var(--background));
-    background-image: 
-      radial-gradient(ellipse at top, hsla(var(--primary), 0.25), transparent 60%),
-      radial-gradient(ellipse at bottom, hsla(var(--accent), 0.25), transparent 60%);
     text-shadow: 0 0 8px hsla(var(--foreground), 0.2), 0 0 10px hsla(var(--primary), 0.1);
   }
 }
@@ -108,8 +105,12 @@
   }
   
   .glow-effect {
+    @apply transition-all duration-300 ease-in-out;
     position: relative;
     overflow: hidden;
+  }
+  .glow-effect:hover {
+    transform: translateY(-4px);
   }
   .glow-effect::before {
     content: '';
@@ -211,4 +212,41 @@
   .icon-hover-effect {
       @apply transition-transform duration-300 hover:scale-110 hover:brightness-125;
   }
+
+  .shimmer {
+    @apply relative overflow-hidden;
+  }
+  .shimmer::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite];
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--muted)/0) 0,
+      hsl(var(--muted)/0.3) 20%,
+      hsl(var(--muted)/0.5) 60%,
+      hsl(var(--muted)/0)
+    );
+  }
+
+  /* Bubble animation */
+  .bubble {
+    position: absolute;
+    bottom: -100px;
+    background-color: hsla(var(--primary), 0.2);
+    border-radius: 50%;
+    animation: bubbles 15s linear infinite;
+    box-shadow: 0 0 10px hsla(var(--primary), 0.5), 0 0 20px hsla(var(--accent), 0.3);
+  }
+
+  @keyframes bubbles {
+    0% {
+      transform: translateY(0);
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateY(-100vh) translateX(var(--x-end));
+      opacity: 0;
+    }
+  }
 }
+
