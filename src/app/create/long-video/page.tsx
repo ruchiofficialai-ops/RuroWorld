@@ -11,8 +11,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db } from '@/lib/firebase';
+import { uploadFile } from '@/lib/storage-service';
 import Image from 'next/image';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -72,14 +72,12 @@ export default function CreateLongVideoPage() {
     setIsPosting(true);
     try {
       // 1. Upload Video
-      const videoRef = ref(storage, `posts/${user.uid}/${Date.now()}_${videoFile.name}`);
-      const videoUploadResult = await uploadBytes(videoRef, videoFile);
-      const videoUrl = await getDownloadURL(videoUploadResult.ref);
+      const videoPath = `posts/${user.uid}/videos/${Date.now()}_${videoFile.name}`;
+      const videoUrl = await uploadFile(videoFile, videoPath);
 
       // 2. Upload Thumbnail
-      const thumbnailRef = ref(storage, `posts/${user.uid}/${Date.now()}_${thumbnailFile.name}`);
-      const thumbnailUploadResult = await uploadBytes(thumbnailRef, thumbnailFile);
-      const imageUrl = await getDownloadURL(thumbnailUploadResult.ref);
+      const thumbnailPath = `posts/${user.uid}/thumbnails/${Date.now()}_${thumbnailFile.name}`;
+      const imageUrl = await uploadFile(thumbnailFile, thumbnailPath);
       
       // 3. Extract hashtags
       const tags = extractHashtags(description);
@@ -163,7 +161,7 @@ export default function CreateLongVideoPage() {
                  <div className="flex items-center justify-center w-full">
                    <label htmlFor="thumbnail-upload" className="relative flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 overflow-hidden">
                      {thumbnailPreview ? (
-                       <Image src={thumbnailPreview} alt="Thumbnail preview" layout="fill" objectFit="cover" />
+                       <Image src={thumbnailPreview} alt="Thumbnail preview" fill objectFit="cover" />
                      ) : (
                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
                          <Upload className="w-8 h-8 mb-2 text-muted-foreground" />

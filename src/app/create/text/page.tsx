@@ -12,12 +12,13 @@ import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
+import { uploadFile } from '@/lib/storage-service';
+
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
   const matches = text.match(regex);
   if (!matches) return [];
-  // Return unique tags without the '#' symbol
   return [...new Set(matches.map(tag => tag.substring(1)))];
 };
 

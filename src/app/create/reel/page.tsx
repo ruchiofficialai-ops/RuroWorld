@@ -10,8 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db } from '@/lib/firebase';
+import { uploadFile } from '@/lib/storage-service';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 
@@ -27,7 +27,6 @@ const extractHashtags = (text: string): string[] => {
 export default function CreateReelPage() {
   const [description, setDescription] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -97,14 +96,12 @@ export default function CreateReelPage() {
       }
       
       // 2. Upload Video
-      const videoStorageRef = ref(storage, `posts/${user.uid}/reels/${Date.now()}_${videoFile.name}`);
-      const videoUploadResult = await uploadBytes(videoStorageRef, videoFile);
-      const videoUrl = await getDownloadURL(videoUploadResult.ref);
+      const videoPath = `posts/${user.uid}/reels/videos/${Date.now()}_${videoFile.name}`;
+      const videoUrl = await uploadFile(videoFile, videoPath);
 
       // 3. Upload Thumbnail
-      const thumbnailRef = ref(storage, `posts/${user.uid}/reels/thumb_${Date.now()}.jpg`);
-      const thumbnailUploadResult = await uploadBytes(thumbnailRef, thumbnailBlob);
-      const imageUrl = await getDownloadURL(thumbnailUploadResult.ref);
+      const thumbnailPath = `posts/${user.uid}/reels/thumbnails/thumb_${Date.now()}.jpg`;
+      const imageUrl = await uploadFile(thumbnailBlob, thumbnailPath);
 
       // 4. Extract hashtags
       const tags = extractHashtags(description);

@@ -4,9 +4,9 @@
 import { useState, useEffect, ChangeEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useUser } from '@/hooks/use-user';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
+import { uploadFile } from '@/lib/storage-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -66,9 +66,8 @@ export default function EditProfilePage() {
       let photoURL = userData?.photoURL;
 
       if (croppedImage) {
-        const storageRef = ref(storage, `profile_pictures/${user.uid}`);
-        const snapshot = await uploadBytes(storageRef, croppedImage);
-        photoURL = await getDownloadURL(snapshot.ref);
+        const imagePath = `profile_pictures/${user.uid}`;
+        photoURL = await uploadFile(croppedImage, imagePath);
       }
 
       await updateDoc(userRef, {

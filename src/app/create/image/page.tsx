@@ -11,9 +11,9 @@ import Image from 'next/image';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db } from '@/lib/firebase';
 import { Label } from '@/components/ui/label';
+import { uploadFile } from '@/lib/storage-service';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -59,12 +59,9 @@ export default function CreateImagePostPage() {
     setIsPosting(true);
     try {
       const tags = extractHashtags(text);
-      let finalImageUrl: string | null = null;
-
-      // User uploaded their own image
-      const storageRef = ref(storage, `posts/${user.uid}/images/${Date.now()}_${localImageFile.name}`);
-      const uploadResult = await uploadBytes(storageRef, localImageFile);
-      finalImageUrl = await getDownloadURL(uploadResult.ref);
+      
+      const imagePath = `posts/${user.uid}/images/${Date.now()}_${localImageFile.name}`;
+      const finalImageUrl = await uploadFile(localImageFile, imagePath);
       
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
