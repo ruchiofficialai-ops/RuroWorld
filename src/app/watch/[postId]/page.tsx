@@ -5,20 +5,21 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { doc, onSnapshot, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Post } from '@/types';
+import type { Post, UserData } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown, UserPlus, UserCheck, Hourglass } from 'lucide-react';
 import Link from 'next/link';
 import NextImage from 'next/image';
 import { PostCard } from '@/components/post-card';
 import { CommentSection } from '@/components/comment-section';
 import { saveVideoForOffline, isVideoOffline } from '@/lib/indexeddb';
 import { useToast } from '@/hooks/use-toast';
-import { likePost, unlikePost } from '@/lib/firebase-actions';
+import { likePost, unlikePost, followUser, unfollowUser, cancelFollowRequest } from '@/lib/firebase-actions';
 import { useUser } from '@/hooks/use-user';
 import { cartoonPosts } from '@/lib/dummy-data';
+import { cn } from '@/lib/utils';
 
 
 const WatchPageSkeleton = () => (
@@ -58,11 +59,17 @@ export default function WatchPage() {
     const postId = params.postId as string;
     
     const [post, setPost] = useState<Post | null>(null);
+    const [authorData, setAuthorData] = useState<UserData | null>(null);
     const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
     const [likesCount, setLikesCount] = useState(0);
+
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [followRequestSent, setFollowRequestSent] = useState(false);
+
+    const isDummyPost = cartoonPosts.some(p => p.id === postId);
 
      useEffect(() => {
         if (!postId) return;
@@ -75,11 +82,17 @@ export default function WatchPage() {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 setPost(postData);
                 setLikesCount(postData.likesCount || 0);
+
+                const authorRef = doc(db, 'users', postData.authorId);
+                const authorSnap = await getDoc(authorRef);
+                if (authorSnap.exists()) {
+                    setAuthorData(authorSnap.data() as UserData);
+                }
+
                 if (user) {
                     setIsLiked(postData.likes?.[user.uid] || false);
                 }
             } else {
-                // If not in Firebase, check dummy data
                 const dummyPost = cartoonPosts.find(p => p.id === postId);
                 if (dummyPost) {
                     setPost(dummyPost);
@@ -89,12 +102,11 @@ export default function WatchPage() {
                 }
             }
 
-            // Fetch related posts regardless of main post source
-             const relatedQuery = query(
+            const relatedQuery = query(
                 collection(db, 'posts'),
                 where('type', '==', 'long-video'),
                 where('__name__', '!=', postId),
-                orderBy('__name__'), // To get consistent pagination
+                orderBy('__name__'), 
                 limit(5)
             );
             const relatedSnapshot = await getDocs(relatedQuery);
@@ -104,15 +116,30 @@ export default function WatchPage() {
             setLoading(false);
         });
 
-        if (postId !== 'big-buck-bunny') { // Avoid DB check for dummy data
-            isVideoOffline(postId).then(setIsVideoDownloaded);
-        }
+        isVideoOffline(postId).then(setIsVideoDownloaded);
 
         return () => unsubPost();
     }, [postId, user]);
 
+    useEffect(() => {
+        if (!user || !authorData || isDummyPost || user.uid === authorData.uid) return;
+
+        const followingRef = doc(db, `users/${user.uid}/following`, authorData.uid);
+        const unsubFollow = onSnapshot(followingRef, (snapshot) => setIsFollowing(snapshot.exists()));
+
+        const requestRef = doc(db, `users/${authorData.uid}/followRequests`, user.uid);
+        const unsubRequest = onSnapshot(requestRef, (snapshot) => setFollowRequestSent(snapshot.exists()));
+
+        return () => {
+            unsubFollow();
+            unsubRequest();
+        };
+
+    }, [user, authorData, isDummyPost]);
+
+
     const handleLikeClick = async () => {
-        if (!user || !post || post.id === 'big-buck-bunny') return;
+        if (!user || !post || isDummyPost) return;
         
         setIsLiked(!isLiked);
         setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
@@ -137,6 +164,42 @@ export default function WatchPage() {
         }
     }
 
+    const handleFollowToggle = async () => {
+        if (!user || !authorData || isDummyPost) return;
+        if (isFollowing) {
+            await unfollowUser(user.uid, authorData.uid);
+        } else if (followRequestSent) {
+            await cancelFollowRequest(user.uid, authorData.uid);
+        } else {
+            await followUser(user.uid, authorData.uid, !!authorData.isPrivate);
+        }
+    }
+
+    const getFollowButton = () => {
+        if (!user || !authorData || user.uid === authorData.uid) return null;
+        if (isDummyPost) {
+            return <Button variant="outline" disabled><UserPlus className="mr-2 h-4 w-4"/> Subscribe</Button>;
+        }
+        if (isFollowing) {
+            return (
+                <Button variant="secondary" onClick={handleFollowToggle}>
+                    <UserCheck className="mr-2 h-4 w-4"/> Following
+                </Button>
+            )
+        }
+        if (followRequestSent) {
+             return (
+                <Button variant="outline" onClick={handleFollowToggle}>
+                    <Hourglass className="mr-2 h-4 w-4"/> Requested
+                </Button>
+            )
+        }
+        return (
+           <Button variant="default" onClick={handleFollowToggle}>
+              <UserPlus className="mr-2 h-4 w-4"/> Follow
+           </Button>
+        )
+    }
 
     if (loading) {
         return <WatchPageSkeleton />;
@@ -164,25 +227,28 @@ export default function WatchPage() {
                             </Link>
                              <div>
                                <Link href={`/profile/${post.authorId}`}><p className="font-bold">{post.authorUsername}</p></Link>
-                                <p className="text-sm text-muted-foreground">{post.likesCount} subscribers</p>
+                                <p className="text-sm text-muted-foreground">{isDummyPost ? `${(post.likesCount / 1000).toFixed(1)}k` : authorData?.followersCount || 0} followers</p>
+                             </div>
+                             <div className="ml-4">
+                                {getFollowButton()}
                              </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                             <Button variant="outline" onClick={handleLikeClick}>
-                                 <ThumbsUp className={`mr-2 h-4 w-4 ${isLiked ? 'text-primary fill-current' : ''}`} /> {likesCount}
+                        <div className="flex items-center gap-2 flex-wrap">
+                             <Button variant="outline" onClick={handleLikeClick} disabled={isDummyPost}>
+                                 <ThumbsUp className={cn("mr-2 h-4 w-4", isLiked && "text-primary fill-current")} /> {likesCount}
                              </Button>
-                             <Button variant="outline"><ThumbsDown className="mr-2 h-4 w-4" /></Button>
+                             <Button variant="outline" disabled={isDummyPost}><ThumbsDown className="mr-2 h-4 w-4" /></Button>
                             <Button variant="outline" onClick={handleSaveOffline}>
                                 <Download className="mr-2 h-4 w-4" /> {isVideoDownloaded ? 'Saved' : 'Save'}
                             </Button>
-                             <Button variant="outline"><Flag className="mr-2 h-4 w-4" /> Report</Button>
+                             <Button variant="outline" disabled={isDummyPost}><Flag className="mr-2 h-4 w-4" /> Report</Button>
                         </div>
                     </div>
                      <div className="mt-4 p-4 bg-muted/50 rounded-lg">
                         <p className="text-sm whitespace-pre-wrap">{post.textContent}</p>
                     </div>
                     <div className="mt-6">
-                        <CommentSection postId={postId} />
+                        {!isDummyPost && <CommentSection postId={postId} />}
                     </div>
                 </div>
 

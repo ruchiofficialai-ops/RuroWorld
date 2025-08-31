@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { saveVideoForOffline, isVideoOffline } from "@/lib/indexeddb";
 import { SharePostDialog } from "./share-post-dialog";
+import { cartoonPosts } from "@/lib/dummy-data";
 
 
 async function downloadFile(url: string, filename: string) {
@@ -60,12 +61,14 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
   const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+  
+  const isDummyPost = cartoonPosts.some(p => p.id === post.id);
 
   useEffect(() => {
-    if (!post?.id || post.id === 'big-buck-bunny') {
-        if(post.id === 'big-buck-bunny') {
-            setLikesCount(post.likesCount);
-            setCommentsCount(post.commentsCount);
+    if (!post?.id || isDummyPost) {
+        if(isDummyPost) {
+            setLikesCount(post.likesCount || 0);
+            setCommentsCount(post.commentsCount || 0);
         }
         return;
     };
@@ -87,12 +90,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     }
 
     return () => unsubscribe();
-  }, [post?.id, user, post.type]);
+  }, [post?.id, user, isDummyPost]);
 
   const handleLikeClick = async () => {
-    if (!user || !post || post.id === 'big-buck-bunny') return; // Or prompt to login
+    if (!user || !post || isDummyPost) return;
     
-    // Optimistic update
     setIsLiked(!isLiked);
     setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
 
@@ -124,8 +126,6 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         url = post.imageUrl;
         filename = `${post.authorUsername}_${post.id}.jpg`;
     } else if (post.type === 'text') {
-        // For text posts, we can't "download" in the same way.
-        // We can copy the text to clipboard.
         if (post.textContent) {
             navigator.clipboard.writeText(post.textContent);
             toast({ title: 'Shayari Copied!'});
@@ -143,6 +143,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   };
 
   const handleCommentClick = () => {
+    if(isDummyPost) return;
     if (post.type === 'long-video') {
          router.push(`/watch/${post.id}#comments`);
     } else {
@@ -152,7 +153,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
   
-  const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
+  const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'a long time ago';
 
   if (!post.authorUsername) {
     return null; 
@@ -231,7 +232,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               <Download className="mr-2 h-4 w-4" />
               <span>{isVideoDownloaded ? 'Saved Offline' : (post.type === 'long-video' ? 'Save for Offline' : 'Download')}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem>
+            <DropdownMenuItem disabled={isDummyPost}>
               <Flag className="mr-2 h-4 w-4" />
               <span>Report</span>
             </DropdownMenuItem>
@@ -243,17 +244,17 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
       <CardFooter className={cn("flex flex-col items-start gap-2 p-3")}>
         <div className="flex w-full items-center gap-1">
-            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
+            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} disabled={isDummyPost}>
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick}>
+            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick} disabled={isDummyPost}>
               <MessageCircle className="h-6 w-6" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Share post" onClick={() => setIsShareDialogOpen(true)}>
+            <Button variant="ghost" size="icon" aria-label="Share post" onClick={() => setIsShareDialogOpen(true)} disabled={isDummyPost}>
               <Send className="h-6 w-6" />
             </Button>
             <div className="flex-1"></div>
-            <Button variant="ghost" size="icon" aria-label="Save post">
+            <Button variant="ghost" size="icon" aria-label="Save post" disabled={isDummyPost}>
                 <Bookmark className="h-6 w-6" />
             </Button>
         </div>
@@ -269,7 +270,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               </p>
             )}
             {!isDetailedView && commentsCount > 0 && 
-              <button onClick={handleCommentClick} className="w-full text-left">
+              <button onClick={handleCommentClick} className="w-full text-left" disabled={isDummyPost}>
                 <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
                   View all {commentsCount.toLocaleString()} comments
                 </p>
