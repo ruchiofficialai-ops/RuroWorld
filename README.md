@@ -4,6 +4,20 @@ This is a Next.js social media application built with Firebase.
 
 ---
 
+## **महत्वपूर्ण: डोमेन प्राधिकरण त्रुटि को ठीक करें (Fix for Domain Authorization Error)**
+
+यदि आपको लॉग-इन करते समय `auth/unauthorized-domain` जैसी कोई त्रुटि मिलती है, तो इसका मतलब है कि आपके ऐप का होस्टिंग डोमेन Firebase में अधिकृत नहीं है। इसे ठीक करने के लिए:
+
+1.  अपने ब्राउज़र के एड्रेस बार से अपने ऐप का URL (जैसे `your-app-name.web.app` या `your-app-name.firebaseapp.com`) कॉपी करें।
+2.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+3.  **Build > Authentication** पर क्लिक करें।
+4.  ऊपर **Settings** टैब पर जाएँ।
+5.  **Authorized domains** पर क्लिक करें।
+6.  **Add domain** पर क्लिक करें और अपने ऐप का URL पेस्ट करें।
+7.  **Add** पर क्लिक करें।
+
+यह करने के बाद लॉग-इन की समस्या ठीक हो जाएगी।
+
 ## **महत्वपूर्ण: अपलोड समस्या को ठीक करने के लिए सुरक्षा नियम (Security Rules)**
 
 यदि आपके पोस्ट अपलोड नहीं हो रहे हैं और लोडिंग में अटके हुए हैं, तो इसका कारण आपके Firebase सुरक्षा नियम हैं। कृपया नीचे दिए गए नियमों को कॉपी करके अपने Firebase कंसोल में अपडेट करें।
