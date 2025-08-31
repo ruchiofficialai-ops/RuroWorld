@@ -84,7 +84,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     }
   };
   
-  const handleDownload = async () => {
+  const handleDownload = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (post.type === 'long-video' || post.type === 'reel') {
         if (post.videoUrl) {
             toast({ title: 'Saving for Offline...' });
@@ -224,7 +225,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleDownload}>
+              <DropdownMenuItem onSelect={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
               <span>{isVideoDownloaded ? 'Saved Offline' : (post.type === 'long-video' ? 'Save for Offline' : 'Download')}</span>
             </DropdownMenuItem>
@@ -287,5 +288,3 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
-
-    
