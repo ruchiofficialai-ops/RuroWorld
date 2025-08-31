@@ -99,34 +99,21 @@ export async function followUser(currentUserId: string, targetUserId: string, ta
 }
 
 export async function unfollowUser(currentUserId: string, targetUserId: string) {
+  const batch = writeBatch(db);
   const currentUserRef = doc(db, 'users', currentUserId);
   const targetUserRef = doc(db, 'users', targetUserId);
   const followingRef = doc(db, `users/${currentUserId}/following`, targetUserId);
   const followersRef = doc(db, `users/${targetUserId}/followers`, currentUserId);
 
-  await runTransaction(db, async (transaction) => {
-    const currentUserDoc = await transaction.get(currentUserRef);
-    const targetUserDoc = await transaction.get(targetUserRef);
+  // Perform the deletes
+  batch.delete(followingRef);
+  batch.delete(followersRef);
 
-    if (!currentUserDoc.exists() || !targetUserDoc.exists()) {
-      throw "One of the users in the transaction does not exist.";
-    }
+  // Decrement counts
+  batch.update(currentUserRef, { followingCount: increment(-1) });
+  batch.update(targetUserRef, { followersCount: increment(-1) });
 
-    // Perform the deletes
-    transaction.delete(followingRef);
-    transaction.delete(followersRef);
-
-    // Safely decrement counts
-    const currentFollowingCount = currentUserDoc.data().followingCount || 0;
-    if (currentFollowingCount > 0) {
-      transaction.update(currentUserRef, { followingCount: increment(-1) });
-    }
-    
-    const targetFollowersCount = targetUserDoc.data().followersCount || 0;
-    if (targetFollowersCount > 0) {
-      transaction.update(targetUserRef, { followersCount: increment(-1) });
-    }
-  });
+  await batch.commit();
 }
 
 
