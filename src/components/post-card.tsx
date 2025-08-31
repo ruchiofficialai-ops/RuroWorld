@@ -118,7 +118,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-none sm:rounded-2xl border-none shadow-lg glass-card";
+    : "rounded-2xl border-none shadow-lg glass-card glow-effect transition-transform duration-300 ease-in-out hover:-translate-y-1 hover:shadow-2xl";
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
@@ -172,6 +172,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   return (
     <Card
       className={cn(cardClasses, className)}
+      style={{transformStyle: 'preserve-3d', perspective: '1000px'}}
     >
       {isReel && post.videoUrl && (
         <video 

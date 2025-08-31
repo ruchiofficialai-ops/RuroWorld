@@ -80,7 +80,7 @@ export default function Home() {
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-xl lg:max-w-2xl mx-auto px-0 sm:px-4 lg:px-6">
+            <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-xl lg:max-w-2xl mx-auto px-2 sm:px-4 lg:px-6">
                 {feedPosts.map((post) => (
                 <PostCard key={post.id} post={post} />
                 ))}
