@@ -50,18 +50,21 @@ export default function ChooseUsernamePage() {
     try {
       await claimUsername(user.uid, username);
 
-      // If the user document was created via Google Sign-In, it exists but needs username
-      // and potentially other details.
       const userRef = doc(db, 'users', user.uid);
+      const updates: { [key: string]: any } = {
+        username: username,
+        usernameLastChangedAt: serverTimestamp(),
+      };
+
+      if (username.toLowerCase() === 'ruroworld') {
+          updates.isOwner = true;
+      }
+      
       if (userData) {
         // User data exists, just update it
-        const updates: { [key: string]: any } = { username };
-        if (username === 'ruroworld') {
-          updates.isOwner = true;
-        }
          await updateDoc(userRef, updates);
       } else {
-        // This case is for when the user document doesn't exist yet, 
+        // This case is for when the user document doesn't exist yet,
         // e.g., if Google Sign-In flow was interrupted.
         await setDoc(userRef, {
             uid: user.uid,
@@ -76,12 +79,10 @@ export default function ChooseUsernamePage() {
             bio: '',
             isPremium: false,
             isVerified: false,
-            isOwner: username === 'ruroworld', // Grant owner status if username is 'ruroworld'
             hasAcceptedTerms: false,
             status: 'online',
             lastSeen: serverTimestamp(),
-            username: username,
-            usernameLastChangedAt: serverTimestamp()
+            ...updates
         }, { merge: true });
       }
 

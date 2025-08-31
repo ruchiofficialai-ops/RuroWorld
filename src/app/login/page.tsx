@@ -36,10 +36,35 @@ export default function LoginPage() {
 
         if (!userSnap.exists()) {
             // New user, direct to username selection
+            // We'll create the document shell here to handle Google Sign-In cases
+            await setDoc(userRef, {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName: firebaseUser.displayName,
+                photoURL: firebaseUser.photoURL,
+                createdAt: serverTimestamp(),
+                followersCount: 0,
+                followingCount: 0,
+                postsCount: 0,
+                isPrivate: false,
+                isPremium: false,
+                hasAcceptedTerms: false,
+            }, { merge: true });
             router.push('/choose-username');
         } else {
           // Existing user - just update status and go home
-          await updateDoc(userRef, { status: 'online', lastSeen: serverTimestamp() },);
+          const userData = userSnap.data();
+          const updates: { [key: string]: any } = { 
+            status: 'online', 
+            lastSeen: serverTimestamp() 
+          };
+
+          // This ensures that if the user is 'ruroworld', their owner status is always set correctly on login.
+          if (userData.username === 'ruroworld' && !userData.isOwner) {
+            updates.isOwner = true;
+          }
+
+          await updateDoc(userRef, updates);
           router.push('/');
         }
       }
@@ -72,27 +97,6 @@ export default function LoginPage() {
           if (isSigningUp) {
               // Signing up
               const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-              // For new email sign-ups, we need to create the user doc first before redirecting.
-              const newUser = userCredential.user;
-              const userRef = doc(db, 'users', newUser.uid);
-              await setDoc(userRef, {
-                  uid: newUser.uid,
-                  email: newUser.email,
-                  displayName: newUser.displayName || email.split('@')[0],
-                  photoURL: newUser.photoURL,
-                  createdAt: serverTimestamp(),
-                  followersCount: 0,
-                  followingCount: 0,
-                  postsCount: 0,
-                  isPrivate: false,
-                  bio: '',
-                  isPremium: false,
-                  isVerified: false,
-                  isOwner: false, // Default to false
-                  hasAcceptedTerms: false,
-                  status: 'online',
-                  lastSeen: serverTimestamp(),
-              });
               await handleAuthSuccess(userCredential.user);
           } else {
               // Signing in
