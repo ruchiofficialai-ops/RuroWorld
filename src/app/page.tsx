@@ -79,13 +79,13 @@ export default function Home() {
             </Button>
         </div>
       </header>
-      <main className="flex flex-col items-center p-0 md:p-6">
-        <div className="w-full max-w-lg">
+      <main className="flex flex-col items-center p-4 md:p-6">
+        <div className="w-full max-w-md mx-auto">
           <StoriesBar stories={stories} currentUser={dummyUser} />
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="space-y-6 mt-4">
+            <div className="space-y-8 mt-4">
                 {feedPosts.map((post) => (
                 <PostCard key={post.id} post={post} />
                 ))}

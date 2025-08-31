@@ -310,10 +310,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <main className={cn(
-          "flex-1 pb-16 md:pb-0",
-          !isHomePage && "md:max-w-4xl md:mx-auto"
-          )}>
+        <main className="flex-1 pb-16 md:pb-0">
           {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>

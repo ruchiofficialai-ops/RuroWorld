@@ -118,7 +118,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-lg border bg-card text-card-foreground shadow-sm";
+    : "glass-card";
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
@@ -243,9 +243,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               </p>
             )}
             {!isDetailedView && commentsCount > 0 && 
-              <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
-                View all {commentsCount.toLocaleString()} comments
-              </p>
+              <Link href={`/post/${post.id}`}>
+                <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
+                  View all {commentsCount.toLocaleString()} comments
+                </p>
+              </Link>
             }
         </div>
       </CardFooter>
