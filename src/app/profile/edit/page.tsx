@@ -3,7 +3,7 @@
 
 import { useState, useEffect, ChangeEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
 import { db } from '@/lib/firebase';
 import { uploadFile } from '@/lib/storage-service';
@@ -17,6 +17,8 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Camera } from 'lucide-react';
 import { ImageCropper } from '@/components/image-cropper';
+import { differenceInDays, addDays, format } from 'date-fns';
+import { claimUsername } from '@/lib/firebase-actions';
 
 export default function EditProfilePage() {
   const { user, userData, loading: userLoading } = useUser();
@@ -24,22 +26,43 @@ export default function EditProfilePage() {
   const { toast } = useToast();
 
   const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
   const [croppedImage, setCroppedImage] = useState<Blob | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-
+  
   const [isSaving, setIsSaving] = useState(false);
+  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+  const [isUsernameAvailable, setIsUsernameAvailable] = useState<boolean | null>(null);
+  const [canChangeUsername, setCanChangeUsername] = useState(false);
+  const [nextUsernameChangeDate, setNextUsernameChangeDate] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userLoading && userData) {
       setDisplayName(userData.displayName || '');
+      setUsername(userData.username || '');
       setBio(userData.bio || '');
       setIsPrivate(userData.isPrivate || false);
       if (userData.photoURL) {
         setPreviewImage(userData.photoURL);
+      }
+      
+      // Check if username can be changed
+      if (userData.usernameLastChangedAt) {
+        const lastChanged = new Date(userData.usernameLastChangedAt as string);
+        const daysSinceChange = differenceInDays(new Date(), lastChanged);
+        if (daysSinceChange >= 30) {
+          setCanChangeUsername(true);
+        } else {
+          setCanChangeUsername(false);
+          setNextUsernameChangeDate(format(addDays(lastChanged, 30), 'PPP'));
+        }
+      } else {
+        // If it was never set, they can change it
+        setCanChangeUsername(true);
       }
     }
   }, [userLoading, userData]);
@@ -51,23 +74,49 @@ export default function EditProfilePage() {
     }
   };
 
-  const onCropComplete = useCallback((croppedAreaPixels: any) => {
-    // This function will be called by ImageCropper with the cropped blob
-    // For now we just set it in state
-  }, []);
+  const handleUsernameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newUsername = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    setUsername(newUsername);
+
+    if (newUsername === userData?.username) {
+        setIsUsernameAvailable(null);
+        return;
+    }
+
+    if (newUsername.length < 3) {
+      setIsUsernameAvailable(null);
+      return;
+    }
+
+    setIsCheckingUsername(true);
+    const usernameRef = doc(db, 'usernames', newUsername);
+    const usernameSnap = await getDoc(usernameRef);
+    setIsUsernameAvailable(!usernameSnap.exists());
+    setIsCheckingUsername(false);
+  }
 
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !userData) return;
 
     setIsSaving(true);
     try {
       const userRef = doc(db, 'users', user.uid);
-      let photoURL = userData?.photoURL;
+      let photoURL = userData.photoURL;
 
       if (croppedImage) {
         const imagePath = `profile_pictures/${user.uid}`;
         photoURL = await uploadFile(croppedImage, imagePath);
+      }
+      
+      const usernameChanged = username !== userData.username;
+      if (usernameChanged) {
+        if (!isUsernameAvailable) {
+            toast({ title: 'Username not available', description: 'Please choose another username.', variant: 'destructive'});
+            setIsSaving(false);
+            return;
+        }
+        await claimUsername(user.uid, username, userData.username);
       }
 
       await updateDoc(userRef, {
@@ -81,9 +130,10 @@ export default function EditProfilePage() {
       router.push(`/profile/${user.uid}`);
     } catch (error) {
       console.error('Error updating profile:', error);
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred. Please try again.';
       toast({
         title: 'Failed to update profile',
-        description: 'An error occurred. Please try again.',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
@@ -142,6 +192,25 @@ export default function EditProfilePage() {
                 placeholder="Your full name"
               />
             </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={handleUsernameChange}
+                placeholder="Your unique username"
+                disabled={!canChangeUsername}
+              />
+               {!canChangeUsername && nextUsernameChangeDate && (
+                <p className="text-xs text-muted-foreground">
+                    You can change your username again after {nextUsernameChangeDate}.
+                </p>
+              )}
+              {isCheckingUsername && <p className="text-xs text-muted-foreground">Checking availability...</p>}
+              {isUsernameAvailable === true && <p className="text-xs text-green-500">@{username} is available!</p>}
+              {isUsernameAvailable === false && <p className="text-xs text-destructive">@{username} is taken.</p>}
+            </div>
 
             <div className="space-y-2">
               <Label htmlFor="bio">Bio</Label>
@@ -169,7 +238,7 @@ export default function EditProfilePage() {
                 />
             </div>
 
-            <Button type="submit" disabled={isSaving} className="w-full">
+            <Button type="submit" disabled={isSaving || isCheckingUsername} className="w-full">
               {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
             </Button>
           </form>

@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from './firebase';
@@ -33,6 +32,32 @@ const toSerializableObject = (obj: any) => {
     }
     return newObj;
 };
+
+export async function claimUsername(userId: string, newUsername: string, oldUsername?: string) {
+    const batch = writeBatch(db);
+    const userRef = doc(db, 'users', userId);
+    const newUsernameRef = doc(db, 'usernames', newUsername);
+
+    // Check if the new username is already taken
+    const newUsernameSnap = await getDoc(newUsernameRef);
+    if (newUsernameSnap.exists()) {
+        throw new Error(`Username @${newUsername} is already taken.`);
+    }
+
+    if (oldUsername) {
+        const oldUsernameRef = doc(db, 'usernames', oldUsername);
+        batch.delete(oldUsernameRef);
+    }
+    
+    batch.update(userRef, { 
+        username: newUsername,
+        usernameLastChangedAt: serverTimestamp(),
+    });
+    batch.set(newUsernameRef, { uid: userId });
+
+    await batch.commit();
+}
+
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
   if (currentUserId === targetUserId) {
@@ -362,12 +387,12 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 // VAULT FUNCTIONS
 
 export async function hideChat(currentUserId: string, targetUserId: string) {
-    const ref = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
+    const ref = doc(db, 'users', currentUserId, 'vault', 'hiddenChats', 'users', targetUserId);
     await setDoc(ref, { timestamp: serverTimestamp() });
 }
 
 export async function unhideChat(currentUserId: string, targetUserId: string) {
-    const ref = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
+    const ref = doc(db, 'users', currentUserId, 'vault', 'hiddenChats', 'users', targetUserId);
     await deleteDoc(ref);
 }
 
@@ -386,40 +411,51 @@ export async function getHiddenChats(userId: string): Promise<UserData[]> {
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
-    const ref = collection(db, 'users', userId, 'vault_media', type);
-    await addDoc(ref, {
-        ...mediaData,
-        createdAt: serverTimestamp()
+    const vaultRef = doc(db, 'users', userId, 'vault', 'data');
+    await updateDoc(vaultRef, {
+        [type]: arrayUnion({
+            ...mediaData,
+            id: Date.now().toString(), // Simple unique ID
+            createdAt: serverTimestamp()
+        })
     });
 }
 
 export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'): Promise<HiddenMedia[]> {
-    const ref = collection(db, 'users', userId, 'vault_media', type);
-    const q = query(ref, orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
+    const vaultRef = doc(db, 'users', userId, 'vault', 'data');
+    const docSnap = await getDoc(vaultRef);
 
-    return snapshot.docs.map(doc => toSerializableObject({
-        id: doc.id,
-        ...doc.data()
-    }) as HiddenMedia);
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        return (data[type] || []).map(toSerializableObject).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+    return [];
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
-    const ref = doc(db, 'users', userId, 'vault_media', type, mediaId);
-    await deleteDoc(ref);
+    const vaultRef = doc(db, 'users', userId, 'vault', 'data');
+    const docSnap = await getDoc(vaultRef);
+
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        const mediaArray = data[type] || [];
+        const updatedArray = mediaArray.filter((item: HiddenMedia) => item.id !== mediaId);
+        
+        await updateDoc(vaultRef, {
+            [type]: updatedArray
+        });
+    }
 }
+
 
 export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const usersRef = collection(db, 'users');
-    // Query for the 11 most recent users. We fetch one extra in case the current user is in the list.
     const q = query(usersRef, orderBy('createdAt', 'desc'), limit(11));
     const snapshot = await getDocs(q);
 
-    // Map to serializable user data and filter out the current user.
     const users = snapshot.docs
         .map(doc => toSerializableObject(doc.data()) as UserData)
         .filter(user => user.uid !== currentUserId);
 
-    // Return up to 10 users.
     return users.slice(0, 10);
 }

@@ -3,13 +3,14 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { claimUsername } from '@/lib/firebase-actions';
 
 export default function ChooseUsernamePage() {
   const { user, loading: userLoading } = useUser();
@@ -47,20 +48,13 @@ export default function ChooseUsernamePage() {
 
     setIsLoading(true);
     try {
-      const userRef = doc(db, 'users', user.uid);
-      const usernameRef = doc(db, 'usernames', username);
-
-      const batch = writeBatch(db);
-      batch.update(userRef, { username: username });
-      batch.set(usernameRef, { uid: user.uid });
-
-      await batch.commit();
-
+      await claimUsername(user.uid, username);
       toast({ title: "Username claimed successfully!"});
       router.push('/');
     } catch (error) {
       console.error('Error claiming username:', error);
-      toast({ title: "Failed to claim username", description: "Please try another one.", variant: "destructive"});
+      const errorMessage = error instanceof Error ? error.message : "Please try another one.";
+      toast({ title: "Failed to claim username", description: errorMessage, variant: "destructive"});
     } finally {
       setIsLoading(false);
     }

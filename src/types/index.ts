@@ -57,6 +57,7 @@ export interface UserData {
     status?: 'online' | 'offline';
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version
     blocked?: { [key: string]: boolean };
+    usernameLastChangedAt?: Date | Timestamp | string;
 }
 
 export interface Chat {
@@ -111,7 +112,7 @@ export interface OfflineVideo {
 }
 
 export interface HiddenMedia {
-    id?: string;
+    id: string;
     url: string;
     name: string;
     createdAt: Date | Timestamp | string; // Allow string
