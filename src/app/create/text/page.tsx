@@ -23,8 +23,8 @@ const extractHashtags = (text: string): string[] => {
 };
 
 const colorOptions = {
-    background: ['#ffffff', '#000000', '#1a2a6c', '#b21f1f', '#fdbb2d', '#8a2387', '#00c9ff'],
-    text: ['#000000', '#ffffff', '#fdbb2d', '#ffffff', '#000000', '#ffffff', '#ffffff']
+    background: ['#0d0c22', '#2c3e50', '#fd746c', '#000000', '#ff4e50', '#1A2980', '#000000'],
+    text: ['#FFFFFF', '#FFFFFF', '#2A2A72', '#F8FFAE', '#F9D423', '#26D0CE', '#FF0084']
 }
 
 export default function CreateTextPostPage() {
@@ -106,10 +106,10 @@ export default function CreateTextPostPage() {
             <div className="space-y-4">
                 <Textarea
                   placeholder="Type your Shayari, poem, or thoughts with #hashtags..."
-                  className="min-h-[250px] sm:min-h-[300px] text-base transition-colors duration-300"
+                  className="min-h-[250px] sm:min-h-[300px] text-lg sm:text-sm transition-colors duration-300"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  style={{ backgroundColor, color: textColor }}
+                  style={{ backgroundColor, color: textColor, textShadow: `0 0 5px ${textColor}` }}
                 />
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Background Color</label>
@@ -120,7 +120,7 @@ export default function CreateTextPostPage() {
                                 onClick={() => handleColorSelect(bg, colorOptions.text[index])}
                                 className={cn(
                                     "h-8 w-8 rounded-full border-2 transition-transform",
-                                    backgroundColor === bg ? 'border-primary scale-110' : 'border-transparent'
+                                    backgroundColor === bg ? 'border-ring scale-110' : 'border-transparent'
                                 )}
                                 style={{ backgroundColor: bg }}
                                 aria-label={`Select color ${bg}`}

@@ -5,65 +5,72 @@
 
 @layer base {
   :root {
-    --background: 222 84% 4%;
+    --background: 224 71% 4%; /* Dark Blue/Black */
     --foreground: 210 40% 98%;
-    --card: 222 84% 6%;
+
+    --card: 224 71% 8%; /* Slightly lighter dark blue */
     --card-foreground: 210 40% 98%;
-    --popover: 222 84% 4%;
+
+    --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 333 100% 70%;
+
+    --primary: 320 100% 55%; /* Bright Neon Magenta/Pink */
     --primary-foreground: 210 40% 98%;
+
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
+
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
-    --accent: 195 100% 60%;
+
+    --accent: 187 100% 50%; /* Bright Neon Cyan */
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
+    
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
+
     --border: 217 33% 17%;
     --input: 217 33% 17%;
-    --ring: 333 100% 70%;
-    --radius: 0.75rem;
+    --ring: 75 100% 50%; /* Neon Lime Green for focus rings */
 
-    --sidebar-background: 222 84% 5%;
+    --sidebar-background: 224 71% 6%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 333 100% 70%;
+    --sidebar-primary: 320 100% 55%;
     --sidebar-primary-foreground: 210 40% 98%;
     --sidebar-accent: 217 33% 17%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217 33% 17%;
-    --sidebar-ring: 333 100% 70%;
+    --sidebar-ring: 75 100% 50%;
   }
 
   .dark {
-    --background: 222 84% 4%;
+    --background: 224 71% 4%;
     --foreground: 210 40% 98%;
-    --card: 222 84% 6%;
+    --card: 224 71% 8%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 84% 4%;
+    --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 333 100% 70%;
+    --primary: 320 100% 55%;
     --primary-foreground: 210 40% 98%;
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
-    --accent: 195 100% 60%;
+    --accent: 187 100% 50%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
     --border: 217 33% 17%;
     --input: 217 33% 17%;
-    --ring: 333 100% 70%;
-    --sidebar-background: 222 84% 5%;
+    --ring: 75 100% 50%;
+    --sidebar-background: 224 71% 6%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 333 100% 70%;
+    --sidebar-primary: 320 100% 55%;
     --sidebar-primary-foreground: 210 40% 98%;
     --sidebar-accent: 217 33% 17%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217 33% 17%;
-    --sidebar-ring: 333 100% 70%;
+    --sidebar-ring: 75 100% 50%;
   }
 }
 
@@ -80,7 +87,7 @@
     background-image: 
       radial-gradient(ellipse at top, hsla(var(--primary), 0.25), transparent 60%),
       radial-gradient(ellipse at bottom, hsla(var(--accent), 0.25), transparent 60%);
-    text-shadow: 0 0 2px hsla(var(--foreground), 0.05);
+    text-shadow: 0 0 8px hsla(var(--foreground), 0.2), 0 0 10px hsla(var(--primary), 0.1);
   }
 }
 
@@ -97,7 +104,7 @@
   .dark .glass-card {
     background: hsla(222, 84%, 8%, 0.25);
     @apply border-border/30;
-    box-shadow: 0 0 30px hsla(var(--primary), 0.2), 0 0 50px hsla(var(--accent), 0.1);
+    box-shadow: 0 0 40px hsla(var(--primary), 0.25), 0 0 60px hsla(var(--accent), 0.15);
   }
   
   .glow-effect {
