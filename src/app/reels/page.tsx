@@ -77,9 +77,9 @@ export default function ReelsPage() {
             key={post.id} 
             ref={index === reelPosts.length - 1 ? lastReelElementRef : null}
             data-index={index}
-            className="h-full w-full snap-center flex items-center justify-center relative"
+            className="h-full w-full snap-center flex items-center justify-center"
           >
-            <div className="h-full w-full max-w-md relative">
+            <div className="h-full w-full max-w-md">
               <PostCard post={post} className="h-full w-full !rounded-none !border-none !shadow-none !bg-transparent" />
             </div>
           </div>

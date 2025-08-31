@@ -60,7 +60,14 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (!post?.id) return;
+    if (!post?.id || post.id === 'big-buck-bunny') {
+        if(post.id === 'big-buck-bunny') {
+            setLikesCount(post.likesCount);
+            setCommentsCount(post.commentsCount);
+        }
+        return;
+    };
+
     const postRef = doc(db, 'posts', post.id);
     const unsubscribe = onSnapshot(postRef, (doc) => {
         if (doc.exists()) {
@@ -76,7 +83,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   }, [post?.id, user]);
 
   const handleLikeClick = async () => {
-    if (!user || !post) return; // Or prompt to login
+    if (!user || !post || post.id === 'big-buck-bunny') return; // Or prompt to login
     
     // Optimistic update
     setIsLiked(!isLiked);
@@ -85,7 +92,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     if (isLiked) {
       await unlikePost(user.uid, post.id);
     } else {
-      await likePost(user.uid, post.id, post.authorId, post.textContent);
+      await likePost(user.uid, post.id, post.authorId, post.title);
     }
   };
   
@@ -121,7 +128,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const handleCommentClick = () => {
     if (post.type === 'long-video') {
         router.push(`/watch/${post.id}#comments`);
-    } else {
+    } else if (post.type === 'reel') {
+        // TODO: Open comment sheet/dialog for reels
+        console.log("Open comments for reel:", post.id);
+    }
+     else {
         router.push(`/post/${post.id}#comments`);
     }
   };
