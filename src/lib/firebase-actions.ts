@@ -44,7 +44,7 @@ export async function claimUsername(userId: string, newUsername: string, oldUser
         throw new Error(`Username @${newUsername} is already taken.`);
     }
 
-    if (oldUsername) {
+    if (oldUsername && oldUsername !== newUsername) {
         const oldUsernameRef = doc(db, 'usernames', oldUsername);
         batch.delete(oldUsernameRef);
     }

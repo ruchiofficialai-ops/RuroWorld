@@ -109,32 +109,42 @@ export default function EditProfilePage() {
     setIsSaving(true);
     try {
       const userRef = doc(db, 'users', user.uid);
-      let photoURL = userData.photoURL;
+      const updates: { [key: string]: any } = {
+          displayName,
+          bio,
+          isPrivate
+      };
 
-      if (croppedImageFile) {
-        const imagePath = `profile_pictures/${user.uid}`;
-        photoURL = await uploadFile(croppedImageFile, imagePath);
-      }
-      
+      // 1. Handle username change
       const usernameChanged = username !== userData.username;
       if (usernameChanged) {
+        if (!canChangeUsername) {
+            toast({ title: 'Username cannot be changed yet.', variant: 'destructive'});
+            setIsSaving(false);
+            return;
+        }
         if (!isUsernameAvailable) {
             toast({ title: 'Username not available', description: 'Please choose another username.', variant: 'destructive'});
             setIsSaving(false);
             return;
         }
         await claimUsername(user.uid, username, userData.username);
+        updates.username = username;
       }
 
-      await updateDoc(userRef, {
-        displayName,
-        bio,
-        isPrivate,
-        photoURL,
-      });
+      // 2. Handle profile picture upload
+      if (croppedImageFile) {
+        const imagePath = `profile_pictures/${user.uid}`;
+        const photoURL = await uploadFile(croppedImageFile, imagePath);
+        updates.photoURL = photoURL;
+      }
+
+      // 3. Commit all updates to Firestore
+      await updateDoc(userRef, updates);
 
       toast({ title: 'Profile updated successfully!' });
       router.push(`/profile/${user.uid}`);
+      router.refresh(); // Refresh the page to show new data
     } catch (error) {
       console.error('Error updating profile:', error);
       const errorMessage = error instanceof Error ? error.message : 'An error occurred. Please try again.';
