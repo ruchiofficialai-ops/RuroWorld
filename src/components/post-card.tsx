@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
 import { likePost, unlikePost } from "@/lib/firebase-actions";
@@ -23,6 +23,7 @@ import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { saveVideoForOffline, isVideoOffline } from "@/lib/indexeddb";
 import { SharePostDialog } from "./share-post-dialog";
 
 
@@ -57,6 +58,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
+  const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -79,8 +81,13 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             }
         }
     });
+
+    if (post.type === 'long-video' || post.type === 'reel') {
+        isVideoOffline(post.id).then(setIsVideoDownloaded);
+    }
+
     return () => unsubscribe();
-  }, [post?.id, user]);
+  }, [post?.id, user, post.type]);
 
   const handleLikeClick = async () => {
     if (!user || !post || post.id === 'big-buck-bunny') return; // Or prompt to login
@@ -99,6 +106,19 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const handleDownload = async () => {
     let url;
     let filename;
+
+    if (post.type === 'long-video' && post.videoUrl) {
+        toast({ title: 'Saving for Offline...' });
+        try {
+            await saveVideoForOffline(post);
+            setIsVideoDownloaded(true);
+            toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
+        } catch (error) {
+            console.error(error);
+            toast({ title: 'Failed to save video', variant: 'destructive' });
+        }
+        return;
+    }
 
     if (post.imageUrl) {
         url = post.imageUrl;
@@ -123,7 +143,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   };
 
   const handleCommentClick = () => {
-     router.push(`/post/${post.id}#comments`);
+    if (post.type === 'long-video') {
+         router.push(`/watch/${post.id}#comments`);
+    } else {
+         router.push(`/post/${post.id}#comments`);
+    }
   };
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
@@ -146,13 +170,30 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
         </div>
       )}
+       {post.type === "long-video" && (
+         <div className="relative aspect-video w-full bg-black">
+            {post.videoUrl && post.imageUrl ? (
+                 <Link href={`/watch/${post.id}`}>
+                    <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <Play className="h-16 w-16 text-white/80" />
+                    </div>
+                 </Link>
+            ) : (
+                <div className="h-full w-full bg-muted flex items-center justify-center">
+                     <p>Video not available</p>
+                </div>
+            )}
+        </div>
+      )}
       {hasTextContent && (
         <div 
           className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
           style={textPostStyle}
         >
            <p className={cn(
-               'whitespace-pre-wrap line-clamp-5', 
+               'whitespace-pre-wrap', 
+               isDetailedView ? 'text-base' : 'line-clamp-5',
                post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
             )}>
             {post.textContent}
@@ -188,7 +229,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
-              <span>Download</span>
+              <span>{isVideoDownloaded ? 'Saved Offline' : (post.type === 'long-video' ? 'Save for Offline' : 'Download')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem>
               <Flag className="mr-2 h-4 w-4" />

@@ -11,7 +11,7 @@ import { CommentSection } from '@/components/comment-section';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Heart, MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle, PlayCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PostPageSkeleton = () => (
@@ -79,10 +79,15 @@ export default function PostPage() {
             if (docSnap.exists()) {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 
-                if (postData.type === 'long-video' || postData.type === 'reel') {
-                    router.replace(`/`); // Redirect away from video posts
+                if (postData.type === 'long-video') {
+                    router.replace(`/watch/${postId}`);
                     return;
                 }
+                 if (postData.type === 'reel') {
+                    router.replace(`/reels`);
+                    return;
+                }
+
 
                 setPost(postData);
 

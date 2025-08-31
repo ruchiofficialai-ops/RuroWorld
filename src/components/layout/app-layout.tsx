@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
@@ -33,6 +33,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
+  { href: "/reels", icon: Video, label: "Reels" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
   { href: "/create", icon: PlusSquare, label: "Create" },
   { href: "/profile", icon: User, label: "Profile" },
@@ -50,9 +51,10 @@ const BottomNavBar = () => {
   });
 
   const isActive = (href: string) => {
-    if (href === "/create") return pathname.startsWith("/create");
+    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    if (href === "/explore") return pathname === "/explore";
+    return pathname.startsWith(href) && href !== "/";
   }
 
   return (
@@ -228,7 +230,15 @@ export const NotificationsPanel = () => {
             const otherUserId = notif.chatId.replace(user!.uid, '').replace('_', '');
             router.push(`/chat/${otherUserId}`);
         } else if ((notif.type === 'like' || notif.type === 'comment') && notif.postId) {
-            router.push(`/post/${notif.postId}`);
+            const postType = notif.post?.type;
+            if (postType === 'long-video') {
+                router.push(`/watch/${notif.postId}`);
+            } else if (postType === 'reel') {
+                 router.push('/reels');
+            }
+            else {
+                router.push(`/post/${notif.postId}`);
+            }
         } else if ((notif.type === 'follow' || notif.type === 'follow_accepted') && notif.fromUser) {
             router.push(`/profile/${notif.fromUser.uid}`);
         }
@@ -288,7 +298,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [loading, user, userData]);
 
   const isActive = (href: string) => {
-    if (href === "/create") return pathname.startsWith("/create");
+    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }

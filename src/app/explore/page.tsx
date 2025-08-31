@@ -33,6 +33,16 @@ const ExploreGridItem = ({ post }: { post: Post; }) => {
             aspectClass = 'aspect-square';
             icon = null; // No icon for standard images
             break;
+        case 'reel':
+            aspectClass = 'aspect-[9/16]';
+            icon = <PlayCircle className="h-8 w-8 text-white" />;
+            linkHref = '/reels'; // Simplified link for now
+            break;
+        case 'long-video':
+             aspectClass = 'aspect-video';
+             icon = <PlayCircle className="h-8 w-8 text-white" />;
+             linkHref = `/watch/${post.id}`;
+            break;
         case 'text':
              aspectClass = 'aspect-square';
              icon = <Type className="h-8 w-8" style={{ color: post.style?.textColor }}/>;
@@ -43,7 +53,7 @@ const ExploreGridItem = ({ post }: { post: Post; }) => {
     return (
         <Link href={linkHref}>
             <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", aspectClass)}>
-                {post.type === 'image' && post.imageUrl && (
+                {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
                     <Image
                         src={post.imageUrl}
                         alt={post.textContent || `Post by ${post.authorUsername}`}
@@ -112,7 +122,7 @@ export default function ExplorePage() {
           authorUsername: data.authorUsername || 'unknown',
           authorAvatarUrl: data.authorAvatarUrl,
         } as Post
-      }).filter(p => p.type === 'text' || p.type === 'image');
+      });
       
       let combinedPosts = [...postsData];
       if (postsData.length < 16) {
@@ -120,7 +130,7 @@ export default function ExplorePage() {
         combinedPosts.push(...dummyPosts.slice(0, needed));
       }
 
-      setAllPosts(combinedPosts.filter(p => p.type === 'text' || p.type === 'image'));
+      setAllPosts(combinedPosts);
       if(loading) setLoading(false);
     });
 
