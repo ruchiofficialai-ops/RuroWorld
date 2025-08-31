@@ -11,13 +11,14 @@ import type { Post, UserData } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
+import { getVaultSettings } from "@/lib/vault-storage";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -70,9 +71,23 @@ export default function ProfilePage() {
   const [followingCount, setFollowingCount] = useState(0);
 
   const [listType, setListType] = useState<'followers' | 'following' | null>(null);
+  
+  // Vault access state
+  const [clickCount, setClickCount] = useState(0);
+  const [lastClickedTab, setLastClickedTab] = useState<string | null>(null);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [vaultSettings, setVaultSettings] = useState({ clicksToOpen: 5 });
+
 
   const userId = paramsFromHook.userId as string;
   const isOwnProfile = currentUser?.uid === userId;
+  
+  useEffect(() => {
+    if (isOwnProfile) {
+        const settings = getVaultSettings();
+        setVaultSettings(settings);
+    }
+  }, [isOwnProfile]);
 
   useEffect(() => {
     if (!userId) return;
@@ -95,7 +110,6 @@ export default function ProfilePage() {
         }
         if (Object.keys(updates).length > 0) {
           await updateDoc(userRef, updates);
-          // Snapshot listener will re-trigger with corrected data
           return; 
         }
         
@@ -133,7 +147,6 @@ export default function ProfilePage() {
         return;
     };
     
-    // This listener is for checking if the currentUser is following the profileUser
     const followingRef = doc(db, `users/${currentUser.uid}/following`, userId);
     const unsubFollow = onSnapshot(followingRef, (snapshot) => {
         setIsFollowing(snapshot.exists());
@@ -155,7 +168,6 @@ export default function ProfilePage() {
 
   const handleLogout = async () => {
     if (currentUser) {
-        // Set user status to offline on logout
         const userRef = doc(db, 'users', currentUser.uid);
         await updateDoc(userRef, {
             status: 'offline',
@@ -180,9 +192,36 @@ export default function ProfilePage() {
 
   const handleMessage = () => {
     if (!profileUser) return;
-    // The chat page URL is just with the other user's ID
     router.push(`/chat/${profileUser.uid}`);
   };
+  
+  const handleTabClick = (tabValue: string) => {
+    if (!isOwnProfile) return;
+
+    if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+    }
+
+    if (lastClickedTab === tabValue) {
+        const newCount = clickCount + 1;
+        setClickCount(newCount);
+        if (newCount >= vaultSettings.clicksToOpen) {
+            setClickCount(0);
+            setLastClickedTab(null);
+            router.push('/vault');
+            return;
+        }
+    } else {
+        setClickCount(1);
+    }
+    
+    setLastClickedTab(tabValue);
+    clickTimeoutRef.current = setTimeout(() => {
+        setClickCount(0);
+        setLastClickedTab(null);
+    }, 1000); // Reset after 1 second
+  };
+
 
   if (loadingProfile || userLoading || !profileUser || !profileUser.username) {
     return (
@@ -297,7 +336,7 @@ export default function ProfilePage() {
               <Tabs defaultValue="posts" className="w-full">
                 <TabsList className="grid w-full grid-cols-4 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
                   {TABS.map((tab) => (
-                    <TabsTrigger key={tab.value} value={tab.value} className="h-full text-xs sm:text-sm">
+                    <TabsTrigger key={tab.value} value={tab.value} className="h-full text-xs sm:text-sm" onClick={() => handleTabClick(tab.value)}>
                       <tab.icon className="sm:mr-2 h-5 w-5"/> 
                       <span className="hidden sm:inline">{tab.label}</span>
                     </TabsTrigger>
