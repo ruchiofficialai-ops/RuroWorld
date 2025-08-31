@@ -9,10 +9,11 @@ import type { UserData, Chat } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Search, MessageSquare } from 'lucide-react';
+import { Search, MessageSquare, ArrowLeft } from 'lucide-react';
 import { UserCard } from '@/components/user-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
+import { Button } from '@/components/ui/button';
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
@@ -83,7 +84,7 @@ export default function InboxPage() {
         );
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
-            let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async d => {
+            let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
                 const chatData = d.data();
                 const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
                 const otherUser = await getUser(otherUserId);
@@ -147,7 +148,12 @@ export default function InboxPage() {
 
     return (
         <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
-            <h1 className="text-3xl font-bold mb-4">Inbox</h1>
+            <div className="flex items-center gap-4 mb-4">
+                <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                    <ArrowLeft />
+                </Button>
+                <h1 className="text-3xl font-bold">Inbox</h1>
+            </div>
 
             <div className="relative mb-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
