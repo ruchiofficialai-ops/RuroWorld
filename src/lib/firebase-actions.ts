@@ -505,3 +505,13 @@ export async function toggleOwnerStatus(adminUserId: string, targetUserId: strin
         });
     });
 }
+
+/**
+ * Checks if any user in the database has the isOwner flag set to true.
+ * @returns {Promise<boolean>} True if an owner exists, false otherwise.
+ */
+export async function isAnyUserOwner(): Promise<boolean> {
+    const q = query(collection(db, 'users'), where('isOwner', '==', true), limit(1));
+    const snapshot = await getDocs(q);
+    return !snapshot.empty;
+}

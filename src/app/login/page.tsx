@@ -12,6 +12,7 @@ import { useUser } from '@/hooks/use-user';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { isAnyUserOwner } from '@/lib/firebase-actions';
 
 export default function LoginPage() {
   const { user, loading } = useUser();
@@ -36,6 +37,8 @@ export default function LoginPage() {
 
         if (!userSnap.exists()) {
             // New user
+            const noOwnerExists = await isAnyUserOwner();
+
             await setDoc(doc(db, 'users', firebaseUser.uid), {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
@@ -48,6 +51,7 @@ export default function LoginPage() {
                 isPrivate: false,
                 bio: '',
                 isPremium: false,
+                isOwner: noOwnerExists, // Set first user as owner
                 hasAcceptedTerms: false,
                 status: 'online',
                 lastSeen: serverTimestamp(),
