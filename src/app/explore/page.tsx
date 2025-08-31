@@ -21,13 +21,11 @@ import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 
 const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post: Post) => void }) => {
-    let itemClass = '';
     let aspectClass = 'aspect-square';
     let icon = null;
 
     switch (post.type) {
         case 'long-video':
-            itemClass = 'md:col-span-2'; // Wide
             aspectClass = 'aspect-video';
             icon = <Youtube className="h-6 w-6 text-white drop-shadow-lg" />;
             break;
@@ -57,7 +55,7 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post
 
     return (
         <Wrapper>
-            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", itemClass)}>
+            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer")}>
                 <div className={cn("relative w-full h-full", aspectClass)}>
                     {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
                         <Image
