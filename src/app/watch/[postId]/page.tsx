@@ -17,6 +17,7 @@ import { saveVideoForOffline, isVideoOffline } from '@/lib/indexeddb';
 import { useToast } from '@/hooks/use-toast';
 import { likePost, unlikePost } from '@/lib/firebase-actions';
 import { useUser } from '@/hooks/use-user';
+import { cartoonPosts } from '@/lib/dummy-data';
 
 
 const WatchPageSkeleton = () => (
@@ -76,31 +77,41 @@ export default function WatchPage() {
                 if (user) {
                     setIsLiked(postData.likes?.[user.uid] || false);
                 }
-
-                const relatedQuery = query(
-                    collection(db, 'posts'),
-                    where('type', '==', 'long-video'),
-                    where('__name__', '!=', postId),
-                    orderBy('__name__'), // To get consistent pagination
-                    limit(5)
-                );
-                const relatedSnapshot = await getDocs(relatedQuery);
-                const fetchedRelatedPosts = relatedSnapshot.docs.map(d => ({ id: d.id, ...d.data() } as Post));
-                setRelatedPosts(fetchedRelatedPosts);
-                
-                setLoading(false);
             } else {
-                setLoading(false);
+                // If not in Firebase, check dummy data
+                const dummyPost = cartoonPosts.find(p => p.id === postId);
+                if (dummyPost) {
+                    setPost(dummyPost);
+                    setLikesCount(dummyPost.likesCount || 0);
+                } else {
+                     setPost(null);
+                }
             }
+
+            // Fetch related posts regardless of main post source
+             const relatedQuery = query(
+                collection(db, 'posts'),
+                where('type', '==', 'long-video'),
+                where('__name__', '!=', postId),
+                orderBy('__name__'), // To get consistent pagination
+                limit(5)
+            );
+            const relatedSnapshot = await getDocs(relatedQuery);
+            const fetchedRelatedPosts = relatedSnapshot.docs.map(d => ({ id: d.id, ...d.data() } as Post));
+            setRelatedPosts([...fetchedRelatedPosts, ...cartoonPosts.filter(p => p.id !== postId)]);
+            
+            setLoading(false);
         });
 
-        isVideoOffline(postId).then(setIsVideoDownloaded);
+        if (postId !== 'big-buck-bunny') { // Avoid DB check for dummy data
+            isVideoOffline(postId).then(setIsVideoDownloaded);
+        }
 
         return () => unsubPost();
     }, [postId, user]);
 
     const handleLikeClick = async () => {
-        if (!user || !post) return;
+        if (!user || !post || post.id === 'big-buck-bunny') return;
         
         setIsLiked(!isLiked);
         setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
@@ -179,7 +190,7 @@ export default function WatchPage() {
                     {relatedPosts.map(related => (
                         <Link href={`/watch/${related.id}`} key={related.id} className="flex gap-3 hover:bg-muted/50 p-2 rounded-lg">
                            <div className="w-40 aspect-video rounded-lg overflow-hidden flex-shrink-0 relative bg-muted">
-                                {related.imageUrl && <video src={related.videoUrl} className="w-full h-full object-cover" />}
+                                {related.imageUrl && <Image src={related.imageUrl} alt={related.title || ''} fill className="object-cover"/>}
                            </div>
                            <div className="flex-1">
                                <h3 className="font-bold text-sm line-clamp-2">{related.title}</h3>
