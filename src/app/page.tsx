@@ -19,7 +19,7 @@ import Link from "next/link";
 
 
 const PostFeedSkeleton = () => (
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mt-4">
     <Skeleton className="w-full h-96 rounded-lg" />
     <Skeleton className="w-full h-96 rounded-lg" />
     <Skeleton className="w-full h-80 rounded-lg" />
@@ -90,7 +90,7 @@ export default function Home() {
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mt-4">
                 {feedPosts.map((post) => (
                    <div key={post.id} className="glow-effect rounded-lg">
                      <PostCard post={post} />

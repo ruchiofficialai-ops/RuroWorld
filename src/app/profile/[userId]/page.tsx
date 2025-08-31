@@ -208,7 +208,7 @@ export default function ProfilePage() {
   }
 
   const handleMessage = () => {
-    if (!profileUser) return;
+    if (!profileUser || !isFollowing) return;
     router.push(`/chat/${profileUser.uid}`);
   };
   
@@ -254,9 +254,9 @@ export default function ProfilePage() {
 
   if (loadingProfile || userLoading || !profileUser || !profileUser.username) {
     return (
-        <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
+        <main className="container mx-auto max-w-4xl p-4">
             <Card className="glass-card border-none shadow-lg overflow-hidden">
-                 <CardContent className="p-4 sm:p-6 lg:p-8">
+                 <CardContent className="p-4">
                     <header className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
                         <Skeleton className="w-20 h-20 sm:w-28 sm:h-28 rounded-full" />
                         <div className="space-y-3 sm:space-y-4 text-center sm:text-left w-full">
@@ -318,10 +318,10 @@ export default function ProfilePage() {
 
   return (
     <>
-    <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
+    <main className="container mx-auto max-w-4xl p-4">
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0">
-          <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center">
+          <div className="p-4 flex flex-col items-center">
             
             <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
                 <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
@@ -333,15 +333,15 @@ export default function ProfilePage() {
                 {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
               </h1>
 
-            <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base my-4">
+            <div className="flex items-center gap-3 justify-center text-sm my-4">
                 <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
                 <div className="cursor-pointer" onClick={() => canViewProfile && setListType('followers')}><span className="font-bold">{canViewProfile ? followersCount : 0}</span> followers</div>
                 <div className="cursor-pointer" onClick={() => canViewProfile && setListType('following')}><span className="font-bold">{canViewProfile ? followingCount : 0}</span> following</div>
             </div>
 
             <div className="text-center">
-                <p className="font-bold text-sm sm:text-base">{profileUser.displayName}</p>
-                <p className="text-muted-foreground text-xs sm:text-sm">{profileUser.bio || 'No bio yet.'}</p>
+                <p className="font-bold text-sm">{profileUser.displayName}</p>
+                <p className="text-muted-foreground text-xs">{profileUser.bio || 'No bio yet.'}</p>
             </div>
             
             <div className="flex flex-wrap items-center gap-2 mt-4">

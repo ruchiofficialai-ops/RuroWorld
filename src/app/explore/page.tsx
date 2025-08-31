@@ -192,7 +192,7 @@ export default function ExplorePage() {
               {loading ? (
                   <ExploreGridSkeleton />
               ) : filteredPosts.length > 0 ? (
-                  <div className="space-y-8">
+                  <div className="space-y-4">
                       {/* Section for Long Videos */}
                       {longVideoPosts.length > 0 && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

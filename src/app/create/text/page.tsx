@@ -93,8 +93,8 @@ export default function CreateTextPostPage() {
   }
 
   return (
-    <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
-       <div className="flex flex-col items-center space-y-6 sm:space-y-8">
+    <main className="container mx-auto max-w-2xl p-4">
+       <div className="flex flex-col items-center space-y-6">
         <Card className="w-full glass-card border-none shadow-lg">
            <CardHeader>
             <CardTitle>Create a Text Post</CardTitle>

@@ -179,8 +179,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           style={textPostStyle}
         >
            <p className={cn(
-               'whitespace-pre-wrap', 
-               post.type === 'text' ? 'text-lg sm:text-xl font-headline line-clamp-5' : 'text-sm'
+               'whitespace-pre-wrap line-clamp-5', 
+               post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
             )}>
             {post.textContent}
           </p>
@@ -211,7 +211,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         />
       )}
       
-      <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
+      <CardHeader className={cn("flex flex-row items-center gap-3 p-3", isReel ? "bg-black/20" : "")}>
         <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
           <Avatar className="h-10 w-10">
             <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
@@ -244,7 +244,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
       
       {!isReel && <PostContent />}
 
-      <CardFooter className={cn("flex flex-col items-start gap-2 p-3 sm:p-4", isReel ? "flex-1 justify-end" : "")}>
+      <CardFooter className={cn("flex flex-col items-start gap-2 p-3", isReel ? "flex-1 justify-end" : "")}>
         <div className="flex w-full items-center gap-1">
             <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />

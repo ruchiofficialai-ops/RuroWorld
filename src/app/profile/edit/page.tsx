@@ -175,14 +175,14 @@ export default function EditProfilePage() {
   }
 
   return (
-    <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
+    <main className="container mx-auto max-w-2xl p-4">
       <Card className="glass-card border-none shadow-lg">
         <CardHeader>
           <CardTitle>Edit Profile</CardTitle>
           <CardDescription>Keep your profile information up to date.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveChanges} className="space-y-6">
+          <form onSubmit={handleSaveChanges} className="space-y-4">
             <div className="flex flex-col items-center space-y-4">
               <div className="relative">
                 <Avatar className="w-24 h-24 border-4 border-primary shadow-lg">

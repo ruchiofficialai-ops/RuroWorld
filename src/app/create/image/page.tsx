@@ -119,8 +119,8 @@ export default function CreateImagePostPage() {
   }
 
   return (
-    <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
-       <div className="flex flex-col items-center space-y-6 sm:space-y-8">
+    <main className="container mx-auto max-w-2xl p-4">
+       <div className="flex flex-col items-center space-y-6">
         <div className="text-center">
           <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Create Image Post</h1>
           <p className="mt-2 text-base sm:text-lg text-muted-foreground">
@@ -128,9 +128,9 @@ export default function CreateImagePostPage() {
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">
-          <CardContent className="p-4 sm:p-6">
-            <form onSubmit={handlePost} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <CardContent className="p-4">
+            <form onSubmit={handlePost} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-4">
                     <Textarea
                       name="text"
