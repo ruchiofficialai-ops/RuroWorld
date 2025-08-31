@@ -70,15 +70,15 @@ export default function Home() {
 
   return (
     <div className="w-full">
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md">
+      <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md">
         <div>
-          <Logo className="h-8 w-auto" />
+          <Logo className="h-9 w-auto" />
         </div>
         <div className="flex items-center gap-2">
             <NotificationsPanel />
             <Button variant="ghost" size="icon" asChild>
                 <Link href="/inbox">
-                    <Send className="h-5 w-5" />
+                    <Send className="h-6 w-6 icon-hover-effect" />
                     <span className="sr-only">Messages</span>
                 </Link>
             </Button>

@@ -102,7 +102,7 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
   const hasStory = !isCurrentUser && story;
 
   return (
-    <div className="flex flex-col items-center space-y-2 cursor-pointer group w-20 sm:w-24" onClick={onClick}>
+    <div className="flex flex-col items-center space-y-2 cursor-pointer group w-24 sm:w-28" onClick={onClick}>
       <div 
         className={`
           relative rounded-full p-1
@@ -110,18 +110,18 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
         `}
       >
         <div className="p-0.5 bg-background rounded-full">
-            <Avatar className="h-16 w-16 sm:h-20 sm:w-20 transition-transform group-hover:scale-95 duration-300">
+            <Avatar className="h-18 w-18 sm:h-20 sm:w-20 transition-transform group-hover:scale-95 duration-300">
                 <AvatarImage src={user.avatarUrl} alt={user.username} data-ai-hint="portrait person" />
                 <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
         </div>
         {isCurrentUser && (
             <div className="absolute bottom-1 right-1 bg-background rounded-full p-0.5">
-                <PlusCircle className="h-5 w-5 text-primary" />
+                <PlusCircle className="h-6 w-6 text-primary" />
             </div>
         )}
       </div>
-      <p className="text-xs font-medium truncate w-full text-center">
+      <p className="text-sm font-medium truncate w-full text-center">
         {isCurrentUser ? 'Your Story' : user.username}
       </p>
     </div>

@@ -66,7 +66,7 @@ const BottomNavBar = () => {
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={cn("h-7 w-7 transition-colors", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
+            <item.icon className={cn("h-7 w-7 transition-colors icon-hover-effect", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
           </Link>
         ))}
       </div>
@@ -248,7 +248,7 @@ export const NotificationsPanel = () => {
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
-                    <Bell className="h-5 w-5" />
+                    <Bell className="h-6 w-6 icon-hover-effect" />
                     {unreadCount > 0 && (
                         <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs flex items-center justify-center text-primary-foreground">
                             {unreadCount}
@@ -326,7 +326,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     size="lg"
                   >
                     <Link href={item.href}>
-                      <item.icon className="mr-3 h-5 w-5" />
+                      <item.icon className="mr-3 h-5 w-5 icon-hover-effect" />
                       {item.label}
                     </Link>
                   </Button>
