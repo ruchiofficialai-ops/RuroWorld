@@ -5,14 +5,19 @@ import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
- * Uploads a file to Firebase Storage via a server action.
- * This is the robust way to handle uploads to bypass client-side CORS issues.
- * @param file The file to upload.
+ * Uploads a file received via FormData to Firebase Storage.
+ * This is the most robust way to handle uploads via server actions.
+ * @param formData The FormData object containing the file.
  * @param path The desired path in the storage bucket.
  * @returns The public download URL of the uploaded file.
  */
-export async function uploadFile(file: File, path: string): Promise<string> {
+export async function uploadFile(formData: FormData, path: string): Promise<string> {
     try {
+        const file = formData.get('file') as File | null;
+        if (!file) {
+            throw new Error('No file found in form data.');
+        }
+
         const storageRef = ref(storage, path);
         
         // Convert the file to an ArrayBuffer, then to a Buffer for server-side upload

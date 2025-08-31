@@ -63,7 +63,10 @@ export default function CreateImagePostPage() {
       const tags = extractHashtags(text);
       
       const imagePath = `posts/${user.uid}/images/${Date.now()}_${localImageFile.name}`;
-      const finalImageUrl = await uploadFile(localImageFile, imagePath);
+
+      const formData = new FormData();
+      formData.append('file', localImageFile);
+      const finalImageUrl = await uploadFile(formData, imagePath);
       
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
