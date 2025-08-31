@@ -110,14 +110,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-background">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
        <div className="flex flex-col items-center justify-center w-full max-w-sm">
-        <div className="glass-card p-8 rounded-2xl shadow-2xl w-full">
-            <div className="flex justify-center mb-8">
+        <div className="glass-card p-6 sm:p-8 rounded-2xl shadow-2xl w-full">
+            <div className="flex justify-center mb-6">
                 <Logo />
             </div>
             <h1 className="text-2xl font-bold text-center mb-2">{isSigningUp ? 'Create an Account' : 'Welcome to RuroWorld'}</h1>
-            <p className="text-muted-foreground text-center mb-8">
+            <p className="text-muted-foreground text-center mb-6 sm:mb-8">
                 {isSigningUp ? 'Join the creative social network for Shayari lovers.' : 'Sign in to continue.'}
             </p>
 
@@ -148,7 +148,7 @@ export default function LoginPage() {
                  {authLoading ? <Loader2 className="animate-spin" /> : 'Sign in with Google'}
             </Button>
 
-            <p className="text-sm text-muted-foreground text-center mt-8">
+            <p className="text-sm text-muted-foreground text-center mt-6">
                 {isSigningUp ? 'Already have an account? ' : "Don't have an account? "}
                 <button onClick={() => setIsSigningUp(!isSigningUp)} className="font-semibold text-primary hover:underline">
                     {isSigningUp ? 'Sign In' : 'Sign Up'}
