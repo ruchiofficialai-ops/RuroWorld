@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, ChangeEvent, useCallback } from 'react';
+import { useState, useEffect, ChangeEvent, useCallback, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
@@ -31,7 +31,7 @@ export default function EditProfilePage() {
   const [isPrivate, setIsPrivate] = useState(false);
   
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
-  const [croppedImage, setCroppedImage] = useState<Blob | null>(null);
+  const [croppedImageBlob, setCroppedImageBlob] = useState<Blob | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   
   const [isSaving, setIsSaving] = useState(false);
@@ -52,7 +52,7 @@ export default function EditProfilePage() {
       
       // Check if username can be changed
       if (userData.usernameLastChangedAt) {
-        const lastChanged = new Date(userData.usernameLastChangedAt as string);
+        const lastChanged = typeof userData.usernameLastChangedAt === 'string' ? new Date(userData.usernameLastChangedAt) : (userData.usernameLastChangedAt as any).toDate();
         const daysSinceChange = differenceInDays(new Date(), lastChanged);
         if (daysSinceChange >= 30) {
           setCanChangeUsername(true);
@@ -95,7 +95,7 @@ export default function EditProfilePage() {
     setIsCheckingUsername(false);
   }
 
-  const handleSaveChanges = async (e: React.FormEvent) => {
+  const handleSaveChanges = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user || !userData) return;
 
@@ -104,9 +104,11 @@ export default function EditProfilePage() {
       const userRef = doc(db, 'users', user.uid);
       let photoURL = userData.photoURL;
 
-      if (croppedImage) {
+      if (croppedImageBlob) {
+        const formData = new FormData();
+        formData.append('file', croppedImageBlob, 'profile.jpg');
         const imagePath = `profile_pictures/${user.uid}`;
-        photoURL = await uploadFile(croppedImage, imagePath);
+        photoURL = await uploadFile(formData, imagePath);
       }
       
       const usernameChanged = username !== userData.username;
@@ -150,7 +152,7 @@ export default function EditProfilePage() {
         <ImageCropper 
           imageSrc={imageToCrop}
           onCropComplete={(blob) => {
-            setCroppedImage(blob);
+            setCroppedImageBlob(blob);
             setPreviewImage(URL.createObjectURL(blob));
             setImageToCrop(null);
           }}

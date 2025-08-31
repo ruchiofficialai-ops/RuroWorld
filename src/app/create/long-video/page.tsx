@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,7 +59,8 @@ export default function CreateLongVideoPage() {
     }
   };
 
-  const handlePost = async () => {
+  const handlePost = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (!title.trim() || !videoFile || !thumbnailFile || !user || !userData) {
       toast({
         title: 'Missing information',
@@ -71,13 +72,18 @@ export default function CreateLongVideoPage() {
 
     setIsPosting(true);
     try {
+      const videoFormData = new FormData();
+      videoFormData.append('file', videoFile);
+      const thumbnailFormData = new FormData();
+      thumbnailFormData.append('file', thumbnailFile);
+
       // 1. Upload Video
       const videoPath = `posts/${user.uid}/videos/${Date.now()}_${videoFile.name}`;
-      const videoUrl = await uploadFile(videoFile, videoPath);
+      const videoUrl = await uploadFile(videoFormData, videoPath);
 
       // 2. Upload Thumbnail
       const thumbnailPath = `posts/${user.uid}/thumbnails/${Date.now()}_${thumbnailFile.name}`;
-      const imageUrl = await uploadFile(thumbnailFile, thumbnailPath);
+      const imageUrl = await uploadFile(thumbnailFormData, thumbnailPath);
       
       // 3. Extract hashtags
       const tags = extractHashtags(description);
@@ -126,73 +132,73 @@ export default function CreateLongVideoPage() {
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">
-          <CardContent className="p-4 sm:p-6 space-y-6">
-            
-            <Input
-              placeholder="Video Title"
-              className="text-lg h-12"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+          <CardContent className="p-4 sm:p-6">
+            <form onSubmit={handlePost} className="space-y-6">
+              <Input
+                placeholder="Video Title"
+                className="text-lg h-12"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
 
-            <Textarea
-              placeholder="Video Description with #hashtags..."
-              className="min-h-[150px]"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+              <Textarea
+                placeholder="Video Description with #hashtags..."
+                className="min-h-[150px]"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="video-upload" className="block text-sm font-medium text-foreground mb-2">Upload Video</label>
-                <div className="flex items-center justify-center w-full">
-                  <label htmlFor="video-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
-                      <p className="mb-2 text-sm text-muted-foreground">{videoFile ? videoFile.name : "Click to upload video"}</p>
-                    </div>
-                    <Input id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoFileChange} />
-                  </label>
-                </div> 
-              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="video-upload" className="block text-sm font-medium text-foreground mb-2">Upload Video</label>
+                  <div className="flex items-center justify-center w-full">
+                    <label htmlFor="video-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
+                        <p className="mb-2 text-sm text-muted-foreground">{videoFile ? videoFile.name : "Click to upload video"}</p>
+                      </div>
+                      <Input id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoFileChange} />
+                    </label>
+                  </div> 
+                </div>
 
-              <div>
-                <label htmlFor="thumbnail-upload" className="block text-sm font-medium text-foreground mb-2">Upload Thumbnail</label>
-                 <div className="flex items-center justify-center w-full">
-                   <label htmlFor="thumbnail-upload" className="relative flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 overflow-hidden">
-                     {thumbnailPreview ? (
-                       <Image src={thumbnailPreview} alt="Thumbnail preview" fill objectFit="cover" />
-                     ) : (
-                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                         <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
-                         <p className="mb-2 text-sm text-muted-foreground text-center">Click to upload thumbnail</p>
-                       </div>
-                     )}
-                    <Input id="thumbnail-upload" type="file" className="hidden" accept="image/*" onChange={handleThumbnailFileChange} />
-                  </label>
+                <div>
+                  <label htmlFor="thumbnail-upload" className="block text-sm font-medium text-foreground mb-2">Upload Thumbnail</label>
+                   <div className="flex items-center justify-center w-full">
+                     <label htmlFor="thumbnail-upload" className="relative flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 overflow-hidden">
+                       {thumbnailPreview ? (
+                         <Image src={thumbnailPreview} alt="Thumbnail preview" fill objectFit="cover" />
+                       ) : (
+                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                           <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
+                           <p className="mb-2 text-sm text-muted-foreground text-center">Click to upload thumbnail</p>
+                         </div>
+                       )}
+                      <Input id="thumbnail-upload" type="file" className="hidden" accept="image/*" onChange={handleThumbnailFileChange} />
+                    </label>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
-              <TriangleAlert className="h-4 w-4 !text-destructive" />
-              <AlertTitle>Copyright Warning</AlertTitle>
-              <AlertDescription>
-                Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
-              </AlertDescription>
-            </Alert>
+              <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
+                <TriangleAlert className="h-4 w-4 !text-destructive" />
+                <AlertTitle>Copyright Warning</AlertTitle>
+                <AlertDescription>
+                  Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
+                </AlertDescription>
+              </Alert>
 
-            <div className="mt-6">
-              <Button
-                  onClick={handlePost}
-                  disabled={isPosting || !videoFile || !thumbnailFile || !title}
-                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
-                  size="lg"
-              >
-                  {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Post Video'}
-              </Button>
-            </div>
-
+              <div className="mt-6">
+                <Button
+                    type="submit"
+                    disabled={isPosting || !videoFile || !thumbnailFile || !title}
+                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                    size="lg"
+                >
+                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Post Video'}
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       </div>

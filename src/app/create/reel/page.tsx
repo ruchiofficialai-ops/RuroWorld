@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
@@ -77,7 +77,8 @@ export default function CreateReelPage() {
   };
 
 
-  const handlePost = async () => {
+  const handlePost = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (!videoFile || !user || !userData) {
       toast({
         title: 'Missing information',
@@ -95,13 +96,19 @@ export default function CreateReelPage() {
           throw new Error('Could not generate thumbnail.');
       }
       
+      const videoFormData = new FormData();
+      videoFormData.append('file', videoFile);
+      const thumbnailFormData = new FormData();
+      thumbnailFormData.append('file', thumbnailBlob, `thumb_${Date.now()}.jpg`);
+
+
       // 2. Upload Video
       const videoPath = `posts/${user.uid}/reels/videos/${Date.now()}_${videoFile.name}`;
-      const videoUrl = await uploadFile(videoFile, videoPath);
+      const videoUrl = await uploadFile(videoFormData, videoPath);
 
       // 3. Upload Thumbnail
       const thumbnailPath = `posts/${user.uid}/reels/thumbnails/thumb_${Date.now()}.jpg`;
-      const imageUrl = await uploadFile(thumbnailBlob, thumbnailPath);
+      const imageUrl = await uploadFile(thumbnailFormData, thumbnailPath);
 
       // 4. Extract hashtags
       const tags = extractHashtags(description);
@@ -149,57 +156,59 @@ export default function CreateReelPage() {
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">
-          <CardContent className="p-4 sm:p-6 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-              <div className="space-y-4">
-                 <Textarea
-                  placeholder="Add a caption with #hashtags..."
-                  className="min-h-[150px] sm:min-h-[200px] text-base bg-background/50"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-                 <div className="flex items-center justify-center w-full">
-                  <label htmlFor="video-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
-                      <p className="mb-2 text-sm text-muted-foreground text-center">{videoFile ? videoFile.name : "Click to upload video"}</p>
-                    </div>
-                    <Input id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoFileChange} />
-                  </label>
-                </div> 
-              </div>
-
-              <Card className="aspect-[9/16] w-full bg-background/50 flex items-center justify-center relative overflow-hidden">
-                <video ref={videoRef} className="w-full h-full object-cover" playsInline muted loop />
-                 {!videoFile && (
-                   <div className="flex flex-col items-center justify-center space-y-4 text-center p-4">
-                      <Film className="h-10 w-10 text-muted-foreground" />
-                      <p className="text-muted-foreground text-sm">
-                        Your video preview will appear here.
-                      </p>
+          <CardContent className="p-4 sm:p-6">
+            <form onSubmit={handlePost} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                  <div className="space-y-4">
+                     <Textarea
+                      placeholder="Add a caption with #hashtags..."
+                      className="min-h-[150px] sm:min-h-[200px] text-base bg-background/50"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
+                     <div className="flex items-center justify-center w-full">
+                      <label htmlFor="video-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <Upload className="w-8 h-8 mb-2 text-muted-foreground" />
+                          <p className="mb-2 text-sm text-muted-foreground text-center">{videoFile ? videoFile.name : "Click to upload video"}</p>
+                        </div>
+                        <Input id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoFileChange} />
+                      </label>
+                    </div> 
                   </div>
-                 )}
-              </Card>
-            </div>
-             
-             <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
-              <TriangleAlert className="h-4 w-4 !text-destructive" />
-              <AlertTitle>Copyright Warning</AlertTitle>
-              <AlertDescription>
-                Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
-              </AlertDescription>
-            </Alert>
 
-             <div className="mt-6">
-                <Button
-                    onClick={handlePost}
-                    disabled={isPosting || !videoFile}
-                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
-                    size="lg"
-                >
-                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Post Reel'}
-                </Button>
-            </div>
+                  <Card className="aspect-[9/16] w-full bg-background/50 flex items-center justify-center relative overflow-hidden">
+                    <video ref={videoRef} className="w-full h-full object-cover" playsInline muted loop />
+                     {!videoFile && (
+                       <div className="flex flex-col items-center justify-center space-y-4 text-center p-4">
+                          <Film className="h-10 w-10 text-muted-foreground" />
+                          <p className="text-muted-foreground text-sm">
+                            Your video preview will appear here.
+                          </p>
+                      </div>
+                     )}
+                  </Card>
+                </div>
+                 
+                 <Alert variant="destructive" className="bg-destructive/10 border-destructive/50 text-destructive">
+                  <TriangleAlert className="h-4 w-4 !text-destructive" />
+                  <AlertTitle>Copyright Warning</AlertTitle>
+                  <AlertDescription>
+                    Using copyrighted songs or videos is prohibited. You are solely responsible for the content you upload. Any copyright infringement may result in legal action against you. The app and its creators are not responsible for user-generated content.
+                  </AlertDescription>
+                </Alert>
+
+                 <div className="mt-6">
+                    <Button
+                        type="submit"
+                        disabled={isPosting || !videoFile}
+                        className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                        size="lg"
+                    >
+                        {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Post Reel'}
+                    </Button>
+                </div>
+            </form>
           </CardContent>
         </Card>
       </div>

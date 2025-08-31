@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useState, useEffect, useMemo, ChangeEvent } from 'react';
@@ -281,8 +280,10 @@ const VaultContentView = ({ onLock }: { onLock: () => void }) => {
         if (!user) return;
         setIsUploading(true);
         try {
+            const formData = new FormData();
+            formData.append('file', file);
             const path = `vault/${user.uid}/${type}/${Date.now()}_${file.name}`;
-            const url = await uploadFile(file, path);
+            const url = await uploadFile(formData, path);
             await addHiddenMedia(user.uid, type, { url, name: file.name });
             toast({ title: "File added to vault!" });
             await fetchAllData();
