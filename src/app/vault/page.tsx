@@ -1,20 +1,32 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { getVaultSettings, saveVaultSettings, hasVaultSetup } from '@/lib/vault-storage';
+import { getFollowing, getFollowers, hideChat, unhideChat, getHiddenChats, getHiddenMedia, addHiddenMedia, deleteHiddenMedia } from '@/lib/firebase-actions';
+import { uploadFile } from '@/lib/storage-service';
+import type { UserData, HiddenMedia } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, Settings, Key, Shield, EyeOff, Camera, Video, MessageSquare, ArrowLeft, Loader2 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Lock, Settings, Key, Shield, EyeOff, Camera, Video, MessageSquare, ArrowLeft, Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from '@/components/ui/label';
+import { UserCard } from '@/components/user-card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import Image from 'next/image';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pin: string) => void }) => {
     const [pin, setPin] = useState<string[]>(new Array(length).fill(''));
+    const inputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+
+    useEffect(() => {
+        inputRefs.current = inputRefs.current.slice(0, length);
+    }, [length]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
         const { value } = e.target;
@@ -24,8 +36,7 @@ const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pi
             setPin(newPin);
 
             if (value !== '' && index < length - 1) {
-                const nextInput = document.getElementById(`pin-${index + 1}`);
-                nextInput?.focus();
+                inputRefs.current[index + 1]?.focus();
             }
 
             if (newPin.every(digit => digit !== '')) {
@@ -36,8 +47,7 @@ const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pi
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
         if (e.key === 'Backspace' && pin[index] === '' && index > 0) {
-            const prevInput = document.getElementById(`pin-${index - 1}`);
-            prevInput?.focus();
+            inputRefs.current[index - 1]?.focus();
         }
     }
 
@@ -46,6 +56,7 @@ const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pi
             {pin.map((digit, index) => (
                 <Input
                     key={index}
+                    ref={el => inputRefs.current[index] = el}
                     id={`pin-${index}`}
                     type="password"
                     maxLength={1}
@@ -53,7 +64,7 @@ const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pi
                     onChange={(e) => handleChange(e, index)}
                     onKeyDown={(e) => handleKeyDown(e, index)}
                     className="w-12 h-12 sm:w-16 sm:h-16 text-center text-2xl sm:text-3xl"
-                    autoComplete="off"
+                    autoComplete="one-time-code"
                 />
             ))}
         </div>
@@ -63,7 +74,6 @@ const PinInput = ({ length = 4, onComplete }: { length?: number, onComplete: (pi
 const SetupView = ({ onSetupComplete }: { onSetupComplete: () => void }) => {
     const [step, setStep] = useState(1);
     const [pin, setPin] = useState('');
-    const [confirmPin, setConfirmPin] = useState('');
     const [error, setError] = useState('');
     const { toast } = useToast();
 
@@ -74,7 +84,6 @@ const SetupView = ({ onSetupComplete }: { onSetupComplete: () => void }) => {
     };
     
     const handleConfirmPinComplete = (newConfirmPin: string) => {
-        setConfirmPin(newConfirmPin);
         if (pin === newConfirmPin) {
             saveVaultSettings({ pin: newConfirmPin, clicksToOpen: 5 });
             toast({ title: 'Vault Secured!', description: 'Your private vault has been set up.' });
@@ -83,7 +92,6 @@ const SetupView = ({ onSetupComplete }: { onSetupComplete: () => void }) => {
             setError("PINs do not match. Please try again.");
             setStep(1);
             setPin('');
-            setConfirmPin('');
         }
     };
 
@@ -187,7 +195,110 @@ const SettingsView = ({ onBack }: { onBack: () => void }) => {
 
 
 const VaultContentView = ({ onLock }: { onLock: () => void }) => {
+    const { user } = useUser();
+    const router = useRouter();
+    const { toast } = useToast();
+
     const [showSettings, setShowSettings] = useState(false);
+    
+    const [hiddenPhotos, setHiddenPhotos] = useState<HiddenMedia[]>([]);
+    const [hiddenVideos, setHiddenVideos] = useState<HiddenMedia[]>([]);
+    const [isUploading, setIsUploading] = useState(false);
+    const photoInputRef = React.useRef<HTMLInputElement>(null);
+    const videoInputRef = React.useRef<HTMLInputElement>(null);
+
+    const [followers, setFollowers] = useState<UserData[]>([]);
+    const [following, setFollowing] = useState<UserData[]>([]);
+    const [hiddenChats, setHiddenChats] = useState<UserData[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const fetchAllData = async () => {
+        if (!user) return;
+        setLoadingData(true);
+        try {
+            const [followersList, followingList, hiddenChatsList, photos, videos] = await Promise.all([
+                getFollowers(user.uid),
+                getFollowing(user.uid),
+                getHiddenChats(user.uid),
+                getHiddenMedia(user.uid, 'photos'),
+                getHiddenMedia(user.uid, 'videos')
+            ]);
+            setFollowers(followersList);
+            setFollowing(followingList);
+            setHiddenChats(hiddenChatsList);
+            setHiddenPhotos(photos);
+            setHiddenVideos(videos);
+        } catch (error) {
+            console.error("Error fetching vault data:", error);
+            toast({ title: "Failed to load vault data", variant: "destructive" });
+        } finally {
+            setLoadingData(false);
+        }
+    }
+    
+    useEffect(() => {
+        fetchAllData();
+    }, [user]);
+
+    const combinedUserList = useMemo(() => {
+        const allUsers = [...followers, ...following];
+        const uniqueUsers = Array.from(new Map(allUsers.map(u => [u.uid, u])).values());
+        const hiddenChatIds = new Set(hiddenChats.map(u => u.uid));
+        return uniqueUsers.filter(u => !hiddenChatIds.has(u.uid));
+    }, [followers, following, hiddenChats]);
+    
+    const filteredUserList = useMemo(() => {
+        if (!searchTerm) return combinedUserList;
+        return combinedUserList.filter(u => 
+            u.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            u.displayName?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [searchTerm, combinedUserList]);
+    
+    const handleHideChat = async (targetUserId: string) => {
+        if (!user) return;
+        await hideChat(user.uid, targetUserId);
+        toast({ title: "Chat Hidden" });
+        await fetchAllData();
+    };
+    
+    const handleUnhideChat = async (targetUserId: string) => {
+        if (!user) return;
+        await unhideChat(user.uid, targetUserId);
+        toast({ title: "Chat Unhidden" });
+        await fetchAllData();
+    };
+
+    const handleFileSelect = (e: ChangeEvent<HTMLInputElement>, type: 'photos' | 'videos') => {
+        if (e.target.files && e.target.files[0]) {
+            handleFileUpload(e.target.files[0], type);
+        }
+    };
+    
+    const handleFileUpload = async (file: File, type: 'photos' | 'videos') => {
+        if (!user) return;
+        setIsUploading(true);
+        try {
+            const path = `vault/${user.uid}/${type}/${Date.now()}_${file.name}`;
+            const url = await uploadFile(file, path);
+            await addHiddenMedia(user.uid, type, { url, name: file.name });
+            toast({ title: "File added to vault!" });
+            await fetchAllData();
+        } catch (error) {
+             toast({ title: "Upload failed", variant: "destructive" });
+        } finally {
+            setIsUploading(false);
+        }
+    };
+    
+    const handleMediaDelete = async (type: 'photos' | 'videos', mediaId: string) => {
+        if(!user) return;
+        await deleteHiddenMedia(user.uid, type, mediaId);
+        toast({ title: "File removed from vault" });
+        await fetchAllData();
+    }
+
 
     if (showSettings) {
         return <SettingsView onBack={() => setShowSettings(false)} />;
@@ -213,18 +324,71 @@ const VaultContentView = ({ onLock }: { onLock: () => void }) => {
                     <TabsTrigger value="chats"><MessageSquare className="mr-2 h-4 w-4"/> Chats</TabsTrigger>
                 </TabsList>
                 <TabsContent value="photos">
-                    <div className="text-center p-10 border-2 border-dashed rounded-lg mt-4">
-                        <p className="text-muted-foreground">Your hidden photos will appear here.</p>
+                    <input type="file" ref={photoInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileSelect(e, 'photos')} />
+                    <Button onClick={() => photoInputRef.current?.click()} disabled={isUploading} className="w-full my-2">
+                        {isUploading ? <Loader2 className="animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> Add Photo</>}
+                    </Button>
+                    <div className="grid grid-cols-3 gap-2 mt-4">
+                        {hiddenPhotos.map(photo => (
+                            <div key={photo.id} className="relative group aspect-square">
+                                <Image src={photo.url} alt={photo.name} fill className="object-cover rounded-md" />
+                                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <Button size="icon" variant="destructive" onClick={() => handleMediaDelete('photos', photo.id!)}><Trash2 className="h-4 w-4"/></Button>
+                                </div>
+                            </div>
+                        ))}
                     </div>
+                     {hiddenPhotos.length === 0 && !loadingData && <Alert><AlertTitle>No Hidden Photos</AlertTitle><AlertDescription>Click "Add Photo" to hide photos from your device.</AlertDescription></Alert>}
+                     {loadingData && <div className="text-center p-4">Loading...</div>}
                 </TabsContent>
-                <TabsContent value="videos">
-                     <div className="text-center p-10 border-2 border-dashed rounded-lg mt-4">
-                        <p className="text-muted-foreground">Your hidden videos will appear here.</p>
+                 <TabsContent value="videos">
+                    <input type="file" ref={videoInputRef} className="hidden" accept="video/*" onChange={(e) => handleFileSelect(e, 'videos')} />
+                     <Button onClick={() => videoInputRef.current?.click()} disabled={isUploading} className="w-full my-2">
+                         {isUploading ? <Loader2 className="animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> Add Video</>}
+                    </Button>
+                    <div className="grid grid-cols-3 gap-2 mt-4">
+                        {hiddenVideos.map(video => (
+                            <div key={video.id} className="relative group aspect-square bg-black rounded-md">
+                                <video src={video.url} className="w-full h-full object-cover rounded-md" />
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                     <Button size="icon" variant="destructive" onClick={() => handleMediaDelete('videos', video.id!)}><Trash2 className="h-4 w-4"/></Button>
+                                </div>
+                            </div>
+                        ))}
                     </div>
+                     {hiddenVideos.length === 0 && !loadingData && <Alert><AlertTitle>No Hidden Videos</AlertTitle><AlertDescription>Click "Add Video" to hide videos from your device.</AlertDescription></Alert>}
+                     {loadingData && <div className="text-center p-4">Loading...</div>}
                 </TabsContent>
                 <TabsContent value="chats">
-                     <div className="text-center p-10 border-2 border-dashed rounded-lg mt-4">
-                        <p className="text-muted-foreground">Your hidden chats will appear here.</p>
+                    <div className="space-y-4">
+                         <div>
+                            <h3 className="font-bold mb-2">Hidden Chats</h3>
+                            {hiddenChats.length > 0 ? (
+                                hiddenChats.map(u => (
+                                    <div key={u.uid} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                                       <UserCard user={u} className="flex-1 border-none shadow-none !p-0" onClick={() => router.push(`/chat/${u.uid}?vault=true`)} />
+                                       <Button size="sm" variant="secondary" onClick={() => handleUnhideChat(u.uid)}>Unhide</Button>
+                                    </div>
+                                ))
+                            ) : (
+                                !loadingData && <Alert><AlertTitle>No Hidden Chats</AlertTitle><AlertDescription>Hide a chat from the list below to have secret conversations.</AlertDescription></Alert>
+                            )}
+                             {loadingData && <div className="text-center p-4">Loading...</div>}
+                        </div>
+                        <div className="border-t pt-4">
+                             <h3 className="font-bold mb-2">Hide a New Chat</h3>
+                             <Input placeholder="Search users..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                             <ScrollArea className="h-60 mt-2">
+                                {loadingData ? <p className="text-center p-4">Loading...</p> : (
+                                    filteredUserList.map(u => (
+                                        <div key={u.uid} className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50">
+                                            <UserCard user={u} className="flex-1 border-none shadow-none !p-0" />
+                                            <Button size="sm" variant="outline" onClick={() => handleHideChat(u.uid)}>Hide</Button>
+                                        </div>
+                                    ))
+                                )}
+                             </ScrollArea>
+                        </div>
                     </div>
                 </TabsContent>
             </Tabs>
@@ -238,17 +402,22 @@ export default function VaultPage() {
     const router = useRouter();
     const [isSetupComplete, setIsSetupComplete] = useState(false);
     const [isUnlocked, setIsUnlocked] = useState(false);
+    const [isCheckingSetup, setIsCheckingSetup] = useState(true);
 
     useEffect(() => {
-        if (!loading && !user) {
+        if (loading) return;
+        if (!user) {
             router.push('/login');
             return;
         }
+        // Defer localStorage access until client-side mount
         setIsSetupComplete(hasVaultSetup());
+        setIsCheckingSetup(false);
+
     }, [user, loading, router]);
     
-    if (loading) {
-        return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
+    if (loading || isCheckingSetup) {
+        return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
     }
 
     return (
@@ -267,4 +436,3 @@ export default function VaultPage() {
         </main>
     );
 }
-

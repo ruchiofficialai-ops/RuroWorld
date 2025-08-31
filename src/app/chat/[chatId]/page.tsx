@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore";
@@ -37,8 +37,11 @@ const SharedPostBubble = ({ post }: { post: Post }) => {
             Icon = VideoIcon;
             break;
         case 'text':
-            Icon = ImageIcon; // Or a text icon
+             linkHref = `/post/${post.id}`;
+             Icon = ImageIcon; // Or a text icon
             break;
+        default:
+             linkHref = `/post/${post.id}`;
     }
 
     return (
@@ -159,6 +162,7 @@ const MediaPreview = ({ file, onRemove }: { file: File, onRemove: () => void }) 
 export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { user: currentUser } = useUser();
     const { toast } = useToast();
     
@@ -173,6 +177,16 @@ export default function ChatPage() {
     
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const isVaultChat = searchParams.get('vault') === 'true';
+
+    const handleBack = () => {
+        if (isVaultChat) {
+            router.push('/vault');
+        } else {
+            router.back();
+        }
+    }
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -192,11 +206,16 @@ export default function ChatPage() {
             }
         });
 
+        // Determine the correct collection path based on whether it's a vault chat
+        const chatCollectionPath = isVaultChat 
+            ? `users/${currentUser.uid}/vault/hiddenChats/${otherUserId}/messages` 
+            : `chats/${[currentUser.uid, otherUserId].sort().join('_')}/messages`;
+
         const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
         setChatIdState(chatDocId);
 
         const messagesQuery = query(
-            collection(db, `chats/${chatDocId}/messages`),
+            collection(db, chatCollectionPath),
             orderBy("createdAt", "asc")
         );
         
@@ -221,7 +240,7 @@ export default function ChatPage() {
             unsubOtherBlock();
         }
         
-    }, [chatId, currentUser, router]);
+    }, [chatId, currentUser, router, isVaultChat]);
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
@@ -247,6 +266,7 @@ export default function ChatPage() {
                 text,
                 mediaUrl: mediaInfo?.url,
                 mediaType: mediaInfo?.type,
+                isVault: isVaultChat,
             });
         } catch (error) {
             console.error("Error sending message: ", error);
@@ -291,7 +311,7 @@ export default function ChatPage() {
         return (
             <div className="flex flex-col h-screen">
                 <header className="flex items-center gap-4 border-b p-3">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
+                    <Button variant="ghost" size="icon" onClick={handleBack}><ArrowLeft /></Button>
                     <Skeleton className="h-10 w-10 rounded-full" />
                     <div className="space-y-2">
                         <Skeleton className="h-4 w-24" />
@@ -314,7 +334,7 @@ export default function ChatPage() {
     return (
         <div className="flex flex-col h-screen bg-background">
             <header className="flex items-center gap-4 border-b p-3 sticky top-0 bg-background/95 backdrop-blur-sm z-10">
-                <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                <Button variant="ghost" size="icon" onClick={handleBack}>
                     <ArrowLeft />
                 </Button>
                 <Avatar>
@@ -406,17 +426,16 @@ export default function ChatPage() {
                         <div className="flex items-center gap-2">
                             <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
                              <Button size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()}>
-                                <Paperclip className="h-5 w-5" />
+                                <Paperclip />
                             </Button>
                             <Input 
                                 placeholder="Type a message..." 
-                                className="flex-1"
-                                value={newMessage}
+                                value={newMessage} 
                                 onChange={(e) => setNewMessage(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage() }}
                             />
                             <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim() && !mediaFile}>
-                                <Send className="h-4 w-4" />
+                                <Send />
                             </Button>
                         </div>
                     </div>
@@ -425,5 +444,3 @@ export default function ChatPage() {
         </div>
     );
 }
-
-    

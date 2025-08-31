@@ -2,8 +2,8 @@
 'use server';
 
 import { db } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs } from 'firebase/firestore';
-import type { Post, UserData } from '@/types';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy } from 'firebase/firestore';
+import type { Post, UserData, HiddenMedia } from '@/types';
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
   if (currentUserId === targetUserId) {
@@ -217,55 +217,79 @@ interface SendMessageParams {
     mediaUrl?: string;
     mediaType?: 'image' | 'video';
     sharedPost?: Post;
+    isVault?: boolean;
 }
 
-export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl, mediaType, sharedPost }: SendMessageParams) {
-  const chatRef = doc(db, 'chats', chatId);
-  const messageCollectionRef = collection(chatRef, 'messages');
-  const newMessageRef = doc(messageCollectionRef);
-
+export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl, mediaType, sharedPost, isVault = false }: SendMessageParams) {
   const batch = writeBatch(db);
+
+  let messageCollectionRef;
+  if (isVault) {
+      // For vault chats, we write the same message to both users' private vault collections
+      // This is a denormalized approach for privacy and simplicity.
+      const senderVaultChatRef = collection(db, `users/${senderId}/vault/hiddenChats/${receiverId}/messages`);
+      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault/hiddenChats/${senderId}/messages`);
+      
+      const newMessageRefSender = doc(senderVaultChatRef);
+      const newMessageRefReceiver = doc(receiverVaultChatRef);
+
+      batch.set(newMessageRefSender, getMessagePayload());
+      // Here we set the same message doc in the receiver's vault.
+      // In a real-world scenario with more complex logic, you might want different documents,
+      // but for a simple 1-1 chat, this keeps things in sync.
+      batch.set(newMessageRefReceiver, getMessagePayload());
+
+  } else {
+      const chatRef = doc(db, 'chats', chatId);
+      messageCollectionRef = collection(chatRef, 'messages');
+      const newMessageRef = doc(messageCollectionRef);
+      batch.set(newMessageRef, getMessagePayload());
+      updateChatMetadata(batch, chatRef);
+  }
   
-  let lastMessageText = text || '';
-  if (mediaUrl) lastMessageText = mediaType === 'image' ? 'Sent an image' : 'Sent a video';
-  if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
+  function getMessagePayload() {
+    return {
+        senderId,
+        text: text || '',
+        mediaUrl: mediaUrl || null,
+        mediaType: mediaType || null,
+        sharedPost: sharedPost ? { // Store a lightweight version of the post
+            id: sharedPost.id,
+            type: sharedPost.type,
+            title: sharedPost.title || null,
+            textContent: sharedPost.textContent || null,
+            imageUrl: sharedPost.imageUrl || null,
+            authorUsername: sharedPost.authorUsername || null,
+        } : null,
+        createdAt: serverTimestamp(),
+        isRead: false,
+      };
+  }
 
-  // Add the new message
-  batch.set(newMessageRef, {
-    senderId,
-    text,
-    mediaUrl,
-    mediaType,
-    sharedPost: sharedPost ? { // Store a lightweight version of the post
-        id: sharedPost.id,
-        type: sharedPost.type,
-        title: sharedPost.title || null,
-        textContent: sharedPost.textContent || null,
-        imageUrl: sharedPost.imageUrl || null,
-        authorUsername: sharedPost.authorUsername || null,
-    } : null,
-    createdAt: serverTimestamp(),
-    isRead: false,
-  });
+  function updateChatMetadata(batch: any, chatRef: any) {
+    let lastMessageText = text || '';
+    if (mediaUrl) lastMessageText = mediaType === 'image' ? 'Sent an image' : 'Sent a video';
+    if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
+    
+    batch.set(chatRef, {
+        participants: [senderId, receiverId],
+        lastMessage: lastMessageText,
+        lastMessageTimestamp: serverTimestamp(),
+        lastMessageSenderId: senderId,
+    }, { merge: true });
+  }
 
-  // Update the chat document with metadata for easy querying in chat lists
-  batch.set(chatRef, {
-    participants: [senderId, receiverId],
-    lastMessage: lastMessageText,
-    lastMessageTimestamp: serverTimestamp(),
-    lastMessageSenderId: senderId,
-  }, { merge: true });
-
-  // Add a general notification for the receiver
-  const notificationRef = doc(collection(db, `users/${receiverId}/notifications`));
-  batch.set(notificationRef, {
-    type: 'message',
-    fromUserId: senderId,
-    chatId: chatId,
-    read: false,
-    createdAt: serverTimestamp()
-  })
-
+  // Add a general notification for the receiver (only for non-vault chats)
+  if (!isVault) {
+      const notificationRef = doc(collection(db, `users/${receiverId}/notifications`));
+      batch.set(notificationRef, {
+        type: 'message',
+        fromUserId: senderId,
+        chatId: chatId,
+        read: false,
+        createdAt: serverTimestamp()
+      })
+  }
 
   await batch.commit();
 }
@@ -282,9 +306,9 @@ export async function unblockUser(currentUserId: string, targetUserId: string) {
 }
 
 
-export async function getFollowers(userId: string): Promise<UserData[]> {
-  const followersRef = collection(db, `users/${userId}/following`);
-  const snapshot = await getDocs(followersRef);
+export async function getFollowing(userId: string): Promise<UserData[]> {
+  const ref = collection(db, `users/${userId}/following`);
+  const snapshot = await getDocs(ref);
   const userIds = snapshot.docs.map(doc => doc.id);
   
   if (userIds.length === 0) return [];
@@ -294,4 +318,58 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
   return userDocs.docs.map(doc => doc.data() as UserData);
 }
 
-    
+export async function getFollowers(userId: string): Promise<UserData[]> {
+  const ref = collection(db, `users/${userId}/followers`);
+  const snapshot = await getDocs(ref);
+  const userIds = snapshot.docs.map(doc => doc.id);
+  
+  if (userIds.length === 0) return [];
+
+  const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
+  const userDocs = await getDocs(usersQuery);
+  return userDocs.docs.map(doc => doc.data() as UserData);
+}
+
+// VAULT FUNCTIONS
+
+export async function hideChat(currentUserId: string, targetUserId: string) {
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats`, targetUserId);
+    // You can store additional metadata if needed, like the timestamp it was hidden
+    await setDoc(hiddenChatRef, { timestamp: serverTimestamp() });
+}
+
+export async function unhideChat(currentUserId: string, targetUserId: string) {
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats`, targetUserId);
+    await deleteDoc(hiddenChatRef);
+}
+
+export async function getHiddenChats(userId: string): Promise<UserData[]> {
+    const ref = collection(db, `users/${userId}/vault/hiddenChats`);
+    const snapshot = await getDocs(ref);
+    const userIds = snapshot.docs.map(doc => doc.id);
+
+    if (userIds.length === 0) return [];
+
+    const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
+    const userDocs = await getDocs(usersQuery);
+    return userDocs.docs.map(doc => doc.data() as UserData);
+}
+
+export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
+    const ref = collection(db, `users/${userId}/vault/${type}`);
+    await addDoc(ref, {
+        ...mediaData,
+        createdAt: serverTimestamp()
+    });
+}
+
+export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'): Promise<HiddenMedia[]> {
+    const ref = collection(db, `users/${userId}/vault/${type}`);
+    const snapshot = await getDocs(query(ref, orderBy('createdAt', 'desc')));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as HiddenMedia));
+}
+
+export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
+    const ref = doc(db, `users/${userId}/vault/${type}`, mediaId);
+    await deleteDoc(ref);
+}

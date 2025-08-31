@@ -109,4 +109,9 @@ export interface OfflineVideo {
     downloadedAt: Date;
 }
 
-    
+export interface HiddenMedia {
+    id?: string;
+    url: string;
+    name: string;
+    createdAt: Date | Timestamp;
+}
