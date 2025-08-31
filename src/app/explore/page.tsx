@@ -2,9 +2,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search, Video } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,70 +16,58 @@ import Link from 'next/link';
 import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
 
-const ExploreGridItem = ({ post }: { post: Post; }) => {
-    let aspectClass = 'aspect-square';
+const ExploreGridItem = ({ post, className }: { post: Post; className?: string }) => {
     let icon = null;
     let linkHref = `/post/${post.id}`;
 
     switch (post.type) {
-        case 'image':
-            aspectClass = 'aspect-square';
-            icon = null; // No icon for standard images
-            break;
         case 'reel':
-            aspectClass = 'aspect-[9/16]';
             icon = <PlayCircle className="h-8 w-8 text-white" />;
             linkHref = '/reels'; // Simplified link for now
             break;
         case 'long-video':
-             aspectClass = 'aspect-video';
              icon = <PlayCircle className="h-8 w-8 text-white" />;
              linkHref = `/watch/${post.id}`;
             break;
         case 'text':
-             aspectClass = 'aspect-square';
              icon = <Type className="h-8 w-8" style={{ color: post.style?.textColor }}/>;
             break;
     }
 
-
     return (
-        <Link href={linkHref}>
-            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", aspectClass)}>
-                {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
-                    <Image
-                        src={post.imageUrl}
-                        alt={post.textContent || `Post by ${post.authorUsername}`}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                )}
-                {post.type === 'text' && (
-                    <div
-                        className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
-                        style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
-                    >
-                        <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
+        <Link href={linkHref} className={cn("relative block w-full h-full overflow-hidden rounded-lg group cursor-pointer", className)}>
+            {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
+                <Image
+                    src={post.imageUrl}
+                    alt={post.textContent || `Post by ${post.authorUsername}`}
+                    fill
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+            )}
+            {post.type === 'text' && (
+                <div
+                    className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
+                    style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
+                >
+                    <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
+                </div>
+            )}
+            {icon && <div className="absolute top-2 right-2 z-10">{icon}</div>}
+            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <div className="flex items-center gap-4 text-white text-lg font-bold">
+                    <div className="flex items-center gap-1.5">
+                        <Heart className="w-6 h-6" />
+                        <span>{post.likesCount || 0}</span>
                     </div>
-                )}
-                {icon && <div className="absolute top-2 right-2 z-10">{icon}</div>}
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="flex items-center gap-4 text-white text-lg font-bold">
-                        <div className="flex items-center gap-1.5">
-                            <Heart className="w-6 h-6" />
-                            <span>{post.likesCount || 0}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <MessageCircle className="w-6 h-6" />
-                            <span>{post.commentsCount || 0}</span>
-                        </div>
+                    <div className="flex items-center gap-1.5">
+                        <MessageCircle className="w-6 h-6" />
+                        <span>{post.commentsCount || 0}</span>
                     </div>
                 </div>
             </div>
         </Link>
     );
 };
-
 
 const ExploreGridSkeleton = () => (
   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -91,7 +79,54 @@ const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
         {[...Array(5)].map((_, i) => <Skeleton key={i} className="w-full h-20 rounded-lg" />)}
     </div>
-)
+);
+
+const MasonryLayout = ({ posts }: { posts: Post[] }) => {
+    const layout = useMemo(() => {
+        const longVideos = posts.filter(p => p.type === 'long-video');
+        const reels = posts.filter(p => p.type === 'reel');
+        let others = posts.filter(p => p.type !== 'long-video' && p.type !== 'reel');
+        
+        const result: React.ReactNode[] = [];
+        let keyIndex = 0;
+
+        while (longVideos.length > 0 || reels.length > 0 || others.length > 0) {
+            // Pattern 1: Long video + 3 others
+            if (longVideos.length > 0) {
+                const video = longVideos.shift()!;
+                result.push(<ExploreGridItem key={`${video.id}-${keyIndex++}`} post={video} className="col-span-3 aspect-video" />);
+            }
+            if (others.length >= 3) {
+                const threePosts = others.splice(0, 3);
+                threePosts.forEach(p => result.push(<ExploreGridItem key={`${p.id}-${keyIndex++}`} post={p} className="col-span-1 aspect-square" />));
+            }
+
+            // Pattern 2: Reel + 2 others
+            if (reels.length > 0) {
+                const reel = reels.shift()!;
+                // This div will act as a container for the reel and 2 posts
+                result.push(
+                    <div key={`pattern2-${keyIndex++}`} className="col-span-3 grid grid-cols-3 gap-1">
+                        <ExploreGridItem post={reel} className="col-span-1 aspect-[9/16]" />
+                        <div className="col-span-2 grid grid-rows-2 gap-1">
+                            {others.length > 0 && <ExploreGridItem post={others.shift()!} className="row-span-1 aspect-square" />}
+                            {others.length > 0 && <ExploreGridItem post={others.shift()!} className="row-span-1 aspect-square" />}
+                        </div>
+                    </div>
+                );
+            }
+            
+            // Add remaining posts in a standard grid to avoid empty spaces
+            if (longVideos.length === 0 && reels.length === 0 && others.length > 0) {
+                 others.forEach(p => result.push(<ExploreGridItem key={`${p.id}-${keyIndex++}`} post={p} className="col-span-1 aspect-square" />));
+                 others = []; // Clear the array
+            }
+        }
+        return result;
+    }, [posts]);
+
+    return <div className="grid grid-cols-3 gap-1">{layout}</div>;
+}
 
 
 export default function ExplorePage() {
@@ -115,12 +150,8 @@ export default function ExplorePage() {
         } as Post
       });
       
-      let combinedPosts = [...postsData, ...cartoonPosts];
-      if (postsData.length < 16) {
-        const needed = 16 - postsData.length;
-        const dummyToAdd = dummyPosts.slice(0, needed);
-        combinedPosts = [...combinedPosts, ...dummyToAdd];
-      }
+      // Combine Firebase posts with dummy video posts for a richer feed
+      const combinedPosts = [...postsData, ...cartoonPosts, ...dummyPosts];
 
       // Simple shuffle to mix content
       combinedPosts.sort(() => Math.random() - 0.5);
@@ -175,14 +206,7 @@ export default function ExplorePage() {
         {loading ? (
             <ExploreGridSkeleton />
         ) : filteredPosts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {filteredPosts.map((post) => (
-                    <ExploreGridItem 
-                        key={`${post.id}-${post.type}`}
-                        post={post}
-                    />
-                ))}
-            </div>
+            <MasonryLayout posts={filteredPosts} />
         ) : (
             <div className="text-center py-20">
               <p className="text-muted-foreground">
