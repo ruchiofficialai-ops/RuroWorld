@@ -75,12 +75,14 @@ export interface AppNotification {
 
 export interface Comment {
     id:string;
-    author: UserData; // Embedded author data
+    author?: UserData; // Embedded author data
+    authorId?: string;
+    senderId?: string; // For messages
     text: string;
     createdAt: Timestamp;
-    likesCount: number;
+    likesCount?: number;
     repliesCount?: number;
-    parentId: string | null;
+    parentId?: string | null;
     replies?: Comment[];
 }
 
@@ -90,3 +92,5 @@ export interface OfflineVideo {
     videoBlob: Blob;
     downloadedAt: Date;
 }
+
+    

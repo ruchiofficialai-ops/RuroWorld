@@ -3,28 +3,76 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
-import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { useEffect, useState, useRef } from "react";
+import { doc, getDoc, collection, query, onSnapshot, orderBy, where, getDocs, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { UserData } from "@/types";
-import { ArrowLeft } from "lucide-react";
+import { sendMessage } from "@/lib/firebase-actions";
+import type { UserData, Comment as MessageType } from "@/types";
+import { ArrowLeft, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
-import { Send } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { format, isToday, isYesterday, formatDistanceToNowStrict } from 'date-fns';
+import { cn } from "@/lib/utils";
+
+const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
+    return (
+        <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
+            <div className={cn(
+                "p-3 rounded-2xl max-w-sm sm:max-w-md",
+                isOwnMessage ? "bg-primary text-primary-foreground rounded-br-none" : "bg-muted rounded-bl-none"
+            )}>
+                <p className="text-sm">{message.text}</p>
+                 <p className="text-xs mt-1 opacity-70 text-right">
+                    {message.createdAt ? format(message.createdAt.toDate(), 'p') : 'sending...'}
+                </p>
+            </div>
+        </div>
+    );
+}
+
+const DateSeparator = ({ date }: { date: Date }) => {
+  let formattedDate: string;
+  if (isToday(date)) {
+    formattedDate = 'Today';
+  } else if (isYesterday(date)) {
+    formattedDate = 'Yesterday';
+  } else {
+    formattedDate = format(date, 'MMMM d, yyyy');
+  }
+
+  return (
+    <div className="text-center text-xs text-muted-foreground my-4">
+      {formattedDate}
+    </div>
+  );
+};
+
 
 export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
     const { user: currentUser } = useUser();
+    
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
+    const [messages, setMessages] = useState<MessageType[]>([]);
+    const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(true);
+    const [chatIdState, setChatIdState] = useState<string | null>(null);
+    
+    const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        // The chatId is now just the other user's ID
-        const otherUserId = chatId as string;
-        if (!otherUserId) return;
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages]);
+
+    useEffect(() => {
+        if (!currentUser || !chatId) return;
         
+        const otherUserId = chatId as string;
+        
+        // 1. Fetch other user's data
         const fetchOtherUser = async () => {
             const userRef = doc(db, 'users', otherUserId);
             const userSnap = await getDoc(userRef);
@@ -32,22 +80,68 @@ export default function ChatPage() {
                 setOtherUser(userSnap.data() as UserData);
             } else {
                  console.error("Chat user not found");
+                 router.push('/inbox');
             }
-            setLoading(false);
         };
-
         fetchOtherUser();
 
-    }, [chatId]);
+        // 2. Determine chat ID
+        const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
+        setChatIdState(chatDocId);
 
+        // 3. Set up messages listener
+        const messagesQuery = query(
+            collection(db, `chats/${chatDocId}/messages`),
+            orderBy("createdAt", "asc")
+        );
+        
+        const unsubscribe = onSnapshot(messagesQuery, (querySnapshot) => {
+            const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
+            setMessages(msgs);
+            setLoading(false);
+        });
 
-    if (loading) {
-        return <div className="flex h-screen items-center justify-center">Loading chat...</div>;
+        return () => unsubscribe();
+        
+    }, [chatId, currentUser, router]);
+
+    const handleSendMessage = async () => {
+        if (!newMessage.trim() || !currentUser || !chatIdState || !otherUser) return;
+        
+        const text = newMessage;
+        setNewMessage('');
+        
+        try {
+            await sendMessage(chatIdState, currentUser.uid, otherUser.uid, text);
+        } catch (error) {
+            console.error("Error sending message: ", error);
+            // Optionally, show a toast or revert the input
+            setNewMessage(text);
+        }
     }
 
-    if (!otherUser) {
-        return <div className="flex h-screen items-center justify-center">Could not load chat. User not found.</div>;
+
+    if (loading || !otherUser) {
+        return (
+            <div className="flex flex-col h-screen">
+                <header className="flex items-center gap-4 border-b p-3">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                    </div>
+                </header>
+                 <main className="flex-1 p-4 overflow-y-auto space-y-4">
+                    <Skeleton className="h-16 w-3/4 rounded-lg" />
+                    <Skeleton className="h-12 w-1/2 rounded-lg self-end ml-auto" />
+                    <Skeleton className="h-20 w-2/3 rounded-lg" />
+                </main>
+            </div>
+        );
     }
+    
+    let lastMessageDate: Date | null = null;
 
     return (
         <div className="flex flex-col h-screen bg-background">
@@ -64,16 +158,35 @@ export default function ChatPage() {
                     <p className="text-xs text-muted-foreground">@{otherUser.username}</p>
                 </div>
             </header>
-            <main className="flex-1 p-4 overflow-y-auto">
-                {/* Chat messages will go here */}
-                <div className="text-center text-muted-foreground mt-8">
-                    Chat feature coming soon! Start a conversation with {otherUser.username}.
-                </div>
+            <main className="flex-1 p-4 overflow-y-auto space-y-4">
+                 {messages.map((msg) => {
+                    let showDateSeparator = false;
+                    const messageDate = msg.createdAt ? msg.createdAt.toDate() : new Date();
+
+                    if (!lastMessageDate || lastMessageDate.toDateString() !== messageDate.toDateString()) {
+                        showDateSeparator = true;
+                        lastMessageDate = messageDate;
+                    }
+                    
+                    return (
+                        <div key={msg.id}>
+                            {showDateSeparator && <DateSeparator date={messageDate} />}
+                            <ChatBubble message={msg} isOwnMessage={msg.senderId === currentUser?.uid} />
+                        </div>
+                    );
+                })}
+                <div ref={messagesEndRef} />
             </main>
             <footer className="p-4 border-t sticky bottom-0 bg-background">
                 <div className="flex items-center gap-2">
-                    <Input placeholder="Type a message..." className="flex-1" />
-                    <Button size="icon">
+                    <Input 
+                        placeholder="Type a message..." 
+                        className="flex-1"
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                    />
+                    <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim()}>
                         <Send className="h-4 w-4" />
                     </Button>
                 </div>
@@ -81,3 +194,5 @@ export default function ChatPage() {
         </div>
     );
 }
+
+    

@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import type { Post, UserData } from '@/types';
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
@@ -208,3 +208,32 @@ export async function addComment(
 
     await batch.commit();
 }
+
+
+export async function sendMessage(chatId: string, senderId: string, receiverId: string, text: string) {
+  const chatRef = doc(db, 'chats', chatId);
+  const messageCollectionRef = collection(chatRef, 'messages');
+  const newMessageRef = doc(messageCollectionRef);
+
+  const batch = writeBatch(db);
+
+  // Add the new message
+  batch.set(newMessageRef, {
+    senderId,
+    text,
+    createdAt: serverTimestamp(),
+    isRead: false,
+  });
+
+  // Update the chat document with metadata for easy querying in chat lists
+  batch.set(chatRef, {
+    participants: [senderId, receiverId],
+    lastMessage: text,
+    lastMessageTimestamp: serverTimestamp(),
+    lastMessageSenderId: senderId,
+  }, { merge: true });
+
+  await batch.commit();
+}
+
+    
