@@ -87,13 +87,22 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     let url;
     let filename;
 
-    if (post.type === 'reel' && post.videoUrl) {
+    if ((post.type === 'reel' || post.type === 'long-video') && post.videoUrl) {
         url = post.videoUrl;
         filename = `${post.authorUsername}_${post.id}.mp4`;
     } else if (post.imageUrl) {
         url = post.imageUrl;
         filename = `${post.authorUsername}_${post.id}.jpg`;
+    } else if (post.type === 'text') {
+        // For text posts, we can't "download" in the same way.
+        // We can copy the text to clipboard.
+        if (post.textContent) {
+            navigator.clipboard.writeText(post.textContent);
+            toast({ title: 'Shayari Copied!'});
+        }
+        return;
     }
+
 
     if (url && filename) {
         toast({ title: 'Starting Download...' });
@@ -116,6 +125,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   if (!post.authorUsername) {
     return null; 
   }
+  
+  const textPostStyle = post.type === 'text' && post.style ? { 
+      backgroundColor: post.style.backgroundColor, 
+      color: post.style.textColor 
+  } : {};
 
   const PostContent = () => (
      <CardContent className="p-0 relative">
@@ -135,7 +149,10 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           </Link>
         )}
       {hasTextContent && !isLongVideo && (
-        <div className={`p-4 ${post.type === 'text' ? 'min-h-[200px] bg-primary/10 flex items-center justify-center text-center' : ''}`}>
+        <div 
+          className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
+          style={textPostStyle}
+        >
            <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'}`}>
             {post.textContent}
           </p>

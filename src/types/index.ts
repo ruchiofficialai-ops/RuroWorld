@@ -25,6 +25,10 @@ export interface Post {
   likesCount: number;
   commentsCount: number;
   createdAt: Timestamp;
+  style?: {
+      backgroundColor: string;
+      textColor: string;
+  }
 }
 
 export interface Story {
@@ -70,7 +74,7 @@ export interface AppNotification {
 }
 
 export interface Comment {
-    id: string;
+    id:string;
     author: UserData; // Embedded author data
     text: string;
     createdAt: Timestamp;

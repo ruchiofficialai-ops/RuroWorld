@@ -11,6 +11,7 @@ import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { cn } from '@/lib/utils';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -20,12 +21,20 @@ const extractHashtags = (text: string): string[] => {
   return [...new Set(matches.map(tag => tag.substring(1)))];
 };
 
+const colorOptions = {
+    background: ['#ffffff', '#000000', '#1a2a6c', '#b21f1f', '#fdbb2d', '#8a2387', '#00c9ff'],
+    text: ['#000000', '#ffffff', '#fdbb2d', '#ffffff', '#000000', '#ffffff', '#ffffff']
+}
+
 export default function CreateTextPostPage() {
   const [text, setText] = useState('');
   const [isPosting, setIsPosting] = useState(false);
+  const [backgroundColor, setBackgroundColor] = useState(colorOptions.background[0]);
+  const [textColor, setTextColor] = useState(colorOptions.text[0]);
   const { toast } = useToast();
   const { user, userData } = useUser();
   const router = useRouter();
+
 
   const handlePost = async () => {
     if (!text.trim() || !user || !userData) {
@@ -53,6 +62,10 @@ export default function CreateTextPostPage() {
         likesCount: 0,
         commentsCount: 0,
         createdAt: serverTimestamp(),
+        style: {
+            backgroundColor,
+            textColor,
+        }
       });
 
       toast({
@@ -72,6 +85,11 @@ export default function CreateTextPostPage() {
       setIsPosting(false);
     }
   };
+  
+  const handleColorSelect = (bg: string, text: string) => {
+    setBackgroundColor(bg);
+    setTextColor(text);
+  }
 
   return (
     <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
@@ -87,10 +105,28 @@ export default function CreateTextPostPage() {
             <div className="space-y-4">
                 <Textarea
                   placeholder="Type your Shayari, poem, or thoughts with #hashtags..."
-                  className="min-h-[250px] sm:min-h-[300px] text-base bg-background/50"
+                  className="min-h-[250px] sm:min-h-[300px] text-base transition-colors duration-300"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
+                  style={{ backgroundColor, color: textColor }}
                 />
+                <div className="space-y-2">
+                    <label className="text-sm font-medium">Background Color</label>
+                    <div className="flex gap-2 flex-wrap">
+                        {colorOptions.background.map((bg, index) => (
+                            <button
+                                key={bg}
+                                onClick={() => handleColorSelect(bg, colorOptions.text[index])}
+                                className={cn(
+                                    "h-8 w-8 rounded-full border-2 transition-transform",
+                                    backgroundColor === bg ? 'border-primary scale-110' : 'border-transparent'
+                                )}
+                                style={{ backgroundColor: bg }}
+                                aria-label={`Select color ${bg}`}
+                            />
+                        ))}
+                    </div>
+                </div>
             </div>
              <div className="mt-6">
                 <Button
