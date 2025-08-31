@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Video } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
 import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
-import { posts as dummyPosts } from '@/lib/dummy-data';
+import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
 
 const ExploreGridItem = ({ post }: { post: Post; }) => {
@@ -158,8 +158,14 @@ export default function ExplorePage() {
       user.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const filteredVideos = cartoonPosts.filter(post => 
+      !searchQuery ||
+      post.authorUsername?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (post.title && post.title.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
   
-  const showTabs = searchQuery.length > 0;
+  const showSearchTabs = searchQuery.length > 0;
 
   return (
     <main className="container mx-auto p-4">
@@ -177,12 +183,11 @@ export default function ExplorePage() {
       </div>
 
        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            {showTabs && (
-                <TabsList className="grid w-full grid-cols-2 mb-4">
-                    <TabsTrigger value="posts">Posts ({filteredPosts.length})</TabsTrigger>
-                    <TabsTrigger value="users">Users ({filteredUsers.length})</TabsTrigger>
-                </TabsList>
-            )}
+            <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="posts">Posts</TabsTrigger>
+                <TabsTrigger value="videos">Videos</TabsTrigger>
+                <TabsTrigger value="users">Users</TabsTrigger>
+            </TabsList>
 
             <TabsContent value="posts">
               {loading ? (
@@ -200,6 +205,27 @@ export default function ExplorePage() {
                   <div className="text-center py-20">
                     <p className="text-muted-foreground">
                       {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
+                    </p>
+                  </div>
+              )}
+            </TabsContent>
+
+             <TabsContent value="videos">
+              {loading ? (
+                  <ExploreGridSkeleton />
+              ) : filteredVideos.length > 0 ? (
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      {filteredVideos.map((post) => (
+                          <ExploreGridItem 
+                              key={`${post.id}-${post.type}`}
+                              post={post}
+                          />
+                      ))}
+                  </div>
+              ) : (
+                  <div className="text-center py-20">
+                    <p className="text-muted-foreground">
+                      {searchQuery ? `No videos found for "${searchQuery}".` : "No videos to explore yet."}
                     </p>
                   </div>
               )}
