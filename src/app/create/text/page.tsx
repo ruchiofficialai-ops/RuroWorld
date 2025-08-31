@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Wand2, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Wand2, Image as ImageIcon, Upload } from 'lucide-react';
 import { generateImage, GenerateImageOutput } from '@/ai/flows/generate-image-flow';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
@@ -13,7 +13,8 @@ import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
-import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage';
+import { Label } from '@/components/ui/label';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -27,6 +28,9 @@ export default function CreateTextPostPage() {
   const [text, setText] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<GenerateImageOutput | null>(null);
+  const [localImageFile, setLocalImageFile] = useState<File | null>(null);
+  const [localImagePreview, setLocalImagePreview] = useState<string | null>(null);
+
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
   const { user, userData } = useUser();
@@ -42,6 +46,8 @@ export default function CreateTextPostPage() {
       return;
     }
     setIsGenerating(true);
+    setLocalImageFile(null);
+    setLocalImagePreview(null);
     try {
       const result = await generateImage({ prompt: text });
       setGeneratedImage(result);
@@ -56,6 +62,19 @@ export default function CreateTextPostPage() {
       setIsGenerating(false);
     }
   };
+
+  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.type.startsWith('image/')) {
+        setLocalImageFile(file);
+        setLocalImagePreview(URL.createObjectURL(file));
+        setGeneratedImage(null); // Clear AI image if user uploads their own
+      } else {
+        toast({ title: "Invalid file type", description: "Please select an image file.", variant: "destructive" });
+      }
+    }
+  }
 
   const handlePost = async () => {
     if (!text.trim() || !user || !userData) {
@@ -72,10 +91,14 @@ export default function CreateTextPostPage() {
       const tags = extractHashtags(text);
       let finalImageUrl: string | null = null;
 
-      // If there's a generated image, upload it to Storage first
-      if (generatedImage?.imageUrl) {
+      if (localImageFile) {
+        // User uploaded their own image
+        const storageRef = ref(storage, `posts/${user.uid}/images/${Date.now()}_${localImageFile.name}`);
+        const uploadResult = await uploadBytes(storageRef, localImageFile);
+        finalImageUrl = await getDownloadURL(uploadResult.ref);
+      } else if (generatedImage?.imageUrl) {
+        // AI generated image exists
         const storageRef = ref(storage, `posts/${user.uid}/images/${Date.now()}.jpg`);
-        // The imageUrl from genkit is a data URI, so we use uploadString
         const uploadResult = await uploadString(storageRef, generatedImage.imageUrl, 'data_url');
         finalImageUrl = await getDownloadURL(uploadResult.ref);
       }
@@ -118,7 +141,7 @@ export default function CreateTextPostPage() {
         <div className="text-center">
           <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Create Post</h1>
           <p className="mt-2 text-base sm:text-lg text-muted-foreground">
-            Write your heart out. Let AI create a visual masterpiece for your words.
+            Write your heart out. Let AI create a visual masterpiece or upload your own.
           </p>
         </div>
         <Card className="w-full glass-card border-none shadow-lg">
@@ -147,25 +170,30 @@ export default function CreateTextPostPage() {
               </div>
 
               <Card className="aspect-square w-full bg-background/50 flex items-center justify-center relative overflow-hidden">
+                 <Label htmlFor="image-upload" className="absolute top-2 right-2 z-10 bg-background/70 p-2 rounded-full cursor-pointer hover:bg-background">
+                  <Upload className="h-5 w-5 text-foreground" />
+                  <input id="image-upload" type="file" className="sr-only" accept="image/*" onChange={handleImageUpload} />
+                </Label>
+
                 {isGenerating && (
                    <div className="flex flex-col items-center justify-center space-y-4 text-center">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <p className="text-muted-foreground text-sm">Generating visual poetry...</p>
                   </div>
                 )}
-                {!isGenerating && generatedImage?.imageUrl && (
+                {!isGenerating && (localImagePreview || generatedImage?.imageUrl) && (
                   <Image
-                    src={generatedImage.imageUrl}
-                    alt="AI generated background for Shayari"
+                    src={localImagePreview || generatedImage!.imageUrl}
+                    alt="Post background"
                     fill
                     className="object-cover"
                   />
                 )}
-                 {!isGenerating && !generatedImage && (
+                 {!isGenerating && !localImagePreview && !generatedImage && (
                    <div className="flex flex-col items-center justify-center space-y-4 text-center p-4">
                       <ImageIcon className="h-10 w-10 text-muted-foreground" />
                       <p className="text-muted-foreground text-sm">
-                        Your AI-generated image will appear here.
+                        Generate an AI image or upload your own.
                       </p>
                   </div>
                  )}
