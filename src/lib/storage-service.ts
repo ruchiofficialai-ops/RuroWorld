@@ -1,19 +1,17 @@
 
-'use server';
+'use client'; // This is now a client-side utility
 
 import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
- * Uploads a file to Firebase Storage from a Server Action.
- * @param formData The FormData object containing the file and path.
+ * Uploads a file to Firebase Storage from the client.
+ * @param file The file object to upload.
+ * @param path The desired path in Firebase Storage.
  * @returns The public download URL of the uploaded file.
  */
-export async function uploadFile(formData: FormData): Promise<string> {
+export async function uploadFile(file: File, path: string): Promise<string> {
     try {
-        const file = formData.get('file') as File | null;
-        const path = formData.get('path') as string | null;
-
         if (!file) {
             throw new Error('No file provided for upload.');
         }
@@ -23,20 +21,18 @@ export async function uploadFile(formData: FormData): Promise<string> {
 
         const storageRef = ref(storage, path);
         
-        // Convert the file to an ArrayBuffer. This is the correct way to handle file uploads in this environment.
-        const arrayBuffer = await file.arrayBuffer();
-        
         const metadata = {
             contentType: file.type,
         };
         
-        const snapshot = await uploadBytes(storageRef, arrayBuffer, metadata);
+        // uploadBytes is client-side compatible and works with File objects directly
+        const snapshot = await uploadBytes(storageRef, file, metadata);
         const downloadURL = await getDownloadURL(snapshot.ref);
         
         return downloadURL;
 
     } catch (error) {
-        console.error("Upload failed in uploadFile server action:", error);
+        console.error("Upload failed in uploadFile utility:", error);
         
         if (error instanceof Error && 'code' in error) {
             const firebaseError = error as { code: string; message: string; name: string };

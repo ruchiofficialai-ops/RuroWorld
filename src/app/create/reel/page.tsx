@@ -100,17 +100,11 @@ export default function CreateReelPage() {
 
       // 2. Upload Video
       const videoPath = `posts/${user.uid}/reels/videos/${Date.now()}_${videoFile.name}`;
-      const videoFormData = new FormData();
-      videoFormData.append('file', videoFile);
-      videoFormData.append('path', videoPath);
-      const videoUrl = await uploadFile(videoFormData);
+      const videoUrl = await uploadFile(videoFile, videoPath);
 
       // 3. Upload Thumbnail
       const thumbnailPath = `posts/${user.uid}/reels/thumbnails/${thumbnailFile.name}`;
-      const thumbnailFormData = new FormData();
-      thumbnailFormData.append('file', thumbnailFile);
-      thumbnailFormData.append('path', thumbnailPath);
-      const imageUrl = await uploadFile(thumbnailFormData);
+      const imageUrl = await uploadFile(thumbnailFile, thumbnailPath);
 
       // 4. Extract hashtags
       const tags = extractHashtags(description);
