@@ -7,6 +7,7 @@ import type { Point, Area } from 'react-easy-crop';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
 
 interface ImageCropperProps {
   imageSrc: string;
@@ -129,6 +130,3 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
     </Dialog>
   );
 }
-
-// Add a dummy Label component here as it's used internally
-const Label = (props: React.LabelHTMLAttributes<HTMLLabelElement>) => <label {...props} />

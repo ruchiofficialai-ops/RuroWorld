@@ -2,19 +2,19 @@
 'use server';
 
 import { storage } from './firebase';
-import { ref, getDownloadURL, getBlob, uploadBytesResumable } from 'firebase/storage';
+import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
- * Uploads a file received from a FormData object to Firebase Storage.
- * This function is designed to run on the server to bypass client-side CORS issues.
- * @param formData The FormData object containing the file to upload.
- * @param path The desired path in the storage bucket (e.g., 'profile_pictures/user123.jpg').
+ * Uploads a file to Firebase Storage via a server action to bypass CORS issues.
+ * @param file The file to upload.
+ * @param path The desired path in the storage bucket.
  * @returns The public download URL of the uploaded file.
  */
 export async function uploadFile(file: File, path: string): Promise<string> {
     try {
         const storageRef = ref(storage, path);
         
+        // Convert the file to an ArrayBuffer, then to a Buffer for server-side upload
         const fileBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(fileBuffer);
 
@@ -22,7 +22,8 @@ export async function uploadFile(file: File, path: string): Promise<string> {
             contentType: file.type,
         };
         
-        const snapshot = await uploadBytesResumable(storageRef, buffer, metadata);
+        // Use uploadBytes for a direct server-to-server upload
+        const snapshot = await uploadBytes(storageRef, buffer, metadata);
         const downloadURL = await getDownloadURL(snapshot.ref);
         
         return downloadURL;

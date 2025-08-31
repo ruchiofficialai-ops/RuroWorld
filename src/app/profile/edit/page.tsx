@@ -31,8 +31,8 @@ export default function EditProfilePage() {
   const [isPrivate, setIsPrivate] = useState(false);
   
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
-  const [croppedImageBlob, setCroppedImageBlob] = useState<Blob | null>(null);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [croppedImageFile, setCroppedImageFile] = useState<File | null>(null);
+  const [previewImage, setPreviewImage] useState<string | null>(null);
   
   const [isSaving, setIsSaving] = useState(false);
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
@@ -73,6 +73,13 @@ export default function EditProfilePage() {
       setImageToCrop(URL.createObjectURL(file));
     }
   };
+  
+  const onCropComplete = (blob: Blob) => {
+    const file = new File([blob], 'profile_picture.jpg', { type: 'image/jpeg' });
+    setCroppedImageFile(file);
+    setPreviewImage(URL.createObjectURL(file));
+    setImageToCrop(null);
+  }
 
   const handleUsernameChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const newUsername = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
@@ -104,10 +111,9 @@ export default function EditProfilePage() {
       const userRef = doc(db, 'users', user.uid);
       let photoURL = userData.photoURL;
 
-      if (croppedImageBlob) {
-        const imageFile = new File([croppedImageBlob], 'profile.jpg', { type: 'image/jpeg' });
+      if (croppedImageFile) {
         const imagePath = `profile_pictures/${user.uid}`;
-        photoURL = await uploadFile(imageFile, imagePath);
+        photoURL = await uploadFile(croppedImageFile, imagePath);
       }
       
       const usernameChanged = username !== userData.username;
@@ -150,11 +156,7 @@ export default function EditProfilePage() {
       return (
         <ImageCropper 
           imageSrc={imageToCrop}
-          onCropComplete={(blob) => {
-            setCroppedImageBlob(blob);
-            setPreviewImage(URL.createObjectURL(blob));
-            setImageToCrop(null);
-          }}
+          onCropComplete={onCropComplete}
           onCancel={() => {
             setImageToCrop(null);
           }}
