@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -116,7 +117,7 @@ export default function AIFriendPage() {
                                     )}
                                     <div className={cn(
                                         "p-3 rounded-2xl max-w-sm sm:max-w-md",
-                                        msg.role === 'user' ? "animated-gradient-background text-primary-foreground rounded-br-none" : "bg-muted rounded-bl-none"
+                                        msg.role === 'user' ? "animated-gradient-background text-primary-foreground rounded-br-none" : "animated-gradient-background text-primary-foreground rounded-bl-none"
                                     )}>
                                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                     </div>
