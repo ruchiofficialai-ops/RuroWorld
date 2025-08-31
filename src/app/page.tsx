@@ -53,10 +53,10 @@ export default function Home() {
             avatarUrl: data.authorAvatarUrl
           }
         } as Post
-      }).filter(post => post.type !== 'reel' && post.type !== 'long-video'); // Filter out all videos
+      }).filter(post => post.type === 'image' || post.type === 'text'); // Only show image and text posts
       
       if (postsData.length === 0) {
-        setFeedPosts(dummyPosts.filter(p => p.type !== 'reel' && p.type !== 'long-video'));
+        setFeedPosts(dummyPosts.filter(p => p.type === 'image' || p.type === 'text'));
       } else {
         setFeedPosts(postsData);
       }
