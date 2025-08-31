@@ -20,13 +20,14 @@ export default function ReelsPage() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"), 
-      where("type", "==", "reel"),
       orderBy("createdAt", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-      setReelPosts(postsData);
+      // Filter for reels on the client-side to avoid complex index requirement
+      const reelOnlyPosts = postsData.filter(p => p.type === 'reel');
+      setReelPosts(reelOnlyPosts);
       setLoading(false);
     });
 
