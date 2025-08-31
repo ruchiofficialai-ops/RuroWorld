@@ -76,12 +76,14 @@ export default function InboxPage() {
 
         const chatsQuery = query(
             collection(db, `chats`), 
-            where('participants', 'array-contains', currentUser.uid),
-            orderBy('lastMessageTimestamp', 'desc')
+            where('participants', 'array-contains', currentUser.uid)
+            // Note: The orderBy clause was removed to prevent a Firestore index error.
+            // Sorting is now handled on the client-side after fetching.
+            // orderBy('lastMessageTimestamp', 'desc')
         );
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
-            const chatsData: Chat[] = await Promise.all(snapshot.docs.map(async d => {
+            let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async d => {
                 const chatData = d.data();
                 const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
                 const otherUser = await getUser(otherUserId);
@@ -92,6 +94,11 @@ export default function InboxPage() {
                     otherUser,
                 } as Chat;
             }));
+            
+            // Sort chats client-side
+            chatsData.sort((a, b) => 
+                (b.lastMessageTimestamp?.toMillis() || 0) - (a.lastMessageTimestamp?.toMillis() || 0)
+            );
             
             setChats(chatsData.filter(c => c.otherUser)); // Only show chats where other user was found
             setLoadingChats(false);
