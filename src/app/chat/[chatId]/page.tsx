@@ -3,12 +3,12 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
-import { useEffect, useState, useRef } from "react";
-import { doc, getDoc, collection, query, onSnapshot, orderBy, where, getDocs, Timestamp } from "firebase/firestore";
+import { useEffect, useState, useRef, ChangeEvent } from "react";
+import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser } from "@/lib/firebase-actions";
-import type { UserData, Comment as MessageType } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
+import type { UserData, Comment as MessageType, Post } from "@/types";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -18,15 +18,102 @@ import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Image from 'next/image';
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { uploadFile } from "@/lib/storage-service";
+import Link from 'next/link';
+
+const SharedPostBubble = ({ post }: { post: Post }) => {
+     let linkHref = `/post/${post.id}`;
+     let Icon = ImageIcon;
+
+    switch (post.type) {
+        case 'long-video':
+            linkHref = `/watch/${post.id}`;
+            Icon = VideoIcon;
+            break;
+        case 'reel':
+            linkHref = `/reels`; // Or a dedicated reel view
+            Icon = VideoIcon;
+            break;
+        case 'text':
+            Icon = ImageIcon; // Or a text icon
+            break;
+    }
+
+    return (
+        <Link href={linkHref} className="block w-full max-w-sm rounded-lg overflow-hidden border bg-card text-card-foreground shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-3 p-3">
+                <div className="relative w-20 h-20 flex-shrink-0 bg-muted rounded-md overflow-hidden">
+                    {post.imageUrl ? (
+                        <Image src={post.imageUrl} alt={post.title || 'Shared Post'} fill className="object-cover" />
+                    ) : (
+                        <div className="flex items-center justify-center h-full">
+                           <Icon className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                    )}
+                </div>
+                <div className="flex-1 overflow-hidden">
+                    <p className="font-bold truncate">{post.title || 'Shared Post'}</p>
+                    <p className="text-sm text-muted-foreground truncate">{post.textContent?.substring(0, 50) || `from @${post.authorUsername}`}</p>
+                </div>
+            </div>
+        </Link>
+    )
+}
+
+const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' }) => {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <div className="relative w-64 h-64 cursor-pointer">
+                    {type === 'image' ? (
+                        <Image src={url} alt="Shared media" fill className="object-cover rounded-lg" />
+                    ) : (
+                        <video src={url} className="w-full h-full object-cover rounded-lg" />
+                    )}
+                </div>
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl p-0">
+                 {type === 'image' ? (
+                    <Image src={url} alt="Shared media" width={1000} height={1000} className="w-full h-auto object-contain rounded-lg" />
+                ) : (
+                    <video src={url} controls autoPlay className="w-full h-auto rounded-lg" />
+                )}
+            </DialogContent>
+        </Dialog>
+    )
+}
 
 const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
+    
+    if (message.sharedPost) {
+        return (
+             <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
+                <div className="p-2 bg-transparent">
+                     <SharedPostBubble post={message.sharedPost} />
+                </div>
+            </div>
+        )
+    }
+
+    if (message.mediaUrl && message.mediaType) {
+         return (
+             <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
+                <div className="p-2 bg-transparent">
+                    <MediaBubble url={message.mediaUrl} type={message.mediaType as 'image' | 'video'} />
+                </div>
+            </div>
+         )
+    }
+
     return (
         <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
             <div className={cn(
                 "p-3 rounded-2xl max-w-sm sm:max-w-md",
                 isOwnMessage ? "bg-primary text-primary-foreground rounded-br-none" : "bg-muted rounded-bl-none"
             )}>
-                <p className="text-sm">{message.text}</p>
+                <p className="text-sm whitespace-pre-wrap">{message.text}</p>
                  <p className="text-xs mt-1 opacity-70 text-right">
                     {message.createdAt ? format(message.createdAt.toDate(), 'p') : 'sending...'}
                 </p>
@@ -52,22 +139,40 @@ const DateSeparator = ({ date }: { date: Date }) => {
   );
 };
 
+const MediaPreview = ({ file, onRemove }: { file: File, onRemove: () => void }) => {
+    const previewUrl = URL.createObjectURL(file);
+    const isImage = file.type.startsWith('image/');
+    return (
+         <div className="relative w-24 h-24 rounded-lg overflow-hidden border p-1">
+             {isImage ? (
+                <Image src={previewUrl} alt="Preview" fill className="object-cover rounded-md" />
+             ) : (
+                <video src={previewUrl} className="w-full h-full object-cover rounded-md" />
+             )}
+            <Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 z-10" onClick={onRemove}>
+                <X className="h-4 w-4" />
+            </Button>
+        </div>
+    )
+}
 
 export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
-    const { user: currentUser, userData: currentUserData } = useUser();
+    const { user: currentUser } = useUser();
     const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
     const [messages, setMessages] = useState<MessageType[]>([]);
     const [newMessage, setNewMessage] = useState('');
+    const [mediaFile, setMediaFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(true);
     const [chatIdState, setChatIdState] = useState<string | null>(null);
     const [isBlockedByMe, setIsBlockedByMe] = useState(false);
     const [isBlockedByOther, setIsBlockedByOther] = useState(false);
     
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -119,16 +224,35 @@ export default function ChatPage() {
     }, [chatId, currentUser, router]);
 
     const handleSendMessage = async () => {
-        if (!newMessage.trim() || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
+        if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
         
         const text = newMessage;
+        const file = mediaFile;
+
         setNewMessage('');
+        setMediaFile(null);
         
         try {
-            await sendMessage(chatIdState, currentUser.uid, otherUser.uid, text);
+            let mediaInfo: { url: string; type: 'image' | 'video' } | null = null;
+            if (file) {
+                 const mediaPath = `chats/${chatIdState}/media/${Date.now()}_${file.name}`;
+                 const url = await uploadFile(file, mediaPath);
+                 mediaInfo = { url, type: file.type.startsWith('image/') ? 'image' : 'video' };
+            }
+
+            await sendMessage({
+                chatId: chatIdState, 
+                senderId: currentUser.uid, 
+                receiverId: otherUser.uid, 
+                text,
+                mediaUrl: mediaInfo?.url,
+                mediaType: mediaInfo?.type,
+            });
         } catch (error) {
             console.error("Error sending message: ", error);
             setNewMessage(text);
+            setMediaFile(file);
+            toast({ title: "Failed to send", description: "Please try again.", variant: 'destructive'});
         }
     }
     
@@ -150,9 +274,20 @@ export default function ChatPage() {
              toast({ title: 'Action Failed', description: `Could not ${isBlockedByMe ? 'unblock' : 'block'} user.`, variant: 'destructive' });
         }
     }
+    
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+                setMediaFile(file);
+            } else {
+                toast({ title: "Unsupported file", description: "Please select an image or video.", variant: 'destructive' })
+            }
+        }
+    }
 
 
-    if (loading || !otherUser || !currentUserData) {
+    if (loading || !otherUser) {
         return (
             <div className="flex flex-col h-screen">
                 <header className="flex items-center gap-4 border-b p-3">
@@ -266,20 +401,29 @@ export default function ChatPage() {
                         </AlertDescription>
                     </Alert>
                 ) : (
-                    <div className="flex items-center gap-2">
-                        <Input 
-                            placeholder="Type a message..." 
-                            className="flex-1"
-                            value={newMessage}
-                            onChange={(e) => setNewMessage(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                        />
-                        <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim()}>
-                            <Send className="h-4 w-4" />
-                        </Button>
+                    <div className="space-y-2">
+                        {mediaFile && <MediaPreview file={mediaFile} onRemove={() => setMediaFile(null)} />}
+                        <div className="flex items-center gap-2">
+                            <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
+                             <Button size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()}>
+                                <Paperclip className="h-5 w-5" />
+                            </Button>
+                            <Input 
+                                placeholder="Type a message..." 
+                                className="flex-1"
+                                value={newMessage}
+                                onChange={(e) => setNewMessage(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                            />
+                            <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim() && !mediaFile}>
+                                <Send className="h-4 w-4" />
+                            </Button>
+                        </div>
                     </div>
                 )}
             </footer>
         </div>
     );
 }
+
+    

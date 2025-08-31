@@ -77,10 +77,11 @@ export interface FollowRequest {
 
 export interface AppNotification {
     id: string;
-    type: 'like' | 'comment' | 'follow' | 'follow_accepted';
+    type: 'like' | 'comment' | 'follow' | 'follow_accepted' | 'message';
     fromUser?: UserData; // The user who performed the action
     post?: Post;
     postId?: string;
+    chatId?: string;
     read: boolean;
     createdAt: Timestamp;
 }
@@ -90,12 +91,15 @@ export interface Comment {
     author?: UserData; // Embedded author data
     authorId?: string;
     senderId?: string; // For messages
-    text: string;
+    text?: string;
     createdAt: Timestamp;
     likesCount?: number;
     repliesCount?: number;
     parentId?: string | null;
     replies?: Comment[];
+    mediaUrl?: string;
+    mediaType?: 'image' | 'video';
+    sharedPost?: Post;
 }
 
 export interface OfflineVideo {
@@ -104,3 +108,5 @@ export interface OfflineVideo {
     videoBlob: Blob;
     downloadedAt: Date;
 }
+
+    

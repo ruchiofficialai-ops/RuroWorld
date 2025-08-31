@@ -27,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { TermsOfServiceDialog } from "../terms-of-service-dialog";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -113,7 +114,7 @@ const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAc
     )
 }
 
-const GeneralNotificationItem = ({ notification }: { notification: AppNotification }) => {
+const GeneralNotificationItem = ({ notification, onNotificationClick }: { notification: AppNotification, onNotificationClick: (notif: AppNotification) => void }) => {
     let Icon = Heart;
     let message = '';
     let iconClass = '';
@@ -139,6 +140,11 @@ const GeneralNotificationItem = ({ notification }: { notification: AppNotificati
             message = 'accepted your follow request.';
             iconClass = 'text-green-500';
             break;
+        case 'message':
+            Icon = MessageCircle;
+            message = 'sent you a new message.';
+            iconClass = 'text-blue-500';
+            break;
         default:
             return null;
     }
@@ -146,7 +152,7 @@ const GeneralNotificationItem = ({ notification }: { notification: AppNotificati
     const timeAgo = notification.createdAt ? formatDistanceToNow(notification.createdAt.toDate(), { addSuffix: true }) : '';
 
     return (
-      <div className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted">
+      <div className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted cursor-pointer" onClick={() => onNotificationClick(notification)}>
         <Icon className={`h-5 w-5 mt-2 flex-shrink-0 ${iconClass}`} />
         <div className="flex-1">
           <p className="text-sm">
@@ -168,6 +174,7 @@ const GeneralNotificationItem = ({ notification }: { notification: AppNotificati
 
 export const NotificationsPanel = () => {
     const { user } = useUser();
+    const router = useRouter();
     const [requests, setRequests] = useState<FollowRequest[]>([]);
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [open, setOpen] = useState(false);
@@ -217,6 +224,18 @@ export const NotificationsPanel = () => {
     const handleAction = () => {
         // onSnapshot will handle the UI update
     }
+
+    const handleNotificationClick = (notif: AppNotification) => {
+        setOpen(false); // Close panel
+        if (notif.type === 'message' && notif.chatId) {
+            const otherUserId = notif.chatId.replace(user!.uid, '').replace('_', '');
+            router.push(`/chat/${otherUserId}`);
+        } else if ((notif.type === 'like' || notif.type === 'comment') && notif.postId) {
+            router.push(`/post/${notif.postId}`);
+        } else if ((notif.type === 'follow' || notif.type === 'follow_accepted') && notif.fromUser) {
+            router.push(`/profile/${notif.fromUser.uid}`);
+        }
+    }
     
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -241,7 +260,7 @@ export const NotificationsPanel = () => {
                             if (item.type === 'follow_request') {
                                 return <FollowRequestItem key={item.id} request={item as FollowRequest} onAction={handleAction} />;
                             }
-                            return <GeneralNotificationItem key={item.id} notification={item as AppNotification} />;
+                            return <GeneralNotificationItem key={item.id} notification={item as AppNotification} onNotificationClick={handleNotificationClick} />;
                         })
                     ) : (
                         <p className="text-center text-muted-foreground">No new notifications.</p>
@@ -319,3 +338,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    

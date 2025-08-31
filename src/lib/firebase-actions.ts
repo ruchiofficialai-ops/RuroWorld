@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs } from 'firebase/firestore';
 import type { Post, UserData } from '@/types';
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
@@ -209,18 +209,41 @@ export async function addComment(
     await batch.commit();
 }
 
+interface SendMessageParams {
+    chatId: string;
+    senderId: string;
+    receiverId: string;
+    text?: string;
+    mediaUrl?: string;
+    mediaType?: 'image' | 'video';
+    sharedPost?: Post;
+}
 
-export async function sendMessage(chatId: string, senderId: string, receiverId: string, text: string) {
+export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl, mediaType, sharedPost }: SendMessageParams) {
   const chatRef = doc(db, 'chats', chatId);
   const messageCollectionRef = collection(chatRef, 'messages');
   const newMessageRef = doc(messageCollectionRef);
 
   const batch = writeBatch(db);
+  
+  let lastMessageText = text || '';
+  if (mediaUrl) lastMessageText = mediaType === 'image' ? 'Sent an image' : 'Sent a video';
+  if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
 
   // Add the new message
   batch.set(newMessageRef, {
     senderId,
     text,
+    mediaUrl,
+    mediaType,
+    sharedPost: sharedPost ? { // Store a lightweight version of the post
+        id: sharedPost.id,
+        type: sharedPost.type,
+        title: sharedPost.title || null,
+        textContent: sharedPost.textContent || null,
+        imageUrl: sharedPost.imageUrl || null,
+        authorUsername: sharedPost.authorUsername || null,
+    } : null,
     createdAt: serverTimestamp(),
     isRead: false,
   });
@@ -228,10 +251,21 @@ export async function sendMessage(chatId: string, senderId: string, receiverId: 
   // Update the chat document with metadata for easy querying in chat lists
   batch.set(chatRef, {
     participants: [senderId, receiverId],
-    lastMessage: text,
+    lastMessage: lastMessageText,
     lastMessageTimestamp: serverTimestamp(),
     lastMessageSenderId: senderId,
   }, { merge: true });
+
+  // Add a general notification for the receiver
+  const notificationRef = doc(collection(db, `users/${receiverId}/notifications`));
+  batch.set(notificationRef, {
+    type: 'message',
+    fromUserId: senderId,
+    chatId: chatId,
+    read: false,
+    createdAt: serverTimestamp()
+  })
+
 
   await batch.commit();
 }
@@ -246,3 +280,18 @@ export async function unblockUser(currentUserId: string, targetUserId: string) {
     const blockRef = doc(db, `users/${currentUserId}/blocked`, targetUserId);
     await deleteDoc(blockRef);
 }
+
+
+export async function getFollowers(userId: string): Promise<UserData[]> {
+  const followersRef = collection(db, `users/${userId}/following`);
+  const snapshot = await getDocs(followersRef);
+  const userIds = snapshot.docs.map(doc => doc.id);
+  
+  if (userIds.length === 0) return [];
+
+  const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
+  const userDocs = await getDocs(usersQuery);
+  return userDocs.docs.map(doc => doc.data() as UserData);
+}
+
+    

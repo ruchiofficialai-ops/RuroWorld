@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, PlayCircle, Bookmark, Flag, Youtube, Download } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Youtube, Download } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { SharePostDialog } from "./share-post-dialog";
 
 
 async function downloadFile(url: string, filename: string) {
@@ -56,6 +57,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!post?.id) return;
@@ -182,6 +184,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
 
   return (
+    <>
     <Card className={cn(cardClasses, className)}>
       {isReel && post.videoUrl && (
         <video 
@@ -235,7 +238,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick}>
               <MessageCircle className="h-6 w-6" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Share post">
+            <Button variant="ghost" size="icon" aria-label="Share post" onClick={() => setIsShareDialogOpen(true)}>
               <Send className="h-6 w-6" />
             </Button>
             <div className="flex-1"></div>
@@ -264,5 +267,15 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         </div>
       </CardFooter>
     </Card>
+
+     {isShareDialogOpen && (
+        <SharePostDialog
+            post={post}
+            onClose={() => setIsShareDialogOpen(false)}
+        />
+     )}
+    </>
   );
 }
+
+    
