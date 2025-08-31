@@ -118,7 +118,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-lg border bg-card";
+    : "rounded-lg border bg-card text-card-foreground shadow-sm";
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
@@ -215,7 +215,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
       
       {!isReel && <PostContent />}
 
-      <CardFooter className="flex flex-col items-start p-3 sm:p-4 gap-2">
+      <CardFooter className={cn("flex flex-col items-start gap-2 p-3 sm:p-4", isReel ? "flex-1 justify-end" : "")}>
         <div className="flex w-full items-center gap-1">
             <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
@@ -236,8 +236,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             <p className="text-sm font-semibold">
               {likesCount.toLocaleString()} likes
             </p>
-            {hasTextContent && !isReel && (
-              <p className="text-sm">
+             {hasTextContent && (isDetailedView || !isReel) && (
+              <p className="text-sm mt-1">
                 <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline">{post.authorUsername}</Link>
                 <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
               </p>

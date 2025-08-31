@@ -20,8 +20,23 @@ import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 
+const getGridItemClass = (index: number) => {
+    // This pattern repeats every 8 items to create a varied but consistent layout
+    const pattern = [
+        'col-span-4 row-span-4', // big
+        'col-span-2 row-span-2', // small
+        'col-span-2 row-span-2', // small
+        'col-span-4 row-span-2', // wide
+        'col-span-2 row-span-4', // tall
+        'col-span-2 row-span-2', // small
+        'col-span-2 row-span-2', // small
+        'col-span-4 row-span-2', // wide
+    ];
+    return pattern[index % pattern.length];
+};
 
-const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post: Post) => void }) => {
+
+const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
   const isVideo = post.type === 'reel' || post.type === 'long-video';
   
   const Wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -31,19 +46,12 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post
     return <div onClick={() => onPostClick(post)}>{children}</div>
   }
 
-  const getGridItemClass = (postType: Post['type']) => {
-    if (postType === 'long-video') {
-      return "col-span-2 row-span-2";
-    }
-    return "";
-  }
-
   return (
     <Wrapper>
       <div 
         className={cn(
-            "relative w-full h-full overflow-hidden rounded-md group cursor-pointer", 
-            getGridItemClass(post.type)
+            "relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", 
+            className
         )}
       >
         {(post.type === 'image' || isVideo) && post.imageUrl && (
@@ -65,8 +73,11 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post
             </div>
         )}
         {post.type === 'text' && (
-          <div className="flex h-full w-full items-center justify-center bg-primary/10 p-4 transition-colors group-hover:bg-primary/20">
-            <Type className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
+          <div 
+            className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:bg-primary/20"
+            style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor}}
+          >
+            <Type className="h-6 w-6 sm:h-8 sm:w-8" />
           </div>
         )}
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -87,8 +98,8 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post, onPostClick: (post
 };
 
 const ExploreGridSkeleton = () => (
-  <div className="grid grid-cols-4 auto-rows-[150px] gap-1">
-    {[...Array(12)].map((_, i) => <Skeleton key={i} className="w-full h-full" />)}
+  <div className="grid grid-cols-8 auto-rows-[100px] gap-2">
+    {[...Array(8)].map((_, i) => <Skeleton key={i} className={cn("w-full h-full rounded-lg", getGridItemClass(i))} />)}
   </div>
 );
 
@@ -210,29 +221,28 @@ export default function ExplorePage() {
             )}
 
             <TabsContent value="posts">
-                <Card className="glass-card border-none shadow-lg overflow-hidden">
-                    <CardContent className="p-0.5 sm:p-1">
-                    {loading ? (
-                        <ExploreGridSkeleton />
-                    ) : filteredPosts.length > 0 ? (
-                        <div className="grid grid-cols-4 auto-rows-[150px] gap-1">
-                        {filteredPosts.map((post) => (
-                            <ExploreGridItem 
-                              key={post.id} 
-                              post={post} 
-                              onPostClick={handlePostClick}
-                            />
-                        ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-20">
-                          <p className="text-muted-foreground">
-                            {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
-                          </p>
-                        </div>
-                    )}
-                    </CardContent>
-                </Card>
+              <div className="w-full">
+                {loading ? (
+                    <ExploreGridSkeleton />
+                ) : filteredPosts.length > 0 ? (
+                    <div className="grid grid-cols-8 auto-rows-[100px] gap-2">
+                    {filteredPosts.map((post, index) => (
+                        <ExploreGridItem 
+                          key={post.id} 
+                          post={post} 
+                          onPostClick={handlePostClick}
+                          className={getGridItemClass(index)}
+                        />
+                    ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-20">
+                      <p className="text-muted-foreground">
+                        {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
+                      </p>
+                    </div>
+                )}
+              </div>
             </TabsContent>
             
             <TabsContent value="users">
@@ -270,8 +280,8 @@ export default function ExplorePage() {
                   <video src={selectedPost.videoUrl} autoPlay loop muted playsInline className="w-full h-full object-contain" />
                 )}
                  {selectedPost.type === 'text' && (
-                  <div className="p-8">
-                    <p className="text-xl sm:text-2xl text-white whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
+                  <div className="p-8" style={{ backgroundColor: selectedPost.style?.backgroundColor, color: selectedPost.style?.textColor }}>
+                    <p className="text-xl sm:text-2xl whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
                   </div>
                 )}
               </div>
@@ -293,5 +303,3 @@ export default function ExplorePage() {
     </main>
   );
 }
-
-    
