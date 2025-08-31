@@ -28,6 +28,15 @@ import { SharePostDialog } from "./share-post-dialog";
 import { cartoonPosts } from "@/lib/dummy-data";
 import { VerifiedTick } from "./verified-tick";
 
+interface Bubble {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+  shape: 'heart' | 'circle';
+  key: number;
+}
+
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
   const { toast } = useToast();
@@ -38,7 +47,10 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
   const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
-  
+
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  let bubbleCounter = 0;
+
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
 
   useEffect(() => {
@@ -68,9 +80,31 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
     return () => unsubscribe();
   }, [post?.id, user, isDummyPost]);
+  
+  const createBubbles = (shape: 'heart' | 'circle') => {
+    const newBubbles = Array.from({ length: 10 }).map(() => {
+      bubbleCounter++;
+      return {
+        id: bubbleCounter,
+        shape,
+        key: Date.now() + Math.random(),
+        '--x-end': `${(Math.random() - 0.5) * 60}px`,
+        '--rotate-end': `${(Math.random() - 0.5) * 360}deg`
+      }
+    });
+    setBubbles(prev => [...prev, ...newBubbles]);
+    setTimeout(() => {
+        setBubbles([]);
+    }, 1500)
+  }
 
-  const handleLikeClick = async () => {
+  const handleLikeClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!user || !post || isDummyPost) return;
+    
+    // Trigger heart animation only when liking, not unliking.
+    if (!isLiked) {
+      createBubbles('heart');
+    }
     
     setIsLiked(!isLiked);
     setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
@@ -83,6 +117,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   };
   
   const handleDownload = async () => {
+     createBubbles('circle');
     if (post.type === 'long-video' || post.type === 'reel') {
         if (post.videoUrl) {
             toast({ title: 'Saving for Offline...' });
@@ -115,12 +150,18 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const handleCommentClick = () => {
     if(isDummyPost) return;
+    createBubbles('circle');
     if (post.type === 'long-video') {
          router.push(`/watch/${post.id}#comments`);
     } else {
          router.push(`/post/${post.id}#comments`);
     }
   };
+  
+  const handleShareClick = () => {
+      createBubbles('circle');
+      setIsShareDialogOpen(true)
+  }
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
   
@@ -219,18 +260,30 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
       <CardFooter className={cn("flex flex-col items-start gap-2 p-3")}>
         <div className="flex w-full items-center gap-1">
-            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} disabled={isDummyPost}>
+            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} disabled={isDummyPost} className="relative">
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
+               {bubbles.filter(b => b.shape === 'heart').map(bubble => (
+                  <div key={bubble.key} className="interactive-bubble heart-shape" style={bubble as any} />
+                ))}
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick} disabled={isDummyPost}>
+            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick} disabled={isDummyPost} className="relative">
               <MessageCircle className="h-6 w-6" />
+               {bubbles.filter(b => b.shape === 'circle').map(bubble => (
+                    <div key={bubble.key} className="interactive-bubble glass-bubble" style={{width: '10px', height: '10px', ...bubble as any}} />
+               ))}
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Share post" onClick={() => setIsShareDialogOpen(true)} disabled={isDummyPost}>
+            <Button variant="ghost" size="icon" aria-label="Share post" onClick={handleShareClick} disabled={isDummyPost} className="relative">
               <Send className="h-6 w-6" />
+               {bubbles.filter(b => b.shape === 'circle').map(bubble => (
+                    <div key={bubble.key} className="interactive-bubble glass-bubble" style={{width: '10px', height: '10px', ...bubble as any}} />
+               ))}
             </Button>
             <div className="flex-1"></div>
-            <Button variant="ghost" size="icon" aria-label="Save post" disabled={isDummyPost}>
+            <Button variant="ghost" size="icon" aria-label="Save post" disabled={isDummyPost} onClick={() => createBubbles('circle')} className="relative">
                 <Bookmark className="h-6 w-6" />
+                {bubbles.filter(b => b.shape === 'circle').map(bubble => (
+                    <div key={bubble.key} className="interactive-bubble glass-bubble" style={{width: '10px', height: '10px', ...bubble as any}} />
+               ))}
             </Button>
         </div>
         
@@ -238,13 +291,13 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             <p className="text-sm font-semibold">
               {likesCount.toLocaleString()} likes
             </p>
-             {hasTextContent && (
-              <p className="text-sm mt-1">
-                <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1">
-                    {post.authorUsername}
-                </Link>
-                <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
-              </p>
+             {hasTextContent && !isDetailedView && (
+                <p className="text-sm mt-1 line-clamp-2">
+                    <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1">
+                        {post.authorUsername}
+                    </Link>
+                    <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
+                </p>
             )}
             {!isDetailedView && commentsCount > 0 && 
               <button onClick={handleCommentClick} className="w-full text-left" disabled={isDummyPost}>

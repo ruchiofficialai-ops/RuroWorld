@@ -248,5 +248,62 @@
       opacity: 0;
     }
   }
+
+  /* Interactive Bubble Animation */
+  .interactive-bubble {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: float-up 1.5s ease-out forwards;
+    z-index: 10;
+  }
+
+  .glass-bubble {
+    background: hsla(var(--accent), 0.2);
+    border: 1px solid hsla(var(--accent), 0.4);
+    backdrop-filter: blur(2px);
+  }
+  
+  .heart-shape {
+    background-color: hsla(var(--primary), 0.7);
+    height: 10px;
+    width: 10px;
+    transform: rotate(-45deg);
+    border-radius: 0;
+    border: 1px solid hsla(var(--primary), 0.9);
+  }
+  .heart-shape::before,
+  .heart-shape::after {
+    content: "";
+    background-color: hsla(var(--primary), 0.7);
+    border-radius: 50%;
+    height: 10px;
+    width: 10px;
+    position: absolute;
+    border: 1px solid hsla(var(--primary), 0.9);
+  }
+  .heart-shape::before {
+    top: -5px;
+    left: 0;
+  }
+  .heart-shape::after {
+    top: 0;
+    left: 5px;
+  }
+
+  @keyframes float-up {
+    0% {
+      opacity: 1;
+      transform: translateY(0) translateX(-50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-100px) translateX(var(--x-end, -50%)) scale(0.5) rotate(var(--rotate-end, 0deg));
+    }
+  }
+
 }
+
 
