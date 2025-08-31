@@ -97,23 +97,28 @@ interface StoryCircleProps {
 
 const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
   const user = story?.user || currentUser;
-
   if (!user) return null;
 
+  const hasStory = !isCurrentUser && story;
+
   return (
-    <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-16 sm:w-20" onClick={onClick}>
-      <div className="relative">
-        <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border-2 border-transparent group-hover:border-primary transition-all duration-300">
-          <AvatarImage src={user.avatarUrl} alt={user.username} data-ai-hint="portrait person" />
-          <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+    <div className="flex flex-col items-center space-y-2 cursor-pointer group w-20 sm:w-24" onClick={onClick}>
+      <div 
+        className={`
+          relative rounded-full p-1
+          ${hasStory ? 'bg-gradient-to-tr from-primary to-accent' : ''}
+        `}
+      >
+        <div className="p-0.5 bg-background rounded-full">
+            <Avatar className="h-16 w-16 sm:h-20 sm:w-20 transition-transform group-hover:scale-95 duration-300">
+                <AvatarImage src={user.avatarUrl} alt={user.username} data-ai-hint="portrait person" />
+                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+        </div>
         {isCurrentUser && (
-          <div className="absolute bottom-0 right-0 bg-background rounded-full">
-            <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-          </div>
-        )}
-        {!isCurrentUser && story && (
-            <div className="absolute inset-0 rounded-full ring-2 ring-offset-2 ring-offset-background ring-accent group-hover:ring-primary transition-all duration-300" />
+            <div className="absolute bottom-1 right-1 bg-background rounded-full p-0.5">
+                <PlusCircle className="h-5 w-5 text-primary" />
+            </div>
         )}
       </div>
       <p className="text-xs font-medium truncate w-full text-center">
@@ -122,6 +127,7 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
     </div>
   );
 };
+
 
 interface StoriesBarProps {
   stories: Story[];
@@ -141,7 +147,7 @@ export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
 
   return (
     <>
-      <div className="w-full py-2 sm:py-4 border-b border-border/50 bg-background sm:glass-card sm:rounded-lg">
+      <div className="w-full py-2 sm:py-4 border-b border-border/50 bg-background/50 sm:rounded-lg">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex w-max space-x-4 px-4">
             <StoryCircle isCurrentUser currentUser={currentUser} onClick={() => alert('Add to your story')} />
