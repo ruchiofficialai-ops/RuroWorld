@@ -2,7 +2,7 @@
 'use server';
 
 import { storage } from './firebase';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, type UploadMetadata } from 'firebase/storage';
 
 /**
  * Uploads a file to the configured storage service.
@@ -16,10 +16,15 @@ export async function uploadFile(file: File | Blob, path: string): Promise<strin
         // 1. Get a reference to the storage location
         const storageRef = ref(storage, path);
 
-        // 2. Start the resumable upload
-        const uploadTask = uploadBytesResumable(storageRef, file);
+        // 2. Create metadata object, crucial for blobs
+        const metadata: UploadMetadata = {
+            contentType: file.type,
+        };
 
-        // 3. Monitor the upload state
+        // 3. Start the resumable upload
+        const uploadTask = uploadBytesResumable(storageRef, file, metadata);
+
+        // 4. Monitor the upload state
         uploadTask.on('state_changed',
             (snapshot) => {
                 // You can observe progress here if needed
