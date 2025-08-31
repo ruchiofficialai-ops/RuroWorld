@@ -5,7 +5,8 @@ import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
- * Uploads a file to Firebase Storage via a server action to bypass CORS issues.
+ * Uploads a file to Firebase Storage via a server action.
+ * This is the robust way to handle uploads to bypass client-side CORS issues.
  * @param file The file to upload.
  * @param path The desired path in the storage bucket.
  * @returns The public download URL of the uploaded file.

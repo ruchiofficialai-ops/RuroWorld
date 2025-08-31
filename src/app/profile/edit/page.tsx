@@ -32,7 +32,7 @@ export default function EditProfilePage() {
   
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
   const [croppedImageFile, setCroppedImageFile] = useState<File | null>(null);
-  const [previewImage, setPreviewImage] useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   
   const [isSaving, setIsSaving] = useState(false);
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
