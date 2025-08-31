@@ -5,12 +5,13 @@ import { useState, useEffect, useRef } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const ReelSkeleton = () => (
     <div className="h-full w-full snap-center flex-shrink-0 relative bg-black">
@@ -129,6 +130,7 @@ export default function ReelsPage() {
     const [reels, setReels] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [lastVisible, setLastVisible] = useState<any>(null);
+    const router = useRouter();
 
     const fetchReels = async () => {
         setLoading(true);
@@ -155,6 +157,11 @@ export default function ReelsPage() {
 
     return (
         <div className="h-screen w-screen bg-black overflow-hidden relative">
+           <header className="absolute top-0 left-0 z-20 p-4">
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="bg-black/30 hover:bg-black/50 text-white">
+                    <ArrowLeft className="h-6 w-6" />
+                </Button>
+           </header>
            <div className="h-full w-full snap-y snap-mandatory overflow-y-auto">
              {reels.map(reel => (
                 <Reel key={reel.id} post={reel} />
