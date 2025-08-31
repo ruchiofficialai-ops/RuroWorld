@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, Bot } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
@@ -34,7 +34,6 @@ const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
-  { href: "/ai-friend", icon: Bot, label: "AI Dost" },
   { href: "/create", icon: PlusSquare, label: "Create" },
   { href: "/reels", icon: Video, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
