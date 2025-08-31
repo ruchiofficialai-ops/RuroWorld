@@ -16,9 +16,11 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import { followUser, unfollowUser, cancelFollowRequest } from "@/lib/firebase-actions";
+import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { UserCard } from "@/components/user-card";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -54,6 +56,17 @@ const PrivateProfileView = () => (
   </div>
 );
 
+const SuggestedUsersSkeleton = () => (
+  <div className="flex space-x-4 p-1">
+    {[...Array(5)].map((_, i) => (
+      <div key={i} className="w-28 flex-shrink-0 space-y-2">
+        <Skeleton className="w-24 h-24 rounded-full mx-auto" />
+        <Skeleton className="h-4 w-20 mx-auto" />
+      </div>
+    ))}
+  </div>
+)
+
 
 export default function ProfilePage() {
   const { user: currentUser, loading: userLoading } = useUser();
@@ -71,6 +84,10 @@ export default function ProfilePage() {
   const [followingCount, setFollowingCount] = useState(0);
 
   const [listType, setListType] = useState<'followers' | 'following' | null>(null);
+
+  const [showSuggestedUsers, setShowSuggestedUsers] = useState(false);
+  const [suggestedUsers, setSuggestedUsers] = useState<UserData[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   
   // Vault access state
   const [clickCount, setClickCount] = useState(0);
@@ -222,6 +239,18 @@ export default function ProfilePage() {
     }, 1000); // Reset after 1 second
   };
 
+  const handleToggleSuggestedUsers = async () => {
+    const newShowState = !showSuggestedUsers;
+    setShowSuggestedUsers(newShowState);
+
+    if (newShowState && suggestedUsers.length === 0) {
+      setLoadingSuggestions(true);
+      const users = await getNewUsers(currentUser?.uid || '');
+      setSuggestedUsers(users);
+      setLoadingSuggestions(false);
+    }
+  };
+
 
   if (loadingProfile || userLoading || !profileUser || !profileUser.username) {
     return (
@@ -317,6 +346,7 @@ export default function ProfilePage() {
                         <Button variant="outline" size="sm" onClick={handleMessage}><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
                     </div>
                   )}
+                   <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
                    <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
                 </div>
                 <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
@@ -332,6 +362,32 @@ export default function ProfilePage() {
             </header>
           </div>
           
+            {showSuggestedUsers && (
+              <div className="border-t py-4">
+                  <h3 className="font-bold text-sm px-4 mb-2">Suggested for you</h3>
+                  {loadingSuggestions ? (
+                    <SuggestedUsersSkeleton />
+                  ) : (
+                    <ScrollArea>
+                      <div className="flex space-x-4 pb-4 px-4">
+                        {suggestedUsers.map(user => (
+                           <div key={user.uid} className="w-28 flex-shrink-0">
+                                <Link href={`/profile/${user.uid}`} className="flex flex-col items-center text-center gap-2">
+                                  <Avatar className="h-20 w-20">
+                                      <AvatarImage src={user.photoURL || undefined} alt={user.username} />
+                                      <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                  </Avatar>
+                                  <span className="text-xs font-semibold truncate w-full">{user.username}</span>
+                                </Link>
+                           </div>
+                        ))}
+                      </div>
+                       <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                  )}
+              </div>
+            )}
+            
             {canViewProfile ? (
               <Tabs defaultValue="posts" className="w-full">
                 <TabsList className="grid w-full grid-cols-4 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
