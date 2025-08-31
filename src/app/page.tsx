@@ -123,7 +123,7 @@ export default function Home() {
         </div>
       </header>
       <main className="flex flex-col items-center p-2 md:p-6">
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="w-full max-w-2xl mx-auto">
           <StoriesBar stories={stories} currentUser={dummyUser} />
            {loading ? (
             <PostFeedSkeleton />
