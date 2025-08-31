@@ -141,7 +141,7 @@ export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
 
   return (
     <>
-      <div className="w-full py-2 sm:py-4 border-b border-border/50 glass-card sm:rounded-lg">
+      <div className="w-full py-2 sm:py-4 border-b border-border/50 bg-background sm:glass-card sm:rounded-lg">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex w-max space-x-4 px-4">
             <StoryCircle isCurrentUser currentUser={currentUser} onClick={() => alert('Add to your story')} />
