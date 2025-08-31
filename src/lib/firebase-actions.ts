@@ -3,7 +3,7 @@
 'use server';
 
 import { db } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia } from '@/types';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -256,8 +256,8 @@ export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl
   if (isVault) {
       // For vault chats, we write the same message to both users' private vault collections
       // This is a denormalized approach for privacy and simplicity.
-      const senderVaultChatRef = collection(db, `users/${senderId}/vault/hiddenChats/${receiverId}/messages`);
-      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault/hiddenChats/${senderId}/messages`);
+      const senderVaultChatRef = collection(db, `users/${senderId}/vault/hiddenChats/users/${receiverId}/messages`);
+      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault/hiddenChats/users/${senderId}/messages`);
       
       const newMessageRefSender = doc(senderVaultChatRef);
       const newMessageRefReceiver = doc(receiverVaultChatRef);
@@ -362,18 +362,17 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 // VAULT FUNCTIONS
 
 export async function hideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats`, targetUserId);
-    // You can store additional metadata if needed, like the timestamp it was hidden
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
     await setDoc(hiddenChatRef, { timestamp: serverTimestamp() });
 }
 
 export async function unhideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats`, targetUserId);
+    const hiddenChatRef = doc(db, `users/${currentUserId}/vault/hiddenChats/users`, targetUserId);
     await deleteDoc(hiddenChatRef);
 }
 
 export async function getHiddenChats(userId: string): Promise<UserData[]> {
-    const ref = collection(db, `users/${userId}/vault/hiddenChats`);
+    const ref = collection(db, `users/${userId}/vault/hiddenChats/users`);
     const snapshot = await getDocs(ref);
     const userIds = snapshot.docs.map(doc => doc.id);
 
