@@ -321,51 +321,46 @@ export default function ProfilePage() {
     <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0">
-          <div className="relative p-4 sm:p-6 lg:p-8">
+          <div className="p-4 sm:p-6 lg:p-8 flex flex-col items-center">
             
-            {isOwnProfile && (
-                <div className="absolute top-4 right-4 flex gap-1">
-                    <Button variant="ghost" size="icon"><Settings className="h-5 w-5"/></Button>
-                    <Button variant="ghost" size="icon" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
-                </div>
-            )}
-
-            <header className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
-              <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
+            <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
                 <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
                 <AvatarFallback>{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="space-y-3 sm:space-y-4 text-center sm:text-left">
-                <div className="flex flex-wrap items-center gap-2 sm:gap-4 justify-center sm:justify-start">
-                  <h1 className="text-xl sm:text-2xl font-light w-full sm:w-auto flex items-center justify-center sm:justify-start gap-2">
-                    {profileUser.username}
-                    {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
-                  </h1>
-                  {isOwnProfile ? (
-                    <div className="flex gap-2">
-                       <Button variant="secondary" size="sm" asChild>
-                        <Link href="/profile/edit">Edit Profile</Link>
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
+            </Avatar>
+
+             <h1 className="text-xl sm:text-2xl font-light mt-4 flex items-center gap-2">
+                {profileUser.username}
+                {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
+              </h1>
+
+            <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base my-4">
+                <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
+                <div className="cursor-pointer" onClick={() => canViewProfile && setListType('followers')}><span className="font-bold">{canViewProfile ? followersCount : 0}</span> followers</div>
+                <div className="cursor-pointer" onClick={() => canViewProfile && setListType('following')}><span className="font-bold">{canViewProfile ? followingCount : 0}</span> following</div>
+            </div>
+
+            <div className="text-center">
+                <p className="font-bold text-sm sm:text-base">{profileUser.displayName}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm">{profileUser.bio || 'No bio yet.'}</p>
+            </div>
+            
+            <div className="flex flex-wrap items-center gap-2 mt-4">
+                {isOwnProfile ? (
+                    <>
+                        <Button variant="secondary" size="sm" asChild>
+                            <Link href="/profile/edit">Edit Profile</Link>
+                        </Button>
+                        <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
+                        <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
+                    </>
+                ) : (
+                    <>
                         {getFollowButton()}
                         <Button variant="outline" size="sm" onClick={handleMessage}><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
-                    </div>
-                  )}
-                   <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
-                </div>
-                <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
-                  <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
-                  <div className="cursor-pointer" onClick={() => canViewProfile && setListType('followers')}><span className="font-bold">{canViewProfile ? followersCount : 0}</span> followers</div>
-                  <div className="cursor-pointer" onClick={() => canViewProfile && setListType('following')}><span className="font-bold">{canViewProfile ? followingCount : 0}</span> following</div>
-                </div>
-                <div>
-                  <p className="font-bold text-sm sm:text-base">{profileUser.displayName}</p>
-                  <p className="text-muted-foreground text-xs sm:text-sm">{profileUser.bio || 'No bio yet.'}</p>
-                </div>
-              </div>
-            </header>
+                    </>
+                )}
+                <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
+            </div>
           </div>
           
             {showSuggestedUsers && (
