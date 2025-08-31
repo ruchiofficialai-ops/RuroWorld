@@ -8,13 +8,15 @@ import { doc, getDoc, collection, query, onSnapshot, orderBy, where, getDocs, Ti
 import { db } from "@/lib/firebase";
 import { sendMessage } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType } from "@/types";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, EyeOff, Timer, Eraser, Share2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format, isToday, isYesterday, formatDistanceToNow, formatDistanceToNowStrict } from 'date-fns';
 import { cn } from "@/lib/utils";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
     return (
@@ -54,6 +56,7 @@ export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
     const { user: currentUser } = useUser();
+    const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
     const [messages, setMessages] = useState<MessageType[]>([]);
@@ -120,6 +123,10 @@ export default function ChatPage() {
             setNewMessage(text);
         }
     }
+    
+    const handleMenuClick = (action: string) => {
+        toast({ title: "Coming Soon!", description: `The "${action}" feature is not yet implemented.`})
+    }
 
 
     if (loading || !otherUser) {
@@ -164,6 +171,49 @@ export default function ChatPage() {
                     <p className="font-bold">{otherUser.displayName}</p>
                     <p className="text-xs text-muted-foreground">{userStatus}</p>
                 </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                            <MoreVertical />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => router.push(`/profile/${otherUser.uid}`)}>
+                            <User className="mr-2 h-4 w-4" />
+                            <span>View Profile</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMenuClick('Change Wallpaper')}>
+                            <Wallpaper className="mr-2 h-4 w-4" />
+                            <span>Change Wallpaper</span>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handleMenuClick('Set Nickname')}>
+                            <UserCog className="mr-2 h-4 w-4" />
+                            <span>Set Nickname</span>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handleMenuClick('Mute Notifications')}>
+                            <BellOff className="mr-2 h-4 w-4" />
+                            <span>Mute Notifications</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMenuClick('Search')}>
+                            <Search className="mr-2 h-4 w-4" />
+                            <span>Search</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleMenuClick('Disappearing Messages')}>
+                            <Timer className="mr-2 h-4 w-4" />
+                            <span>Disappearing Messages</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMenuClick('Clear Chat')}>
+                            <Eraser className="mr-2 h-4 w-4" />
+                            <span>Clear Chat</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleMenuClick('Block User')} className="text-destructive">
+                            <ShieldAlert className="mr-2 h-4 w-4" />
+                            <span>Block User</span>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </header>
             <main className="flex-1 p-4 overflow-y-auto space-y-4">
                  {messages.map((msg) => {
