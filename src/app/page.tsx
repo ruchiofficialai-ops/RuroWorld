@@ -18,9 +18,9 @@ import { Button } from "@/components/ui/button";
 
 
 const PostFeedSkeleton = () => (
-  <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-lg lg:max-w-xl mx-auto px-0 sm:px-4 lg:px-6">
-    <Skeleton className="w-full h-96 rounded-none sm:rounded-2xl" />
-    <Skeleton className="w-full h-80 rounded-none sm:rounded-2xl" />
+  <div className="space-y-8 mt-4">
+    <Skeleton className="w-full h-96 rounded-lg" />
+    <Skeleton className="w-full h-80 rounded-lg" />
   </div>
 );
 
@@ -66,7 +66,7 @@ export default function Home() {
 
 
   return (
-    <div>
+    <div className="w-full">
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md sm:h-16">
         <div>
           <Logo className="h-8 w-auto" />
@@ -79,13 +79,13 @@ export default function Home() {
             </Button>
         </div>
       </header>
-      <main className="flex flex-col items-center">
-        <div className="w-full">
+      <main className="flex flex-col items-center p-0 md:p-6">
+        <div className="w-full max-w-lg">
           <StoriesBar stories={stories} currentUser={dummyUser} />
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-lg lg:max-w-xl mx-auto px-2 sm:px-4 lg:px-6">
+            <div className="space-y-6 mt-4">
                 {feedPosts.map((post) => (
                 <PostCard key={post.id} post={post} />
                 ))}
@@ -96,4 +96,3 @@ export default function Home() {
     </div>
   );
 }
-

@@ -118,7 +118,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const cardClasses = isReel
     ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "rounded-2xl border-none shadow-lg glass-card glow-effect transition-transform duration-300 ease-in-out hover:-translate-y-1 hover:shadow-2xl";
+    : "rounded-lg border bg-card";
     
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
@@ -170,10 +170,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
 
   return (
-    <Card
-      className={cn(cardClasses, className)}
-      style={{transformStyle: 'preserve-3d', perspective: '1000px'}}
-    >
+    <Card className={cn(cardClasses, className)}>
       {isReel && post.videoUrl && (
         <video 
           src={post.videoUrl}
@@ -181,86 +178,77 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           autoPlay
           playsInline
           muted
-          className="absolute top-0 left-0 w-full h-full object-cover -z-10"
+          className="absolute top-0 left-0 w-full h-full object-cover -z-10 rounded-lg"
         />
       )}
       
-      <div>
-        <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
-          <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
-              <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
-          </Link>
-          <div className="flex-1">
-            <Link href={`/profile/${post.authorId}`}><p className="font-bold text-base hover:underline">{post.authorUsername}</p></Link>
-            <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreHorizontal className="h-5 w-5" />
-                <span className="sr-only">More options</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-               <DropdownMenuItem onClick={handleDownload}>
-                <Download className="mr-2 h-4 w-4" />
-                <span>Download</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Flag className="mr-2 h-4 w-4" />
-                <span>Report</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </CardHeader>
+      <CardHeader className={cn("flex flex-row items-center gap-3 p-3 sm:p-4", isReel ? "bg-black/20" : "")}>
+        <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
+          <Avatar className="h-10 w-10">
+            <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
+            <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+        </Link>
+        <div className="flex-1">
+          <Link href={`/profile/${post.authorId}`}><p className="font-bold text-sm hover:underline">{post.authorUsername}</p></Link>
+          <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <MoreHorizontal className="h-5 w-5" />
+              <span className="sr-only">More options</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleDownload}>
+              <Download className="mr-2 h-4 w-4" />
+              <span>Download</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Flag className="mr-2 h-4 w-4" />
+              <span>Report</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </CardHeader>
+      
+      {!isReel && <PostContent />}
+
+      <CardFooter className="flex flex-col items-start p-3 sm:p-4 gap-2">
+        <div className="flex w-full items-center gap-1">
+            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
+              <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Comment on post">
+              <MessageCircle className="h-6 w-6" />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Share post">
+              <Send className="h-6 w-6" />
+            </Button>
+            <div className="flex-1"></div>
+            <Button variant="ghost" size="icon" aria-label="Save post">
+                <Bookmark className="h-6 w-6" />
+            </Button>
+        </div>
         
-        {!isReel && <PostContent />}
-
-        {isReel && (
-          <div className="flex-1 flex items-center justify-center">
-             {/* This could be a custom video player in the future */}
-          </div>
-        )}
-
-        <CardFooter className={cn("flex items-end p-3 sm:p-4", isReel ? "flex-row" : "flex-col items-start gap-2")}>
-          {!isReel && hasTextContent && post.type !== 'text' &&(
-             <p className="text-sm pb-2">{post.textContent}</p>
-          )}
-          <div className={cn("flex w-full items-center", isReel ? "gap-4" : "gap-1")}>
-            <div className="flex-1 space-y-1">
-              {isReel && hasTextContent && (
-                <p className="font-semibold text-sm">{post.textContent}</p>
-              )}
-               <p className="text-sm font-semibold">
-                {likesCount.toLocaleString()} likes
+        <div className="px-2 w-full">
+            <p className="text-sm font-semibold">
+              {likesCount.toLocaleString()} likes
+            </p>
+            {hasTextContent && !isReel && (
+              <p className="text-sm">
+                <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline">{post.authorUsername}</Link>
+                <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
               </p>
-              {!isReel && !isDetailedView && commentsCount > 0 && <p className="text-sm text-muted-foreground">View all {commentsCount.toLocaleString()} comments</p>}
-            </div>
-
-            <div className={cn("flex", isReel ? "flex-col gap-4" : "gap-1")}>
-              <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
-                <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
-                {isReel && <span>{likesCount.toLocaleString()}</span>}
-              </Button>
-              <Button variant="ghost" size="icon" aria-label="Comment on post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
-                <MessageCircle className="h-6 w-6" />
-                 {isReel && <span>{commentsCount.toLocaleString()}</span>}
-              </Button>
-              <Button variant="ghost" size="icon" aria-label="Share post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
-                <Send className="h-6 w-6" />
-                 {isReel && <span>Share</span>}
-              </Button>
-               <Button variant="ghost" size="icon" aria-label="Save post" className={cn(isReel && 'w-12 h-12 flex flex-col gap-1 text-sm')}>
-                  <Bookmark className="h-6 w-6" />
-                  {isReel && <span>Save</span>}
-              </Button>
-            </div>
-          </div>
-        </CardFooter>
-      </div>
+            )}
+            {!isDetailedView && commentsCount > 0 && 
+              <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
+                View all {commentsCount.toLocaleString()} comments
+              </p>
+            }
+        </div>
+      </CardFooter>
     </Card>
   );
 }
