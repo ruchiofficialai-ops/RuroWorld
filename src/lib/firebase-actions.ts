@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from './firebase';
@@ -51,10 +50,17 @@ export async function claimUsername(userId: string, newUsername: string, oldUser
             transaction.delete(oldUsernameRef);
         }
         
-        transaction.update(userRef, { 
+        const updates: { [key: string]: any } = { 
             username: newUsername,
             usernameLastChangedAt: serverTimestamp(),
-        });
+        };
+
+        // Grant owner status if the username is 'ruroworld'
+        if (newUsername === 'ruroworld') {
+            updates.isOwner = true;
+        }
+
+        transaction.update(userRef, updates);
         transaction.set(newUsernameRef, { uid: userId });
     });
 }
@@ -504,14 +510,4 @@ export async function toggleOwnerStatus(adminUserId: string, targetUserId: strin
             isOwner: !isCurrentlyOwner
         });
     });
-}
-
-/**
- * Checks if any user in the database has the isOwner flag set to true.
- * @returns {Promise<boolean>} True if an owner exists, false otherwise.
- */
-export async function isAnyUserOwner(): Promise<boolean> {
-    const q = query(collection(db, 'users'), where('isOwner', '==', true), limit(1));
-    const snapshot = await getDocs(q);
-    return !snapshot.empty;
 }

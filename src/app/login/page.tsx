@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
@@ -12,7 +12,6 @@ import { useUser } from '@/hooks/use-user';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { isAnyUserOwner } from '@/lib/firebase-actions';
 
 export default function LoginPage() {
   const { user, loading } = useUser();
@@ -36,30 +35,11 @@ export default function LoginPage() {
         const userSnap = await getDoc(userRef);
 
         if (!userSnap.exists()) {
-            // New user
-            const noOwnerExists = await isAnyUserOwner();
-
-            await setDoc(doc(db, 'users', firebaseUser.uid), {
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                displayName: firebaseUser.displayName || email.split('@')[0],
-                photoURL: firebaseUser.photoURL,
-                createdAt: serverTimestamp(),
-                followersCount: 0,
-                followingCount: 0,
-                postsCount: 0,
-                isPrivate: false,
-                bio: '',
-                isPremium: false,
-                isOwner: noOwnerExists, // Set first user as owner
-                hasAcceptedTerms: false,
-                status: 'online',
-                lastSeen: serverTimestamp(),
-            });
+            // New user, direct to username selection
             router.push('/choose-username');
         } else {
-          // Existing user - just update status
-          await setDoc(userRef, { status: 'online', lastSeen: serverTimestamp() }, { merge: true });
+          // Existing user - just update status and go home
+          await updateDoc(userRef, { status: 'online', lastSeen: serverTimestamp() },);
           router.push('/');
         }
       }
@@ -92,6 +72,27 @@ export default function LoginPage() {
           if (isSigningUp) {
               // Signing up
               const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+              // For new email sign-ups, we need to create the user doc first before redirecting.
+              const newUser = userCredential.user;
+              const userRef = doc(db, 'users', newUser.uid);
+              await setDoc(userRef, {
+                  uid: newUser.uid,
+                  email: newUser.email,
+                  displayName: newUser.displayName || email.split('@')[0],
+                  photoURL: newUser.photoURL,
+                  createdAt: serverTimestamp(),
+                  followersCount: 0,
+                  followingCount: 0,
+                  postsCount: 0,
+                  isPrivate: false,
+                  bio: '',
+                  isPremium: false,
+                  isVerified: false,
+                  isOwner: false, // Default to false
+                  hasAcceptedTerms: false,
+                  status: 'online',
+                  lastSeen: serverTimestamp(),
+              });
               await handleAuthSuccess(userCredential.user);
           } else {
               // Signing in

@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc, setDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, writeBatch, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { claimUsername } from '@/lib/firebase-actions';
 
 export default function ChooseUsernamePage() {
-  const { user, loading: userLoading } = useUser();
+  const { user, userData, loading: userLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [username, setUsername] = useState('');
@@ -49,6 +49,42 @@ export default function ChooseUsernamePage() {
     setIsLoading(true);
     try {
       await claimUsername(user.uid, username);
+
+      // If the user document was created via Google Sign-In, it exists but needs username
+      // and potentially other details.
+      const userRef = doc(db, 'users', user.uid);
+      if (userData) {
+        // User data exists, just update it
+        const updates: { [key: string]: any } = { username };
+        if (username === 'ruroworld') {
+          updates.isOwner = true;
+        }
+         await updateDoc(userRef, updates);
+      } else {
+        // This case is for when the user document doesn't exist yet, 
+        // e.g., if Google Sign-In flow was interrupted.
+        await setDoc(userRef, {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName || username,
+            photoURL: user.photoURL,
+            createdAt: serverTimestamp(),
+            followersCount: 0,
+            followingCount: 0,
+            postsCount: 0,
+            isPrivate: false,
+            bio: '',
+            isPremium: false,
+            isVerified: false,
+            isOwner: username === 'ruroworld', // Grant owner status if username is 'ruroworld'
+            hasAcceptedTerms: false,
+            status: 'online',
+            lastSeen: serverTimestamp(),
+            username: username,
+            usernameLastChangedAt: serverTimestamp()
+        }, { merge: true });
+      }
+
       toast({ title: "Username claimed successfully!"});
       router.push('/');
     } catch (error) {
@@ -101,4 +137,3 @@ export default function ChooseUsernamePage() {
     </main>
   );
 }
-
