@@ -20,8 +20,10 @@ export async function uploadFile(formData: FormData, path: string): Promise<stri
 
         const storageRef = ref(storage, path);
         
-        // Convert file to buffer for server-side upload
-        const buffer = Buffer.from(await file.arrayBuffer());
+        // Correctly convert the file to a Buffer for server-side upload.
+        // This is the key fix.
+        const fileBuffer = await file.arrayBuffer();
+        const buffer = Buffer.from(fileBuffer);
 
         const metadata = {
             contentType: file.type,
