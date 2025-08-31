@@ -8,15 +8,20 @@ This is a Next.js social media application built with Firebase.
 
 यदि आपको लॉग-इन करते समय `auth/unauthorized-domain` जैसी कोई त्रुटि मिलती है, तो इसका मतलब है कि आपके ऐप का होस्टिंग डोमेन Firebase में अधिकृत नहीं है। इसे ठीक करने के लिए:
 
-1.  अपने ब्राउज़र के एड्रेस बार से अपने ऐप का URL (जैसे `your-app-name.web.app` या `your-app-name.firebaseapp.com`) कॉपी करें।
-2.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
-3.  **Build > Authentication** पर क्लिक करें।
-4.  ऊपर **Settings** टैब पर जाएँ।
-5.  **Authorized domains** पर क्लिक करें।
-6.  **Add domain** पर क्लिक करें और अपने ऐप का URL पेस्ट करें।
-7.  **Add** पर क्लिक करें।
+### **1. अपने ऐप का URL कॉपी करें**
+अपने ब्राउज़र के **एड्रेस बार (Address Bar)** से अपने ऐप का पूरा URL कॉपी करें। यह वह जगह है जहाँ आप वेब पते टाइप करते हैं (जैसे `google.com`)।
 
-यह करने के बाद लॉग-इन की समस्या ठीक हो जाएगी।
+यह कुछ ऐसा दिख सकता है: `your-app-name.web.app` या `your-app-name.firebaseapp.com` या `12345-abcde-....web.app`
+
+### **2. Firebase कंसोल में डोमेन जोड़ें**
+1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+2.  **Build > Authentication** पर क्लिक करें।
+3.  ऊपर **Settings** टैब पर जाएँ।
+4.  **Authorized domains** पर क्लिक करें।
+5.  **Add domain** पर क्लिक करें और अपने ऐप का URL (जो आपने चरण 1 में कॉपी किया था) पेस्ट करें।
+6.  **Add** पर क्लिक करें।
+
+यह करने के बाद लॉग-इन की समस्या ठीक हो जाएगी और अपलोड भी सही से काम करेगा।
 
 ## **महत्वपूर्ण: अपलोड समस्या को ठीक करने के लिए सुरक्षा नियम (Security Rules)**
 
