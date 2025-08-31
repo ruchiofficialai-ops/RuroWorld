@@ -372,7 +372,7 @@ export async function unhideChat(currentUserId: string, targetUserId: string) {
 }
 
 export async function getHiddenChats(userId: string): Promise<UserData[]> {
-    const ref = collection(db, `users/${userId}/vault/hiddenChats/users`);
+    const ref = collection(db, 'users', userId, 'vault', 'hiddenChats', 'users');
     const snapshot = await getDocs(ref);
     const userIds = snapshot.docs.map(d => d.id);
 
@@ -411,12 +411,15 @@ export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos
 
 export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const usersRef = collection(db, 'users');
-    const q = query(
-        usersRef, 
-        where('uid', '!=', currentUserId), // Exclude the current user
-        orderBy('createdAt', 'desc'), 
-        limit(10)
-    );
+    // Query for the 11 most recent users. We fetch one extra in case the current user is in the list.
+    const q = query(usersRef, orderBy('createdAt', 'desc'), limit(11));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+
+    // Map to serializable user data and filter out the current user.
+    const users = snapshot.docs
+        .map(doc => toSerializableObject(doc.data()) as UserData)
+        .filter(user => user.uid !== currentUserId);
+
+    // Return up to 10 users.
+    return users.slice(0, 10);
 }
