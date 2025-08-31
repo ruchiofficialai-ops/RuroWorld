@@ -115,7 +115,8 @@ export default function EditProfilePage() {
         const imagePath = `profile_pictures/${user.uid}`;
         const formData = new FormData();
         formData.append('file', croppedImageFile);
-        photoURL = await uploadFile(formData, imagePath);
+        formData.append('path', imagePath);
+        photoURL = await uploadFile(formData);
       }
       
       const usernameChanged = username !== userData.username;

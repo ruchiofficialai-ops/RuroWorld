@@ -76,13 +76,15 @@ export default function CreateLongVideoPage() {
       const videoPath = `posts/${user.uid}/videos/${Date.now()}_${videoFile.name}`;
       const videoFormData = new FormData();
       videoFormData.append('file', videoFile);
-      const videoUrl = await uploadFile(videoFormData, videoPath);
+      videoFormData.append('path', videoPath);
+      const videoUrl = await uploadFile(videoFormData);
 
       // 2. Upload Thumbnail
       const thumbnailPath = `posts/${user.uid}/thumbnails/${Date.now()}_${thumbnailFile.name}`;
       const thumbnailFormData = new FormData();
       thumbnailFormData.append('file', thumbnailFile);
-      const imageUrl = await uploadFile(thumbnailFormData, thumbnailPath);
+      thumbnailFormData.append('path', thumbnailPath);
+      const imageUrl = await uploadFile(thumbnailFormData);
       
       // 3. Extract hashtags
       const tags = extractHashtags(description);

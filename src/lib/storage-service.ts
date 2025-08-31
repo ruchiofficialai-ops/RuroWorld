@@ -5,17 +5,21 @@ import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
- * Uploads a file received via FormData to Firebase Storage.
- * This is the most robust way to handle uploads via server actions.
- * @param formData The FormData object containing the file.
- * @param path The desired path in the storage bucket.
+ * Uploads a file received via FormData to Firebase Storage using a server action.
+ * This is the most robust way to handle uploads to bypass client-side CORS issues.
+ * @param formData The FormData object containing the file and the path. The file should be under the key 'file' and the path under 'path'.
  * @returns The public download URL of the uploaded file.
  */
-export async function uploadFile(formData: FormData, path: string): Promise<string> {
+export async function uploadFile(formData: FormData): Promise<string> {
     try {
         const file = formData.get('file') as File | null;
         if (!file) {
             throw new Error('No file found in form data.');
+        }
+
+        const path = formData.get('path') as string | null;
+        if (!path) {
+             throw new Error('No path specified in form data.');
         }
 
         const storageRef = ref(storage, path);
@@ -35,7 +39,7 @@ export async function uploadFile(formData: FormData, path: string): Promise<stri
         return downloadURL;
 
     } catch (error) {
-        console.error("Upload failed in uploadFile:", error);
+        console.error("Upload failed in uploadFile server action:", error);
         
         if (error instanceof Error && 'code' in error) {
             const firebaseError = error as { code: string; message: string; name: string };
@@ -43,6 +47,6 @@ export async function uploadFile(formData: FormData, path: string): Promise<stri
             console.error('Firebase Storage Error Message:', firebaseError.message);
         }
 
-        throw new Error(`Failed to upload file to ${path}. Reason: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        throw new Error(`Failed to upload file. Reason: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
 }
