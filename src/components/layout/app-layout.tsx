@@ -26,6 +26,7 @@ import { acceptFollowRequest, declineFollowRequest } from "@/lib/firebase-action
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { TermsOfServiceDialog } from "../terms-of-service-dialog";
+import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -268,6 +269,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  // The home page (feed) should be full-width, others should be constrained.
+  const isHomePage = pathname === '/';
+
   return (
     <SidebarProvider>
       <div className="md:flex">
@@ -295,7 +299,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <main className="flex-1 pb-16 md:pb-0 md:max-w-4xl md:mx-auto">
+        <main className={cn(
+          "flex-1 pb-16 md:pb-0", 
+          !isHomePage && "md:max-w-4xl md:mx-auto"
+        )}>
           {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>

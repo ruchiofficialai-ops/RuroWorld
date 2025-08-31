@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 
 
 const PostFeedSkeleton = () => (
-  <div className="space-y-4 sm:space-y-6 mt-4 p-0 sm:p-4 lg:p-6">
+  <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-xl lg:max-w-2xl mx-auto px-0 sm:px-4 lg:px-6">
     <Skeleton className="w-full h-96 rounded-none sm:rounded-2xl" />
     <Skeleton className="w-full h-80 rounded-none sm:rounded-2xl" />
   </div>
@@ -80,7 +80,7 @@ export default function Home() {
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="space-y-4 sm:space-y-6 mt-4 p-0 sm:p-4 lg:p-6">
+            <div className="space-y-4 sm:space-y-6 mt-4 md:max-w-xl lg:max-w-2xl mx-auto px-0 sm:px-4 lg:px-6">
                 {feedPosts.map((post) => (
                 <PostCard key={post.id} post={post} />
                 ))}
