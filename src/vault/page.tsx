@@ -280,8 +280,8 @@ const VaultContentView = ({ onLock }: { onLock: () => void }) => {
         if (!user) return;
         setIsUploading(true);
         try {
-            const formData = new FormData();
             const path = `vault/${user.uid}/${type}/${Date.now()}_${file.name}`;
+            const formData = new FormData();
             formData.append('file', file);
             formData.append('path', path);
             const url = await uploadFile(formData);

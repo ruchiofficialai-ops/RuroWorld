@@ -23,15 +23,14 @@ export async function uploadFile(formData: FormData): Promise<string> {
 
         const storageRef = ref(storage, path);
         
-        // Convert the file to an ArrayBuffer, then to a Buffer for server-side upload
+        // Convert the file to an ArrayBuffer. This is the correct way to handle file uploads in this environment.
         const arrayBuffer = await file.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
         
         const metadata = {
             contentType: file.type,
         };
         
-        const snapshot = await uploadBytes(storageRef, buffer, metadata);
+        const snapshot = await uploadBytes(storageRef, arrayBuffer, metadata);
         const downloadURL = await getDownloadURL(snapshot.ref);
         
         return downloadURL;
