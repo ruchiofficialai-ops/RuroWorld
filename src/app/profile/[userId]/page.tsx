@@ -59,9 +59,9 @@ const PrivateProfileView = () => (
 const SuggestedUsersSkeleton = () => (
   <div className="flex space-x-4 p-1">
     {[...Array(5)].map((_, i) => (
-      <div key={i} className="w-28 flex-shrink-0 space-y-2">
-        <Skeleton className="w-24 h-24 rounded-full mx-auto" />
-        <Skeleton className="h-4 w-20 mx-auto" />
+      <div key={i} className="w-24 flex-shrink-0 space-y-2">
+        <Skeleton className="w-16 h-16 rounded-full mx-auto" />
+        <Skeleton className="h-4 w-16 mx-auto" />
       </div>
     ))}
   </div>
@@ -371,9 +371,9 @@ export default function ProfilePage() {
                     <ScrollArea>
                       <div className="flex space-x-4 pb-4 px-4">
                         {suggestedUsers.map(user => (
-                           <div key={user.uid} className="w-28 flex-shrink-0">
+                           <div key={user.uid} className="w-24 flex-shrink-0">
                                 <Link href={`/profile/${user.uid}`} className="flex flex-col items-center text-center gap-2">
-                                  <Avatar className="h-20 w-20">
+                                  <Avatar className="h-16 w-16">
                                       <AvatarImage src={user.photoURL || undefined} alt={user.username} />
                                       <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
                                   </Avatar>
