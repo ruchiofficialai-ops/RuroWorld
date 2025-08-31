@@ -2,7 +2,7 @@
 'use server';
 
 import { storage } from './firebase';
-import { ref, uploadBytesResumable, getDownloadURL, type UploadMetadata } from 'firebase/storage';
+import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 /**
  * Uploads a file to the configured storage service.
@@ -12,36 +12,28 @@ import { ref, uploadBytesResumable, getDownloadURL, type UploadMetadata } from '
  * @returns The public download URL of the uploaded file.
  */
 export async function uploadFile(file: File | Blob, path: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-        // 1. Get a reference to the storage location
+    try {
         const storageRef = ref(storage, path);
-
-        // 2. Create metadata object, crucial for blobs
-        const metadata: UploadMetadata = {
+        
+        const metadata = {
             contentType: file.type,
         };
 
-        // 3. Start the resumable upload
-        const uploadTask = uploadBytesResumable(storageRef, file, metadata);
+        const snapshot = await uploadBytes(storageRef, file, metadata);
+        const downloadURL = await getDownloadURL(snapshot.ref);
+        
+        return downloadURL;
 
-        // 4. Monitor the upload state
-        uploadTask.on('state_changed',
-            (snapshot) => {
-                // You can observe progress here if needed
-                // const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                // console.log('Upload is ' + progress + '% done');
-            },
-            (error) => {
-                // Handle unsuccessful uploads
-                console.error("Upload failed:", error);
-                reject(error);
-            },
-            () => {
-                // Handle successful uploads on complete
-                getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-                    resolve(downloadURL);
-                }).catch(reject);
-            }
-        );
-    });
+    } catch (error) {
+        console.error("Upload failed in uploadFile:", error);
+        
+        // Throw a more specific error to help debugging
+        if (error instanceof Error && 'code' in error) {
+            const firebaseError = error as { code: string; message: string; name: string };
+            console.error('Firebase Storage Error Code:', firebaseError.code);
+            console.error('Firebase Storage Error Message:', firebaseError.message);
+        }
+
+        throw new Error(`Failed to upload file to ${path}. Reason: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
 }
