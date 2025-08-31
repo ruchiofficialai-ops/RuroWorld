@@ -74,8 +74,7 @@ export default function EditProfilePage() {
     }
   };
   
-  const onCropComplete = (blob: Blob) => {
-    const file = new File([blob], 'profile_picture.jpg', { type: 'image/jpeg' });
+  const onCropComplete = (file: File) => {
     setCroppedImageFile(file);
     setPreviewImage(URL.createObjectURL(file));
     setImageToCrop(null);
