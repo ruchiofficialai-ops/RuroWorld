@@ -34,6 +34,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setUser(firebaseUser);
       } else {
         setUser(null);
+        setUserData(null); // Clear user data on logout
         setLoading(false);
       }
     });
@@ -43,7 +44,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   // Firestore and RTDB listeners for user data and presence
   useEffect(() => {
     if (!user) {
-      setUserData(null);
+      // No user, no need to listen to anything.
+      // Loading should be false from the auth listener.
       return;
     }
 
@@ -75,17 +77,17 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
     const connectedRef = ref(rtdb, '.info/connected');
     const unsubRtdb = onValue(connectedRef, (snap) => {
-        if (snap.val() === false) {
-            // Firestore is our source of truth for lastSeen, so we only update it here.
-            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
-            return;
+        if (snap.val() === true) {
+            // We're connected (or reconnected).
+            // Set up onDisconnect hook
+            onDisconnect(userStatusDatabaseRef).set(isOfflineForRTDB).then(() => {
+                // Now that onDisconnect is established, set the user's online status
+                set(userStatusDatabaseRef, isOnlineForRTDB);
+                updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+            });
         }
-
-        onDisconnect(userStatusDatabaseRef).set(isOfflineForRTDB).then(() => {
-            set(userStatusDatabaseRef, isOnlineForRTDB);
-            updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
-        });
     });
+
 
     // --- Firestore User Data Listener ---
     const userDocRef = doc(db, 'users', user.uid);
@@ -98,14 +100,19 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setUserData(null);
       }
       setLoading(false);
+    }, (error) => {
+        console.error("Error listening to user document:", error);
+        setLoading(false);
     });
 
     return () => {
       unsubRtdb();
       unsubFirestore();
-       // When component unmounts, set user offline
-      set(userStatusDatabaseRef, isOfflineForRTDB);
-      updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+       // When component unmounts or user changes, update status to offline
+      if (user) {
+        updateDoc(doc(db, 'users', user.uid), isOfflineForFirestore);
+        set(ref(rtdb, '/status/' + user.uid), isOfflineForRTDB);
+      }
     };
   }, [user]);
 
