@@ -19,19 +19,25 @@ import { UserCard } from '@/components/user-card';
 import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
+import { useRouter } from 'next/navigation';
 
-const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post: Post) => void }) => {
+const ExploreGridItem = ({ post }: { post: Post; }) => {
+    const router = useRouter();
+
     let aspectClass = 'aspect-square';
     let icon = null;
+    let linkHref = `/post/${post.id}`;
 
     switch (post.type) {
         case 'long-video':
             aspectClass = 'aspect-video';
             icon = <Youtube className="h-6 w-6 text-white drop-shadow-lg" />;
+            linkHref = `/watch/${post.id}`;
             break;
         case 'reel':
             aspectClass = 'aspect-[9/16]';
             icon = <Film className="h-6 w-6 text-white drop-shadow-lg" />;
+            linkHref = `/reels`; // Or a dedicated reel view
             break;
         case 'image':
             aspectClass = 'aspect-square';
@@ -43,17 +49,9 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post
             break;
     }
 
-    const Wrapper = ({ children }: { children: React.ReactNode }) => {
-        // Long videos link directly to the watch page
-        if (post.type === 'long-video') {
-            return <Link href={`/watch/${post.id}`}>{children}</Link>;
-        }
-        // Other post types open in the dialog
-        return <div onClick={() => onPostClick(post)}>{children}</div>;
-    };
 
     return (
-        <Wrapper>
+        <Link href={linkHref}>
             <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", aspectClass)}>
                 {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
                     <Image
@@ -85,7 +83,7 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post
                     </div>
                 </div>
             </div>
-        </Wrapper>
+        </Link>
     );
 };
 
@@ -107,7 +105,6 @@ export default function ExplorePage() {
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
   const [activeTab, setActiveTab] = useState("posts");
@@ -161,18 +158,6 @@ export default function ExplorePage() {
       user.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  const handlePostClick = (post: Post) => {
-    if (post.type === 'long-video') {
-        router.push(`/watch/${post.id}`);
-    } else {
-        setSelectedPost(post);
-    }
-  };
-
-  const handleClose = () => {
-    setSelectedPost(null);
-  };
   
   const showTabs = searchQuery.length > 0;
   
@@ -215,7 +200,6 @@ export default function ExplorePage() {
                                 <ExploreGridItem 
                                     key={`${post.id}-long-video`}
                                     post={post} 
-                                    onPostClick={handlePostClick}
                                 />
                             ))}
                         </div>
@@ -227,8 +211,7 @@ export default function ExplorePage() {
                             {otherPosts.map((post) => (
                                 <ExploreGridItem 
                                     key={`${post.id}-${post.type}`}
-                                    post={post} 
-                                    onPostClick={handlePostClick}
+                                    post={post}
                                 />
                             ))}
                         </div>
@@ -265,39 +248,6 @@ export default function ExplorePage() {
                 </Card>
             </TabsContent>
        </Tabs>
-      
-      <Dialog open={!!selectedPost} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-        <DialogContent className="max-w-4xl p-0 h-screen sm:h-[90vh] sm:max-h-[800px] w-screen sm:w-full">
-          {selectedPost && (
-            <div className="grid md:grid-cols-2 h-full">
-              <div className="relative hidden md:flex items-center justify-center bg-black">
-                {selectedPost.type === 'image' && selectedPost.imageUrl && (
-                  <Image src={selectedPost.imageUrl} alt="Selected post" fill className="object-contain" />
-                )}
-                {selectedPost.type === 'reel' && selectedPost.videoUrl && (
-                  <video src={selectedPost.videoUrl} autoPlay loop muted playsInline className="w-full h-full object-contain" />
-                )}
-                 {selectedPost.type === 'text' && (
-                  <div className="p-8 flex items-center justify-center w-full h-full" style={{ backgroundColor: selectedPost.style?.backgroundColor, color: selectedPost.style?.textColor }}>
-                    <p className="text-xl sm:text-2xl whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col h-full bg-background">
-                <DialogHeader className="p-4 border-b">
-                   <DialogTitle className="sr-only">Post Details</DialogTitle>
-                </DialogHeader>
-                <ScrollArea className="flex-1">
-                    <div className="p-2 sm:p-4 lg:p-6 space-y-4">
-                        <PostCard post={selectedPost} isDetailedView />
-                        <CommentSection postId={selectedPost.id} />
-                    </div>
-                </ScrollArea>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }

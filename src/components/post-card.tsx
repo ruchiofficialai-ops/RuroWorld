@@ -22,6 +22,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
+
 
 async function downloadFile(url: string, filename: string) {
   try {
@@ -49,6 +51,8 @@ async function downloadFile(url: string, filename: string) {
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
   const { toast } = useToast();
+  const router = useRouter();
+
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
@@ -109,6 +113,14 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         await downloadFile(url, filename);
     } else {
         toast({ title: 'Download not available', variant: 'destructive' });
+    }
+  };
+
+  const handleCommentClick = () => {
+    if (post.type === 'long-video') {
+        router.push(`/watch/${post.id}#comments`);
+    } else {
+        router.push(`/post/${post.id}#comments`);
     }
   };
 
@@ -220,7 +232,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Comment on post">
+            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick}>
               <MessageCircle className="h-6 w-6" />
             </Button>
             <Button variant="ghost" size="icon" aria-label="Share post">
@@ -243,11 +255,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               </p>
             )}
             {!isDetailedView && commentsCount > 0 && 
-              <Link href={`/post/${post.id}`}>
+              <button onClick={handleCommentClick} className="w-full text-left">
                 <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
                   View all {commentsCount.toLocaleString()} comments
                 </p>
-              </Link>
+              </button>
             }
         </div>
       </CardFooter>
