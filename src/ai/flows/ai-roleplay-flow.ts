@@ -14,18 +14,21 @@ const ChatMessageSchema = z.object({
     role: z.enum(['user', 'model']),
     content: z.string(),
 });
-export type ChatMessage = z.infer<typeof ChatMessageSchema>;
+type ChatMessage = z.infer<typeof ChatMessageSchema>;
+// Re-exporting for use in the client component
+export type { ChatMessage };
 
-export const ChatWithAIFriendInputSchema = z.object({
+
+const ChatWithAIFriendInputSchema = z.object({
   message: z.string().describe("The user's message to the AI friend."),
   history: z.array(ChatMessageSchema).optional().describe('The conversation history.'),
 });
-export type ChatWithAIFriendInput = z.infer<typeof ChatWithAIFriendInputSchema>;
+type ChatWithAIFriendInput = z.infer<typeof ChatWithAIFriendInputSchema>;
 
-export const ChatWithAIFriendOutputSchema = z.object({
+const ChatWithAIFriendOutputSchema = z.object({
   response: z.string().describe("The AI friend's response."),
 });
-export type ChatWithAIFriendOutput = z.infer<typeof ChatWithAIFriendOutputSchema>;
+type ChatWithAIFriendOutput = z.infer<typeof ChatWithAIFriendOutputSchema>;
 
 export async function chatWithAIFriend(input: ChatWithAIFriendInput): Promise<ChatWithAIFriendOutput> {
   return chatWithAIFriendFlow(input);
