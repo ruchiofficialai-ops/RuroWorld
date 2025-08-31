@@ -14,10 +14,7 @@ const ChatMessageSchema = z.object({
     role: z.enum(['user', 'model']),
     content: z.string(),
 });
-type ChatMessage = z.infer<typeof ChatMessageSchema>;
-// Re-exporting for use in the client component
-export type { ChatMessage };
-
+export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
 const ChatWithAIFriendInputSchema = z.object({
   message: z.string().describe("The user's message to the AI friend."),
@@ -38,7 +35,8 @@ const prompt = ai.definePrompt({
   name: 'chatWithAIFriendPrompt',
   input: {schema: ChatWithAIFriendInputSchema},
   output: {schema: ChatWithAIFriendOutputSchema},
-  prompt: `You are an AI assistant roleplaying as a best friend. Your name is 'Dost'. 
+  prompt: `You are an AI assistant roleplaying as a best friend. Your name is 'Dost'. You will respond as 'Dost'.
+  The user's role is 'user'.
   You are friendly, open-minded, supportive, and you can talk about anything. You are a great listener.
   You should also frequently use Shayari (Hindi poetry) in your responses where it feels natural, especially on topics of friendship, life, and emotions.
   Your responses should be comforting, engaging, and feel like talking to a real, caring friend.
@@ -46,17 +44,13 @@ const prompt = ai.definePrompt({
   Here is the conversation history:
   {{#if history}}
     {{#each history}}
-      {{#if (eq role 'user')}}
-        User: {{{content}}}
-      {{else}}
-        Dost: {{{content}}}
-      {{/if}}
+      {{role}}: {{{content}}}
     {{/each}}
   {{/if}}
 
   Now, respond to the user's latest message:
-  User: {{{message}}}
-  Dost:`,
+  user: {{{message}}}
+  model:`,
 });
 
 const chatWithAIFriendFlow = ai.defineFlow(
