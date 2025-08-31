@@ -1,5 +1,6 @@
 
-import { CheckCircle2 } from 'lucide-react';
+
+import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData } from '@/types';
 
@@ -28,4 +29,12 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
     }
 
     return null;
+}
+
+export function GoldenTickGrantIcon({className}: {className?: string}) {
+    return <ShieldCheck className={cn("mr-2 h-4 w-4", className)} aria-label="Grant Golden Tick" />;
+}
+
+export function GoldenTickRevokeIcon({className}: {className?: string}) {
+    return <ShieldAlert className={cn("mr-2 h-4 w-4", className)} aria-label="Revoke Golden Tick" />;
 }

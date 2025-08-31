@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from './firebase';
@@ -479,4 +480,28 @@ export async function downloadOriginalFile(url: string, filename: string) {
     } catch (error) {
         console.error("Original file download also failed:", error);
     }
+}
+
+export async function toggleOwnerStatus(adminUserId: string, targetUserId: string) {
+    return runTransaction(db, async (transaction) => {
+        const adminUserRef = doc(db, 'users', adminUserId);
+        const adminUserSnap = await transaction.get(adminUserRef);
+
+        if (!adminUserSnap.exists() || !adminUserSnap.data().isOwner) {
+            throw new Error("You do not have permission to perform this action.");
+        }
+        
+        const targetUserRef = doc(db, 'users', targetUserId);
+        const targetUserSnap = await transaction.get(targetUserRef);
+
+        if (!targetUserSnap.exists()) {
+            throw new Error("Target user not found.");
+        }
+
+        const isCurrentlyOwner = targetUserSnap.data().isOwner === true;
+        
+        transaction.update(targetUserRef, {
+            isOwner: !isCurrentlyOwner
+        });
+    });
 }

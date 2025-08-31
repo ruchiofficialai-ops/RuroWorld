@@ -7,7 +7,7 @@ import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { sendMessage, blockUser, unblockUser } from "@/lib/firebase-actions";
+import { sendMessage, blockUser, unblockUser, toggleOwnerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post } from "@/types";
 import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import Image from 'next/image';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { uploadFile } from "@/lib/storage-service";
 import Link from 'next/link';
-import { VerifiedTick } from "@/components/verified-tick";
+import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 
 const SharedPostBubble = ({ post }: { post: Post }) => {
      let linkHref = `/post/${post.id}`;
@@ -183,7 +183,7 @@ export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { user: currentUser } = useUser();
+    const { user: currentUser, userData: currentUserData } = useUser();
     const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
@@ -314,6 +314,24 @@ export default function ChatPage() {
              toast({ title: 'Action Failed', description: `Could not ${isBlockedByMe ? 'unblock' : 'block'} user.`, variant: 'destructive' });
         }
     }
+
+    const handleToggleGoldenTick = async () => {
+        if (!currentUser || !otherUser) return;
+        try {
+            await toggleOwnerStatus(currentUser.uid, otherUser.uid);
+            toast({
+                title: 'Success!',
+                description: `Owner status for @${otherUser.username} has been updated.`,
+            });
+        } catch (error: any) {
+            console.error('Error toggling owner status:', error);
+            toast({
+                title: 'Action Failed',
+                description: error.message || 'Could not update user status.',
+                variant: 'destructive',
+            });
+        }
+    };
     
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -364,6 +382,7 @@ export default function ChatPage() {
     
     let lastMessageDate: string | null = null;
     const isChatDisabled = isBlockedByMe || isBlockedByOther;
+    const showOwnerActions = currentUserData?.isOwner && otherUser;
 
 
     return (
@@ -424,6 +443,15 @@ export default function ChatPage() {
                             {isBlockedByMe ? <ShieldCheck className="mr-2 h-4 w-4" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
                             <span>{isBlockedByMe ? 'Unblock User' : 'Block User'}</span>
                         </DropdownMenuItem>
+                        {showOwnerActions && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={handleToggleGoldenTick} className="text-yellow-500 focus:text-yellow-600">
+                                    {otherUser.isOwner ? <GoldenTickRevokeIcon /> : <GoldenTickGrantIcon />}
+                                    <span>{otherUser.isOwner ? 'Revoke Golden Tick' : 'Grant Golden Tick'}</span>
+                                </DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </header>
