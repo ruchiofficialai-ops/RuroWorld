@@ -42,11 +42,18 @@ const BottomNavBar = () => {
   const { user } = useUser();
   
   const finalNavItems = navItems.map(item => {
+      // Make profile link dynamic
       if (item.href === "/profile") {
           return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
       }
       return item;
   });
+
+  // Simple check for active route
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href);
+  }
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
@@ -57,8 +64,7 @@ const BottomNavBar = () => {
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={`h-6 w-6 transition-colors ${pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
-            <span className={`text-xs font-medium transition-colors ${pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
+            <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
           </Link>
         ))}
       </div>
@@ -264,15 +270,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [loading, user, userData]);
 
+  // Simple check for active route
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href);
+  }
+
   const noLayoutPages = ['/login', '/choose-username', '/reels'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
 
+  const isHomePage = pathname === '/';
+
   return (
     <SidebarProvider>
       <div className="md:flex">
-        <Sidebar className="hidden md:block">
+        <Sidebar className="hidden md:block border-r">
           <SidebarHeader className="p-4 flex items-center justify-between">
             <Logo />
           </SidebarHeader>
@@ -282,12 +296,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenuItem key={item.label}>
                   <Button
                     asChild
-                    variant={pathname.startsWith(item.href) && item.href !== "/" || pathname === item.href ? "secondary" : "ghost"}
+                    variant={isActive(item.href) ? "secondary" : "ghost"}
                     className="w-full justify-start"
                     size="lg"
                   >
                     <Link href={item.href}>
-                      <item.icon className="mr-2 h-5 w-5" />
+                      <item.icon className="mr-3 h-5 w-5" />
                       {item.label}
                     </Link>
                   </Button>
@@ -296,7 +310,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <main className="flex-1 pb-16 md:pb-0 md:max-w-4xl md:mx-auto">
+        <main className={cn(
+          "flex-1 pb-16 md:pb-0",
+          !isHomePage && "md:max-w-4xl md:mx-auto"
+          )}>
           {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>

@@ -23,14 +23,14 @@ import { posts as dummyPosts } from '@/lib/dummy-data';
 const getGridItemClass = (index: number) => {
     // This pattern repeats every 8 items to create a varied but consistent layout
     const pattern = [
-        'col-span-4 row-span-4', // big
-        'col-span-2 row-span-2', // small
-        'col-span-2 row-span-2', // small
-        'col-span-4 row-span-2', // wide
-        'col-span-2 row-span-4', // tall
-        'col-span-2 row-span-2', // small
-        'col-span-2 row-span-2', // small
-        'col-span-4 row-span-2', // wide
+        'col-span-4 row-span-4', // big (4x4)
+        'col-span-2 row-span-2', // small (2x2)
+        'col-span-2 row-span-2', // small (2x2)
+        'col-span-4 row-span-2', // wide (4x2)
+        'col-span-2 row-span-4', // tall (2x4)
+        'col-span-2 row-span-2', // small (2x2)
+        'col-span-2 row-span-2', // small (2x2)
+        'col-span-4 row-span-2', // wide (4x2)
     ];
     return pattern[index % pattern.length];
 };
@@ -136,9 +136,12 @@ export default function ExplorePage() {
       });
       
       let combinedPosts = [...postsData];
-      if (postsData.length === 0) {
-        combinedPosts = [...dummyPosts];
+      // If DB is empty, fill with dummy posts for demo
+      if (postsData.length < 8) {
+        const needed = 16 - postsData.length;
+        combinedPosts.push(...dummyPosts.slice(0, needed));
       }
+
 
       setAllPosts(combinedPosts);
       setFilteredPosts(combinedPosts);
@@ -198,7 +201,7 @@ export default function ExplorePage() {
   const showTabs = searchQuery.length > 0;
 
   return (
-    <main className="container mx-auto max-w-4xl p-2 sm:p-4 lg:p-6">
+    <main>
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
         <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
         <div className="relative w-full max-w-xs">
@@ -228,7 +231,7 @@ export default function ExplorePage() {
                     <div className="grid grid-cols-8 auto-rows-[100px] gap-2">
                     {filteredPosts.map((post, index) => (
                         <ExploreGridItem 
-                          key={post.id} 
+                          key={`${post.id}-${index}`} 
                           post={post} 
                           onPostClick={handlePostClick}
                           className={getGridItemClass(index)}
@@ -303,3 +306,4 @@ export default function ExplorePage() {
     </main>
   );
 }
+
