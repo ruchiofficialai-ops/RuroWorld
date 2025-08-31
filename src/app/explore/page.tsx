@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search, Youtube } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Youtube, Film } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -20,86 +20,84 @@ import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
 import { posts as dummyPosts } from '@/lib/dummy-data';
 
-const getGridItemClass = (index: number) => {
-    // This pattern repeats every 8 items to create a varied but consistent layout
-    const pattern = [
-        'col-span-4 row-span-4', // big (4x4)
-        'col-span-2 row-span-2', // small (2x2)
-        'col-span-2 row-span-2', // small (2x2)
-        'col-span-4 row-span-2', // wide (4x2)
-        'col-span-2 row-span-4', // tall (2x4)
-        'col-span-2 row-span-2', // small (2x2)
-        'col-span-2 row-span-2', // small (2x2)
-        'col-span-4 row-span-2', // wide (4x2)
-    ];
-    return pattern[index % pattern.length];
-};
+const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post: Post) => void }) => {
+    let itemClass = '';
+    let aspectClass = 'aspect-square';
+    let icon = null;
 
-
-const ExploreGridItem = ({ post, onPostClick, className }: { post: Post, onPostClick: (post: Post) => void, className?: string }) => {
-  const isVideo = post.type === 'reel' || post.type === 'long-video';
-  
-  const Wrapper = ({ children }: { children: React.ReactNode }) => {
-    if (post.type === 'long-video') {
-      return <Link href={`/watch/${post.id}`}>{children}</Link>
+    switch (post.type) {
+        case 'long-video':
+            itemClass = 'md:col-span-2'; // Wide
+            aspectClass = 'aspect-video';
+            icon = <Youtube className="h-6 w-6 text-white drop-shadow-lg" />;
+            break;
+        case 'reel':
+            aspectClass = 'aspect-[9/16]';
+            icon = <Film className="h-6 w-6 text-white drop-shadow-lg" />;
+            break;
+        case 'image':
+            aspectClass = 'aspect-square';
+            icon = null; // No icon for standard images
+            break;
+        case 'text':
+             aspectClass = 'aspect-square';
+             icon = <Type className="h-8 w-8" style={{ color: post.style?.textColor }}/>;
+            break;
     }
-    return <div onClick={() => onPostClick(post)}>{children}</div>
-  }
 
-  return (
-    <Wrapper>
-      <div 
-        className={cn(
-            "relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", 
-            className
-        )}
-      >
-        {(post.type === 'image' || isVideo) && post.imageUrl && (
-          <Image
-            src={post.imageUrl}
-            alt={post.textContent || `Post by ${post.authorUsername}`}
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        )}
-        {post.type === 'reel' && (
-             <div className="absolute top-2 right-2">
-              <PlayCircle className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
+    const Wrapper = ({ children }: { children: React.ReactNode }) => {
+        const linkHref = post.type === 'long-video' ? `/watch/${post.id}` : `/post/${post.id}`;
+        // For simplicity, let's link all to a detail/watch page or open a dialog
+        // Here we just use the onPostClick for non-long-videos as before
+        if (post.type === 'long-video') {
+            return <Link href={`/watch/${post.id}`}>{children}</Link>;
+        }
+        return <div onClick={() => onPostClick(post)}>{children}</div>;
+    };
+
+    return (
+        <Wrapper>
+            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", itemClass)}>
+                <div className={cn("relative w-full h-full", aspectClass)}>
+                    {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
+                        <Image
+                            src={post.imageUrl}
+                            alt={post.textContent || `Post by ${post.authorUsername}`}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                    )}
+                    {post.type === 'text' && (
+                        <div
+                            className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
+                            style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
+                        >
+                            <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
+                        </div>
+                    )}
+                    {icon && <div className="absolute top-2 right-2 z-10">{icon}</div>}
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <div className="flex items-center gap-4 text-white text-lg font-bold">
+                            <div className="flex items-center gap-1.5">
+                                <Heart className="w-6 h-6" />
+                                <span>{post.likesCount || 0}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <MessageCircle className="w-6 h-6" />
+                                <span>{post.commentsCount || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        )}
-        {post.type === 'long-video' && (
-             <div className="absolute top-2 right-2">
-              <Youtube className="h-4 w-4 sm:h-6 sm:w-6 text-white drop-shadow-lg" />
-            </div>
-        )}
-        {post.type === 'text' && (
-          <div 
-            className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:bg-primary/20"
-            style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor}}
-          >
-            <Type className="h-6 w-6 sm:h-8 sm:w-8" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="flex items-center gap-2 sm:gap-4 text-white">
-            <div className="flex items-center gap-1 text-xs sm:text-sm">
-              <Heart className="w-4 h-4 sm:w-5 sm:w-5" />
-              <span>{post.likesCount || 0}</span>
-            </div>
-            <div className="flex items-center gap-1 text-xs sm:text-sm">
-              <MessageCircle className="w-4 h-4 sm:w-5 sm:w-5" />
-              <span>{post.commentsCount || 0}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Wrapper>
-  );
+        </Wrapper>
+    );
 };
+
 
 const ExploreGridSkeleton = () => (
-  <div className="grid grid-cols-8 auto-rows-[100px] gap-2">
-    {[...Array(8)].map((_, i) => <Skeleton key={i} className={cn("w-full h-full rounded-lg", getGridItemClass(i))} />)}
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+    {[...Array(9)].map((_, i) => <Skeleton key={i} className="w-full aspect-square rounded-lg" />)}
   </div>
 );
 
@@ -136,12 +134,10 @@ export default function ExplorePage() {
       });
       
       let combinedPosts = [...postsData];
-      // If DB is empty, fill with dummy posts for demo
-      if (postsData.length < 8) {
+      if (postsData.length < 16) {
         const needed = 16 - postsData.length;
         combinedPosts.push(...dummyPosts.slice(0, needed));
       }
-
 
       setAllPosts(combinedPosts);
       setFilteredPosts(combinedPosts);
@@ -165,7 +161,7 @@ export default function ExplorePage() {
     const lowercasedQuery = searchQuery.toLowerCase().trim();
     if (!lowercasedQuery) {
         setFilteredPosts(allPosts);
-        setFilteredUsers([]); // Don't show users unless searching
+        setFilteredUsers([]);
         return;
     }
 
@@ -185,10 +181,6 @@ export default function ExplorePage() {
   }, [searchQuery, allPosts, allUsers]);
 
   const handlePostClick = (post: Post) => {
-    if (post.type === 'long-video') {
-      // Handled by Link component now
-      return;
-    }
     setSelectedPost(post);
   };
 
@@ -196,8 +188,6 @@ export default function ExplorePage() {
     setSelectedPost(null);
   };
   
-  const relatedPosts = selectedPost ? filteredPosts.filter(p => p.id !== selectedPost.id) : [];
-
   const showTabs = searchQuery.length > 0;
 
   return (
@@ -228,15 +218,14 @@ export default function ExplorePage() {
                 {loading ? (
                     <ExploreGridSkeleton />
                 ) : filteredPosts.length > 0 ? (
-                    <div className="grid grid-cols-8 auto-rows-[100px] gap-2">
-                    {filteredPosts.map((post, index) => (
-                        <ExploreGridItem 
-                          key={`${post.id}-${index}`} 
-                          post={post} 
-                          onPostClick={handlePostClick}
-                          className={getGridItemClass(index)}
-                        />
-                    ))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {filteredPosts.map((post) => (
+                            <ExploreGridItem 
+                                key={`${post.id}-${post.type}`}
+                                post={post} 
+                                onPostClick={handlePostClick}
+                            />
+                        ))}
                     </div>
                 ) : (
                     <div className="text-center py-20">
@@ -283,7 +272,7 @@ export default function ExplorePage() {
                   <video src={selectedPost.videoUrl} autoPlay loop muted playsInline className="w-full h-full object-contain" />
                 )}
                  {selectedPost.type === 'text' && (
-                  <div className="p-8" style={{ backgroundColor: selectedPost.style?.backgroundColor, color: selectedPost.style?.textColor }}>
+                  <div className="p-8 flex items-center justify-center w-full h-full" style={{ backgroundColor: selectedPost.style?.backgroundColor, color: selectedPost.style?.textColor }}>
                     <p className="text-xl sm:text-2xl whitespace-pre-wrap text-center">{selectedPost.textContent}</p>
                   </div>
                 )}
@@ -306,5 +295,3 @@ export default function ExplorePage() {
     </main>
   );
 }
-
-    
