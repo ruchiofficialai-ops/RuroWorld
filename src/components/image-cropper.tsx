@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 
 interface ImageCropperProps {
   imageSrc: string;
-  onCropComplete: (croppedImage: Blob) => void;
+  onCropComplete: (croppedImageFile: File) => void;
   onCancel: () => void;
   aspect?: number;
   cropShape?: 'rect' | 'round';
@@ -28,11 +28,12 @@ const createImage = (url: string): Promise<HTMLImageElement> =>
   });
 
 
-// Utility function to get the cropped image as a Blob
+// Utility function to get the cropped image as a File
 async function getCroppedImg(
   imageSrc: string,
   pixelCrop: Area,
-): Promise<Blob | null> {
+  fileName: string
+): Promise<File | null> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -65,7 +66,7 @@ async function getCroppedImg(
         reject(new Error('Canvas is empty'));
         return;
       }
-      resolve(blob);
+      resolve(new File([blob], fileName, { type: 'image/jpeg' }));
     }, 'image/jpeg');
   });
 }
@@ -95,9 +96,9 @@ export function ImageCropper({
   
   const handleCrop = async () => {
     if (croppedAreaPixels) {
-      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels);
-      if (croppedImage) {
-        onCropComplete(croppedImage);
+      const croppedImageFile = await getCroppedImg(imageSrc, croppedAreaPixels, 'cropped-image.jpg');
+      if (croppedImageFile) {
+        onCropComplete(croppedImageFile);
       }
     }
   };

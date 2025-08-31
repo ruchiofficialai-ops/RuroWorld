@@ -47,8 +47,7 @@ export default function CreateImagePostPage() {
     }
   }
 
-  const onCropComplete = (blob: Blob) => {
-    const file = new File([blob], 'post_image.jpg', { type: 'image/jpeg' });
+  const onCropComplete = (file: File) => {
     setCroppedImageFile(file);
     setCroppedImagePreview(URL.createObjectURL(file));
     setImageToCrop(null);
