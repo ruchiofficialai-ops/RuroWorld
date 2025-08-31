@@ -135,7 +135,10 @@ export default function EditProfilePage() {
       // 2. Handle profile picture upload
       if (croppedImageFile) {
         const imagePath = `profile_pictures/${user.uid}`;
-        const photoURL = await uploadFile(croppedImageFile, imagePath);
+        const formData = new FormData();
+        formData.append('file', croppedImageFile);
+        formData.append('path', imagePath);
+        const photoURL = await uploadFile(formData);
         updates.photoURL = photoURL;
       }
 
