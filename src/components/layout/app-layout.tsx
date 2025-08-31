@@ -28,6 +28,7 @@ import { formatDistanceToNow } from "date-fns";
 import { TermsOfServiceDialog } from "../terms-of-service-dialog";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -57,7 +58,7 @@ const BottomNavBar = () => {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm">
       <div className="flex justify-around h-16 items-center">
         {finalNavItems.map((item) => (
           <Link 
@@ -273,6 +274,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, userData, loading } = useUser();
   const [showTerms, setShowTerms] = useState(false);
+  const isMobile = useIsMobile();
   
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -302,7 +304,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="md:flex">
+      <div className="flex">
         <Sidebar className="hidden md:block border-r">
           <SidebarHeader className="p-4 flex items-center justify-between">
             <Logo />
@@ -331,7 +333,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>
-        <BottomNavBar />
+        {isMobile && <BottomNavBar />}
       </div>
     </SidebarProvider>
   );
