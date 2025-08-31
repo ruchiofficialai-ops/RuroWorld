@@ -133,7 +133,7 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
         <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
             <div className={cn(
                 "p-3 rounded-2xl max-w-sm sm:max-w-md",
-                isOwnMessage ? "animated-gradient-background text-primary-foreground rounded-br-none" : "bg-muted rounded-bl-none"
+                isOwnMessage ? "animated-gradient-background text-primary-foreground rounded-br-none" : "animated-gradient-background text-primary-foreground rounded-bl-none"
             )}>
                 <p className="text-sm whitespace-pre-wrap">{message.text}</p>
                  <p className="text-xs mt-1 opacity-70 text-right">
