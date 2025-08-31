@@ -109,6 +109,7 @@ const CommentSkeleton = () => (
 
 
 export const CommentSection = ({ postId }: { postId: string }) => {
+    const { getUser } = useUser();
     const [comments, setComments] = useState<CommentType[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -120,11 +121,12 @@ export const CommentSection = ({ postId }: { postId: string }) => {
             let commentsData = await Promise.all(
                 querySnapshot.docs.map(async (docSnap) => {
                     const data = docSnap.data();
-                    const userSnap = await getDoc(doc(db, 'users', data.authorId));
+                    // Fetch user data using the optimized hook
+                    const authorData = await getUser(data.authorId);
                     return {
                         id: docSnap.id,
                         ...data,
-                        author: userSnap.data() as UserData,
+                        author: authorData,
                     } as CommentType;
                 })
             );
@@ -135,7 +137,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         });
 
         return () => unsubscribe();
-    }, [postId]);
+    }, [postId, getUser]);
 
     return (
         <div className="space-y-4 pt-4 border-t">

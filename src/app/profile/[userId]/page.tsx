@@ -28,7 +28,7 @@ const PostGridSkeleton = () => (
 const PostGrid = ({ items }: { items: Post[] }) => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
     {items.map((item) => (
-       <Link href={item.type === 'long-video' ? `/watch/${item.id}` : '#'} key={item.id}>
+       <Link href={item.type === 'long-video' ? `/watch/${item.id}` : `/post/${item.id}`} key={item.id}>
         <div className="relative aspect-square w-full overflow-hidden group">
           <Image 
               src={item.imageUrl || `https://picsum.photos/seed/${item.id}/500`} 
@@ -171,11 +171,9 @@ export default function ProfilePage() {
   }
 
   const handleMessage = () => {
-    if (!currentUser || !profileUser) return;
-    // For simplicity, we'll create a chat ID by sorting the two user IDs
-    // This ensures that there's only one chat room between two users
-    const chatId = [currentUser.uid, profileUser.uid].sort().join('_');
-    router.push(`/chat/${chatId}`);
+    if (!profileUser) return;
+    // The chat page URL is just with the other user's ID
+    router.push(`/chat/${profileUser.uid}`);
   };
 
   if (loadingProfile || userLoading || !profileUser || !profileUser.username) {

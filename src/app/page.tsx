@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotificationsPanel } from "@/components/layout/app-layout";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 
 const PostFeedSkeleton = () => (
@@ -73,9 +74,11 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
             <NotificationsPanel />
-            <Button variant="ghost" size="icon">
-                <Send className="h-5 w-5" />
-                <span className="sr-only">Messages</span>
+            <Button variant="ghost" size="icon" asChild>
+                <Link href="/inbox">
+                    <Send className="h-5 w-5" />
+                    <span className="sr-only">Messages</span>
+                </Link>
             </Button>
         </div>
       </header>

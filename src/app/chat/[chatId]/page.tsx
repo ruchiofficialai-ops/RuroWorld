@@ -21,22 +21,24 @@ export default function ChatPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!chatId || !currentUser) return;
-
-        const otherUserId = (chatId as string).replace(currentUser.uid, '').replace('_', '');
+        // The chatId is now just the other user's ID
+        const otherUserId = chatId as string;
+        if (!otherUserId) return;
         
         const fetchOtherUser = async () => {
             const userRef = doc(db, 'users', otherUserId);
             const userSnap = await getDoc(userRef);
             if (userSnap.exists()) {
                 setOtherUser(userSnap.data() as UserData);
+            } else {
+                 console.error("Chat user not found");
             }
             setLoading(false);
         };
 
         fetchOtherUser();
 
-    }, [chatId, currentUser]);
+    }, [chatId]);
 
 
     if (loading) {
@@ -44,7 +46,7 @@ export default function ChatPage() {
     }
 
     if (!otherUser) {
-        return <div className="flex h-screen items-center justify-center">Could not load chat.</div>;
+        return <div className="flex h-screen items-center justify-center">Could not load chat. User not found.</div>;
     }
 
     return (
