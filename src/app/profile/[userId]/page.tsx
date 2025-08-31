@@ -205,7 +205,7 @@ export default function ProfilePage() {
     if (lastClickedTab === tabValue) {
         const newCount = clickCount + 1;
         setClickCount(newCount);
-        if (newCount >= vaultSettings.clicksToOpen) {
+        if (newCount === vaultSettings.clicksToOpen) {
             setClickCount(0);
             setLastClickedTab(null);
             router.push('/vault');
