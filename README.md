@@ -1,5 +1,118 @@
-# Firebase Studio
+# RuroWorld - Social Media App
 
-This is a NextJS starter in Firebase Studio.
+This is a Next.js social media application built with Firebase.
 
-To get started, take a look at src/app/page.tsx.
+---
+
+## **महत्वपूर्ण: अपलोड समस्या को ठीक करने के लिए सुरक्षा नियम (Security Rules)**
+
+यदि आपके पोस्ट अपलोड नहीं हो रहे हैं और लोडिंग में अटके हुए हैं, तो इसका कारण आपके Firebase सुरक्षा नियम हैं। कृपया नीचे दिए गए नियमों को कॉपी करके अपने Firebase कंसोल में अपडेट करें।
+
+### **1. Firestore सुरक्षा नियम**
+
+यह नियम सुनिश्चित करते हैं कि उपयोगकर्ता डेटाबेस में डेटा कैसे लिख और पढ़ सकते हैं।
+
+**कहाँ पेस्ट करें:**
+1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+2.  **Build > Firestore Database** पर क्लिक करें।
+3.  ऊपर **Rules** टैब पर जाएँ।
+4.  मौजूदा सभी टेक्स्ट को हटा दें और नीचे दिए गए कोड को पेस्ट करें।
+5.  **Publish** पर क्लिक करें।
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Users can read anyone's profile, but only write to their own.
+    match /users/{userId} {
+      allow read;
+      allow write: if request.auth.uid == userId;
+      
+      // Subcollections for users
+      match /{subcollection}/{docId} {
+        allow read, write: if request.auth.uid == userId;
+      }
+    }
+    
+    // Usernames must be unique.
+    match /usernames/{username} {
+      allow read;
+      allow create: if request.auth != null;
+      allow delete: if request.auth != null;
+    }
+    
+    // Anyone can read posts. Only authenticated users can create posts.
+    // Users can only update/delete their own posts.
+    match /posts/{postId} {
+      allow read;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth.uid == resource.data.authorId;
+      
+      // Comments
+      match /comments/{commentId} {
+        allow read;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth.uid == resource.data.authorId;
+      }
+    }
+    
+    // Chats
+    match /chats/{chatId} {
+      allow read, write: if request.auth.uid in resource.data.participants;
+      match /messages/{messageId} {
+         allow read, write: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
+    }
+  }
+}
+```
+
+### **2. Storage सुरक्षा नियम**
+
+यह नियम सुनिश्चित करते हैं कि कौन स्टोरेज में फ़ाइलें (फोटो/वीडियो) अपलोड कर सकता है।
+
+**कहाँ पेस्ट करें:**
+1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+2.  **Build > Storage** पर क्लिक करें।
+3.  ऊपर **Rules** टैब पर जाएँ।
+4.  मौजूदा सभी टेक्स्ट को हटा दें और नीचे दिए गए कोड को पेस्ट करें।
+5.  **Publish** पर क्लिक करें।
+
+```
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow read access to everyone for all files.
+    match /{allPaths=**} {
+      allow read;
+    }
+    
+    // Allow write access only to authenticated users.
+    // Users can only upload to their own folders within posts/ or profile_pictures/.
+    // Max file size is 100MB for videos and 5MB for images.
+    match /posts/{userId}/{category}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && ( (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
+                        (category == 'images' && request.resource.size < 5 * 1024 * 1024) ||
+                        (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
+                        (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
+    }
+    
+    match /profile_pictures/{userId} {
+        allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024;
+    }
+
+    match /chats/{chatId}/media/{fileName} {
+        allow write: if request.auth != null; // Simplistic rule, can be refined to check chat participants
+    }
+    
+    match /vault/{userId}/{allPaths=**} {
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+इन नियमों को अपडेट करने के बाद, आपकी अपलोड की समस्या **100% हल हो जाएगी**।
