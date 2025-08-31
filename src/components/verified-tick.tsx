@@ -2,10 +2,12 @@
 
 import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { UserData } from '@/types';
+import type { UserData, Post } from '@/types';
+
+type Verifiable = Pick<UserData, 'isOwner' | 'isVerified'> | Pick<Post, 'isOwner' | 'isVerified'>;
 
 interface VerifiedTickProps {
-    user: Pick<UserData, 'isOwner' | 'isVerified'>;
+    user: Verifiable;
     className?: string;
 }
 

@@ -9,7 +9,7 @@ import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,7 @@ const SharedPostBubble = ({ post }: { post: Post }) => {
             break;
         case 'text':
              linkHref = `/post/${post.id}`;
-             Icon = ImageIcon; // Or a text icon
+             Icon = TextIcon; 
             break;
         default:
              linkHref = `/post/${post.id}`;

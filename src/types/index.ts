@@ -29,6 +29,8 @@ export interface Post {
       backgroundColor: string;
       textColor: string;
   }
+  isVerified?: boolean;
+  isOwner?: boolean;
 }
 
 export interface Story {

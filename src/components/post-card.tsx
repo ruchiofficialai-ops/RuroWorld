@@ -209,11 +209,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         <div className="flex-1">
           <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5">
             <p className="font-bold text-sm hover:underline">{post.authorUsername}</p>
-             {isDummyPost ? (
-                <VerifiedTick user={{ isOwner: post.authorUsername === 'Blender' || post.authorUsername === 'FleischerStudios', isVerified: true }} />
-             ) : (
-                 <VerifiedTick user={{ isOwner: post.isOwner, isVerified: post.isVerified }} />
-             )}
+             <VerifiedTick user={post} />
           </Link>
           <p className="text-xs text-muted-foreground">{createdAt}</p>
         </div>
