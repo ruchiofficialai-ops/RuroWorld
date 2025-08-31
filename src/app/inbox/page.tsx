@@ -3,16 +3,16 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/hooks/use-user';
-import { collection, query, where, onSnapshot, getDoc, doc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, getDoc, doc, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { UserData } from '@/types';
-import { Card } from '@/components/ui/card';
+import type { UserData, Chat } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Search, MessageSquare } from 'lucide-react';
 import { UserCard } from '@/components/user-card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { formatDistanceToNow } from 'date-fns';
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
@@ -28,20 +28,41 @@ const UserListSkeleton = () => (
     </div>
 );
 
-const ChatListItem = ({ user }: { user: UserData }) => {
+const ChatListItem = ({ chat }: { chat: Chat }) => {
+    const { user: currentUser } = useUser();
     const router = useRouter();
+    if (!chat.otherUser) return null;
+
+    const timeAgo = chat.lastMessageTimestamp
+        ? formatDistanceToNow(chat.lastMessageTimestamp.toDate(), { addSuffix: true })
+        : '';
+    
+    const lastMessagePrefix = chat.lastMessageSenderId === currentUser?.uid ? 'You: ' : '';
+
     return (
-        <div onClick={() => router.push(`/chat/${user.uid}`)}>
-            <UserCard user={user} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer border-none shadow-none" />
+        <div onClick={() => router.push(`/chat/${chat.otherUser!.uid}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
+            <div className="flex items-center gap-4">
+                <Avatar className="h-12 w-12">
+                    <AvatarImage src={chat.otherUser.photoURL || undefined} alt={chat.otherUser.username} />
+                    <AvatarFallback>{chat.otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 overflow-hidden">
+                    <div className="flex justify-between items-start">
+                        <p className="font-bold">{chat.otherUser.username}</p>
+                        <p className="text-xs text-muted-foreground flex-shrink-0">{timeAgo}</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">{lastMessagePrefix}{chat.lastMessage}</p>
+                </div>
+            </div>
         </div>
     );
 }
 
 export default function InboxPage() {
-    const { user: currentUser } = useUser();
+    const { user: currentUser, getUser } = useUser();
     const router = useRouter();
 
-    const [chats, setChats] = useState<UserData[]>([]);
+    const [chats, setChats] = useState<Chat[]>([]);
     const [loadingChats, setLoadingChats] = useState(true);
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -49,32 +70,35 @@ export default function InboxPage() {
     const [searchResults, setSearchResults] = useState<UserData[]>([]);
     const [loadingSearch, setLoadingSearch] = useState(true);
 
-    // Effect for fetching existing chats (following list)
+    // Effect for fetching existing chats
     useEffect(() => {
         if (!currentUser) return;
 
-        const followingQuery = query(collection(db, `users/${currentUser.uid}/following`));
+        const chatsQuery = query(
+            collection(db, `chats`), 
+            where('participants', 'array-contains', currentUser.uid),
+            orderBy('lastMessageTimestamp', 'desc')
+        );
 
-        const unsubscribe = onSnapshot(followingQuery, async (snapshot) => {
-            if (snapshot.empty) {
-                setChats([]);
-                setLoadingChats(false);
-                return;
-            }
-
-            const userIds = snapshot.docs.map(d => d.id);
-            const userPromises = userIds.map(id => getDoc(doc(db, 'users', id)));
-            const userDocs = await Promise.all(userPromises);
-            const usersData = userDocs
-                .filter(d => d.exists())
-                .map(d => d.data() as UserData);
-
-            setChats(usersData);
+        const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
+            const chatsData: Chat[] = await Promise.all(snapshot.docs.map(async d => {
+                const chatData = d.data();
+                const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
+                const otherUser = await getUser(otherUserId);
+                
+                return {
+                    id: d.id,
+                    ...chatData,
+                    otherUser,
+                } as Chat;
+            }));
+            
+            setChats(chatsData.filter(c => c.otherUser)); // Only show chats where other user was found
             setLoadingChats(false);
         });
 
         return () => unsubscribe();
-    }, [currentUser]);
+    }, [currentUser, getUser]);
 
     // Effect for fetching all users for search
     useEffect(() => {
@@ -121,7 +145,7 @@ export default function InboxPage() {
             <div className="relative mb-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search for people..."
+                placeholder="Search for people to message..."
                 className="pl-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -148,14 +172,14 @@ export default function InboxPage() {
                 {!isLoading && !showSearchResults && (
                      <>
                         {chats.length > 0 ? (
-                             chats.map(chatUser => (
-                                <ChatListItem key={chatUser.uid} user={chatUser} />
+                             chats.map(chat => (
+                                <ChatListItem key={chat.id} chat={chat} />
                             ))
                         ) : (
                             <div className="text-center py-20 flex flex-col items-center">
                                 <MessageSquare className="h-12 w-12 text-muted-foreground mb-4"/>
                                 <h2 className="font-bold text-xl">Your Messages</h2>
-                                <p className="text-muted-foreground">Follow people to start a conversation.</p>
+                                <p className="text-muted-foreground">Search for people to start a conversation.</p>
                             </div>
                         )}
                     </>

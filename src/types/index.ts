@@ -57,6 +57,15 @@ export interface UserData {
     lastSeen?: Timestamp;
 }
 
+export interface Chat {
+    id: string;
+    participants: string[];
+    lastMessage?: string;
+    lastMessageTimestamp?: Timestamp;
+    lastMessageSenderId?: string;
+    otherUser?: UserData;
+}
+
 
 export interface FollowRequest {
     id: string; // The ID of the user who is requesting to follow
@@ -94,5 +103,3 @@ export interface OfflineVideo {
     videoBlob: Blob;
     downloadedAt: Date;
 }
-
-    
