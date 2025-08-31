@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import {
   SidebarProvider,
@@ -35,7 +35,6 @@ const navItems = [
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
   { href: "/create", icon: PlusSquare, label: "Create" },
-  { href: "/reels", icon: Video, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -51,6 +50,7 @@ const BottomNavBar = () => {
   });
 
   const isActive = (href: string) => {
+    if (href === "/create") return pathname.startsWith("/create");
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }
@@ -272,6 +272,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, userData, loading } = useUser();
   const [showTerms, setShowTerms] = useState(false);
+  const isMobile = useIsMobile();
   
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -287,12 +288,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [loading, user, userData]);
 
   const isActive = (href: string) => {
+    if (href === "/create") return pathname.startsWith("/create");
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }
 
-  const noLayoutPages = ['/login', '/choose-username', '/reels'];
-  if (noLayoutPages.includes(pathname) || pathname.startsWith('/chat/')) {
+  const noLayoutPages = ['/login', '/choose-username'];
+  if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
 

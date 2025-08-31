@@ -79,8 +79,8 @@ export default function PostPage() {
             if (docSnap.exists()) {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 
-                if (postData.type === 'long-video') {
-                    router.replace(`/watch/${postId}`);
+                if (postData.type === 'long-video' || postData.type === 'reel') {
+                    router.replace(`/`); // Redirect away from video posts
                     return;
                 }
 

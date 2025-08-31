@@ -53,10 +53,10 @@ export default function Home() {
             avatarUrl: data.authorAvatarUrl
           }
         } as Post
-      }).filter(post => post.type !== 'reel'); // Filter out reels on the client
+      }).filter(post => post.type !== 'reel' && post.type !== 'long-video'); // Filter out all videos
       
       if (postsData.length === 0) {
-        setFeedPosts(dummyPosts.filter(p => p.type !== 'reel'));
+        setFeedPosts(dummyPosts.filter(p => p.type !== 'reel' && p.type !== 'long-video'));
       } else {
         setFeedPosts(postsData);
       }
@@ -84,7 +84,7 @@ export default function Home() {
             </Button>
         </div>
       </header>
-      <main className="flex flex-col items-center p-4 md:p-6">
+      <main className="flex flex-col items-center p-2 md:p-6">
         <div className="w-full max-w-4xl mx-auto">
           <StoriesBar stories={stories} currentUser={dummyUser} />
            {loading ? (

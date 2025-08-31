@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Youtube, Download } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -100,10 +100,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     let url;
     let filename;
 
-    if ((post.type === 'reel' || post.type === 'long-video') && post.videoUrl) {
-        url = post.videoUrl;
-        filename = `${post.authorUsername}_${post.id}.mp4`;
-    } else if (post.imageUrl) {
+    if (post.imageUrl) {
         url = post.imageUrl;
         filename = `${post.authorUsername}_${post.id}.jpg`;
     } else if (post.type === 'text') {
@@ -126,25 +123,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   };
 
   const handleCommentClick = () => {
-    if (post.type === 'long-video') {
-        router.push(`/watch/${post.id}#comments`);
-    } else if (post.type === 'reel') {
-        // TODO: Open comment sheet/dialog for reels
-        console.log("Open comments for reel:", post.id);
-    }
-     else {
-        router.push(`/post/${post.id}#comments`);
-    }
+     router.push(`/post/${post.id}#comments`);
   };
 
-  const isReel = post.type === 'reel';
-  const isLongVideo = post.type === 'long-video';
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
-
-  const cardClasses = isReel
-    ? "h-full w-full flex flex-col justify-between text-white bg-gradient-to-t from-black/60 via-transparent to-black/30"
-    : "glass-card";
-    
+  
   const createdAt = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true }) : 'just now';
 
   if (!post.authorUsername) {
@@ -163,17 +146,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
         </div>
       )}
-       {isLongVideo && post.imageUrl && (
-          <Link href={`/watch/${post.id}`}>
-            <div className="relative aspect-video w-full cursor-pointer group">
-              <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Youtube className="h-16 w-16 text-white" />
-              </div>
-            </div>
-          </Link>
-        )}
-      {hasTextContent && !isLongVideo && (
+      {hasTextContent && (
         <div 
           className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
           style={textPostStyle}
@@ -189,29 +162,12 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </CardContent>
   )
 
-  const PostWrapper = ({children}: {children: React.ReactNode}) => {
-    if (isLongVideo) {
-      return <div>{children}</div>
-    }
-    return <Link href={`/watch/${post.id}`}>{children}</Link>
-  }
-
 
   return (
     <>
-    <Card className={cn(cardClasses, className)}>
-      {isReel && post.videoUrl && (
-        <video 
-          src={post.videoUrl}
-          loop
-          autoPlay
-          playsInline
-          muted
-          className="absolute top-0 left-0 w-full h-full object-cover -z-10 rounded-lg"
-        />
-      )}
+    <Card className={cn("glass-card", className)}>
       
-      <CardHeader className={cn("flex flex-row items-center gap-3 p-3", isReel ? "bg-black/20" : "")}>
+      <CardHeader className={cn("flex flex-row items-center gap-3 p-3")}>
         <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
           <Avatar className="h-10 w-10">
             <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
@@ -220,7 +176,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         </Link>
         <div className="flex-1">
           <Link href={`/profile/${post.authorId}`}><p className="font-bold text-sm hover:underline">{post.authorUsername}</p></Link>
-          <p className="text-xs text-muted-foreground">{isLongVideo ? post.title : createdAt}</p>
+          <p className="text-xs text-muted-foreground">{createdAt}</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -242,9 +198,9 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         </DropdownMenu>
       </CardHeader>
       
-      {!isReel && <PostContent />}
+      <PostContent />
 
-      <CardFooter className={cn("flex flex-col items-start gap-2 p-3", isReel ? "flex-1 justify-end" : "")}>
+      <CardFooter className={cn("flex flex-col items-start gap-2 p-3")}>
         <div className="flex w-full items-center gap-1">
             <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick}>
               <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
@@ -265,7 +221,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             <p className="text-sm font-semibold">
               {likesCount.toLocaleString()} likes
             </p>
-             {hasTextContent && (isDetailedView || !isReel) && (
+             {hasTextContent && (
               <p className="text-sm mt-1">
                 <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline">{post.authorUsername}</Link>
                 <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>

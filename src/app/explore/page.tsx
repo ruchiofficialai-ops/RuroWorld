@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PostCard } from '@/components/post-card';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search, Youtube, Film } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -29,16 +29,6 @@ const ExploreGridItem = ({ post }: { post: Post; }) => {
     let linkHref = `/post/${post.id}`;
 
     switch (post.type) {
-        case 'long-video':
-            aspectClass = 'aspect-video';
-            icon = <Youtube className="h-6 w-6 text-white drop-shadow-lg" />;
-            linkHref = `/watch/${post.id}`;
-            break;
-        case 'reel':
-            aspectClass = 'aspect-[9/16]';
-            icon = <Film className="h-6 w-6 text-white drop-shadow-lg" />;
-            linkHref = `/reels`; // Or a dedicated reel view
-            break;
         case 'image':
             aspectClass = 'aspect-square';
             icon = null; // No icon for standard images
@@ -53,7 +43,7 @@ const ExploreGridItem = ({ post }: { post: Post; }) => {
     return (
         <Link href={linkHref}>
             <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", aspectClass)}>
-                {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
+                {post.type === 'image' && post.imageUrl && (
                     <Image
                         src={post.imageUrl}
                         alt={post.textContent || `Post by ${post.authorUsername}`}
@@ -89,7 +79,7 @@ const ExploreGridItem = ({ post }: { post: Post; }) => {
 
 
 const ExploreGridSkeleton = () => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
     {[...Array(9)].map((_, i) => <Skeleton key={i} className="w-full aspect-square rounded-lg" />)}
   </div>
 );
@@ -122,7 +112,7 @@ export default function ExplorePage() {
           authorUsername: data.authorUsername || 'unknown',
           authorAvatarUrl: data.authorAvatarUrl,
         } as Post
-      });
+      }).filter(p => p.type === 'text' || p.type === 'image');
       
       let combinedPosts = [...postsData];
       if (postsData.length < 16) {
@@ -130,7 +120,7 @@ export default function ExplorePage() {
         combinedPosts.push(...dummyPosts.slice(0, needed));
       }
 
-      setAllPosts(combinedPosts);
+      setAllPosts(combinedPosts.filter(p => p.type === 'text' || p.type === 'image'));
       if(loading) setLoading(false);
     });
 
@@ -160,10 +150,6 @@ export default function ExplorePage() {
   );
   
   const showTabs = searchQuery.length > 0;
-  
-  // Separate posts for different layouts
-  const longVideoPosts = filteredPosts.filter(p => p.type === 'long-video');
-  const otherPosts = filteredPosts.filter(p => p.type !== 'long-video');
 
   return (
     <main className="container mx-auto p-4">
@@ -192,30 +178,13 @@ export default function ExplorePage() {
               {loading ? (
                   <ExploreGridSkeleton />
               ) : filteredPosts.length > 0 ? (
-                  <div className="space-y-4">
-                      {/* Section for Long Videos */}
-                      {longVideoPosts.length > 0 && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {longVideoPosts.map((post) => (
-                                <ExploreGridItem 
-                                    key={`${post.id}-long-video`}
-                                    post={post} 
-                                />
-                            ))}
-                        </div>
-                      )}
-
-                      {/* Section for Other Posts */}
-                      {otherPosts.length > 0 && (
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                            {otherPosts.map((post) => (
-                                <ExploreGridItem 
-                                    key={`${post.id}-${post.type}`}
-                                    post={post}
-                                />
-                            ))}
-                        </div>
-                      )}
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      {filteredPosts.map((post) => (
+                          <ExploreGridItem 
+                              key={`${post.id}-${post.type}`}
+                              post={post}
+                          />
+                      ))}
                   </div>
               ) : (
                   <div className="text-center py-20">
