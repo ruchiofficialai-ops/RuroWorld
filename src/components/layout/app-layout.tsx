@@ -58,14 +58,14 @@ const BottomNavBar = () => {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
-      <div className="flex justify-around h-16 items-center">
+      <div className="flex justify-around h-18 items-center">
         {finalNavItems.map((item) => (
           <Link 
             href={item.href} 
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
+            <item.icon className={cn("h-7 w-7 transition-colors", isActive(item.href) ? 'text-primary' : 'text-muted-foreground')} />
           </Link>
         ))}
       </div>

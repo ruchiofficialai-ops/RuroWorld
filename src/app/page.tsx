@@ -68,7 +68,7 @@ export default function Home() {
 
   return (
     <div className="w-full">
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md sm:h-16">
+      <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md">
         <div>
           <Logo className="h-8 w-auto" />
         </div>
