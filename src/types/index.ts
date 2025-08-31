@@ -17,7 +17,7 @@ export interface Post {
   type: PostType;
   title?: string; // For long videos
   textContent?: string;
-  imageUrl?: string | null; // Thumbnail for videos
+  imageUrl?: string | null; // Thumbnail for videos or image for reels
   videoUrl?: string;
   aiHint?: string;
   tags?: string[];

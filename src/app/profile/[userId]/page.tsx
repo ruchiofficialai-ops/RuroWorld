@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, Image as ImageIcon } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon } from "lucide-react";
 import type { Post, UserData } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -22,6 +22,7 @@ import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { UserCard } from "@/components/user-card";
 import { VerifiedTick } from "@/components/verified-tick";
+import { cn } from "@/lib/utils";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -29,29 +30,42 @@ const PostGridSkeleton = () => (
   </div>
 );
 
-const PostGrid = ({ items }: { items: Post[] }) => (
-  <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
-    {items.map((item) => (
-       <Link href={`/post/${item.id}`} key={item.id}>
-        <div className="relative aspect-square w-full overflow-hidden group">
-          {item.imageUrl ? (
-            <Image 
-                src={item.imageUrl} 
-                alt={item.textContent || "User post"}
-                fill 
-                className="object-cover transition-transform duration-300 group-hover:scale-105" 
-                data-ai-hint="portrait selfie"
-            />
-          ) : (
-             <div className="w-full h-full flex items-center justify-center p-2" style={{backgroundColor: item.style?.backgroundColor, color: item.style?.textColor}}>
-                <p className="text-center font-bold text-xs line-clamp-4">{item.textContent}</p>
-            </div>
-          )}
-        </div>
-      </Link>
-    ))}
+const PostGrid = ({ items, type = 'post' }: { items: Post[], type?: 'post' | 'reel' }) => (
+  <div className={cn("grid grid-cols-3 gap-0.5 sm:gap-1", type === 'reel' && 'sm:gap-0.5')}>
+    {items.map((item) => {
+        const href = type === 'reel' ? `/reels` : `/post/${item.id}`; // Reels will go to the main reels viewer
+        return (
+            <Link href={href} key={item.id}>
+                <div className={cn(
+                    "relative w-full overflow-hidden group",
+                    type === 'reel' ? 'aspect-[9/16]' : 'aspect-square'
+                )}>
+                    {item.imageUrl || item.videoUrl ? (
+                         <Image 
+                            src={item.imageUrl || item.videoUrl || ''} 
+                            alt={item.textContent || "User post"}
+                            fill 
+                            className="object-cover transition-transform duration-300 group-hover:scale-105" 
+                            data-ai-hint="portrait selfie"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center p-2" style={{backgroundColor: item.style?.backgroundColor, color: item.style?.textColor}}>
+                            <p className="text-center font-bold text-xs line-clamp-4">{item.textContent}</p>
+                        </div>
+                    )}
+                    {type === 'reel' && (
+                        <div className="absolute bottom-1 left-1 text-white flex items-center gap-1 text-xs font-bold bg-black/30 p-1 rounded">
+                            <VideoIcon className="h-3 w-3" />
+                            <span>{item.likesCount || 0}</span>
+                        </div>
+                    )}
+                </div>
+            </Link>
+        )
+    })}
   </div>
 );
+
 
 const PrivateProfileView = () => (
   <div className="flex flex-col items-center justify-center p-8 sm:p-16 text-center">
@@ -80,6 +94,7 @@ export default function ProfilePage() {
 
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [userReels, setUserReels] = useState<Post[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingPosts, setLoadingPosts] = useState(true);
   
@@ -146,13 +161,16 @@ export default function ProfilePage() {
 
     const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
-        const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-          postsData.sort((a, b) => {
-          const dateA = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
-          const dateB = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
-          return dateB - dateA;
-        });
+        const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+        
+        const postsData = allPostsData.filter(p => p.type !== 'reel');
+        const reelsData = allPostsData.filter(p => p.type === 'reel');
+
+        postsData.sort((a, b) => (b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0) - (a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0));
+        reelsData.sort((a, b) => (b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0) - (a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0));
+        
         setUserPosts(postsData);
+        setUserReels(reelsData);
         setLoadingPosts(false);
     });
 
@@ -286,7 +304,8 @@ export default function ProfilePage() {
   const savedPosts: Post[] = [];
 
   const baseTabs = [
-    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : userPosts.length > 0 ? <PostGrid items={userPosts} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
+    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : userPosts.length > 0 ? <PostGrid items={userPosts} type="post" /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
+    { value: "reels", icon: VideoIcon, label: "Reels", content: loadingPosts ? <PostGridSkeleton /> : userReels.length > 0 ? <PostGrid items={userReels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
     { value: "saved", icon: Bookmark, label: "Saved", content: savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> }
   ];
 
@@ -394,7 +413,7 @@ export default function ProfilePage() {
             
             {canViewProfile ? (
               <Tabs defaultValue="posts" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
+                <TabsList className="grid w-full grid-cols-4 bg-transparent border-t border-b rounded-none h-12 sm:h-14">
                   {TABS.map((tab) => (
                     <TabsTrigger key={tab.value} value={tab.value} className="h-full text-xs sm:text-sm" onClick={() => handleTabClick(tab.value)}>
                       <tab.icon className="sm:mr-2 h-5 w-5"/> 

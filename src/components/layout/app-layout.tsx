@@ -33,9 +33,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
-  { href: "/reels", icon: Video, label: "Reels" },
   { href: "/generate", icon: Sparkles, label: "Generate" },
   { href: "/create", icon: PlusSquare, label: "Create" },
+  { href: "/reels", icon: Video, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
