@@ -15,6 +15,7 @@ import { UserCard } from '@/components/user-card';
 import Link from 'next/link';
 import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ExploreGridItem = ({ post, className }: { post: Post; className?: string }) => {
     let icon = null;
@@ -185,7 +186,7 @@ export default function ExplorePage() {
       user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const showUserResults = searchQuery.length > 0 && filteredUsers.length > 0;
+  const showSearchResults = searchQuery.length > 0;
 
   return (
     <main className="container mx-auto p-4">
@@ -205,29 +206,37 @@ export default function ExplorePage() {
       <div className="space-y-8">
         {loading ? (
             <ExploreGridSkeleton />
-        ) : filteredPosts.length > 0 ? (
-            <MasonryLayout posts={filteredPosts} />
+        ) : showSearchResults ? (
+            <Tabs defaultValue="posts" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="posts">Posts ({filteredPosts.length})</TabsTrigger>
+                <TabsTrigger value="users">Users ({filteredUsers.length})</TabsTrigger>
+              </TabsList>
+              <TabsContent value="posts" className="mt-4">
+                {filteredPosts.length > 0 ? (
+                    <MasonryLayout posts={filteredPosts} />
+                ) : (
+                    <p className="text-center text-muted-foreground py-10">No posts found for &quot;{searchQuery}&quot;.</p>
+                )}
+              </TabsContent>
+              <TabsContent value="users" className="mt-4">
+                 {filteredUsers.length > 0 ? (
+                     <Card className="glass-card border-none shadow-lg overflow-hidden">
+                        <CardContent className="p-2 sm:p-4">
+                            <div className="space-y-3">
+                                {filteredUsers.map(user => (
+                                    <UserCard key={user.uid} user={user} />
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                 ) : (
+                     <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
+                 )}
+              </TabsContent>
+            </Tabs>
         ) : (
-            <div className="text-center py-20">
-              <p className="text-muted-foreground">
-                {searchQuery ? `No content found for "${searchQuery}".` : "No posts to explore yet."}
-              </p>
-            </div>
-        )}
-
-        {showUserResults && (
-            <div>
-                 <h2 className="text-2xl font-bold mb-4">Users</h2>
-                 <Card className="glass-card border-none shadow-lg overflow-hidden">
-                    <CardContent className="p-2 sm:p-4">
-                        <div className="space-y-3">
-                            {filteredUsers.map(user => (
-                                <UserCard key={user.uid} user={user} />
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <MasonryLayout posts={allPosts} />
         )}
       </div>
 
