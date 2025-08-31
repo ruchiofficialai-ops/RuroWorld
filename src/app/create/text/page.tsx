@@ -12,7 +12,8 @@ import Image from 'next/image';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -69,17 +70,27 @@ export default function CreateTextPostPage() {
     setIsPosting(true);
     try {
       const tags = extractHashtags(text);
+      let finalImageUrl: string | null = null;
+
+      // If there's a generated image, upload it to Storage first
+      if (generatedImage?.imageUrl) {
+        const storageRef = ref(storage, `posts/${user.uid}/images/${Date.now()}.jpg`);
+        // The imageUrl from genkit is a data URI, so we use uploadString
+        const uploadResult = await uploadString(storageRef, generatedImage.imageUrl, 'data_url');
+        finalImageUrl = await getDownloadURL(uploadResult.ref);
+      }
 
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
         authorUsername: userData.username,
         authorAvatarUrl: userData.photoURL,
-        type: generatedImage ? 'image' : 'text',
+        type: finalImageUrl ? 'image' : 'text',
         textContent: text,
-        imageUrl: generatedImage?.imageUrl || null,
+        imageUrl: finalImageUrl,
         tags: tags,
-        likes: 0,
-        comments: 0,
+        likes: {},
+        likesCount: 0,
+        commentsCount: 0,
         createdAt: serverTimestamp(),
       });
 
@@ -90,9 +101,10 @@ export default function CreateTextPostPage() {
       router.push('/');
     } catch (error) {
        console.error('Error creating post:', error);
+       const errorMessage = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
        toast({
         title: 'Post Creation Failed',
-        description: 'Something went wrong. Please try again.',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
