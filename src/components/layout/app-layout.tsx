@@ -44,21 +44,19 @@ const BottomNavBar = () => {
   const { user } = useUser();
   
   const finalNavItems = navItems.map(item => {
-      // Make profile link dynamic
       if (item.href === "/profile") {
           return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
       }
       return item;
   });
 
-  // Simple check for active route
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm">
+    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
       <div className="flex justify-around h-16 items-center">
         {finalNavItems.map((item) => (
           <Link 
@@ -274,7 +272,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, userData, loading } = useUser();
   const [showTerms, setShowTerms] = useState(false);
-  const isMobile = useIsMobile();
   
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -289,7 +286,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [loading, user, userData]);
 
-  // Simple check for active route
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
@@ -299,8 +295,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
-
-  const isHomePage = pathname === '/';
 
   return (
     <SidebarProvider>
@@ -333,7 +327,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
           {children}
         </main>
-        {isMobile && <BottomNavBar />}
+        <BottomNavBar />
       </div>
     </SidebarProvider>
   );
