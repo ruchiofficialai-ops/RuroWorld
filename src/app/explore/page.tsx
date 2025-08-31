@@ -44,46 +44,43 @@ const ExploreGridItem = ({ post, onPostClick }: { post: Post; onPostClick: (post
     }
 
     const Wrapper = ({ children }: { children: React.ReactNode }) => {
-        const linkHref = post.type === 'long-video' ? `/watch/${post.id}` : `/post/${post.id}`;
-        // For simplicity, let's link all to a detail/watch page or open a dialog
-        // Here we just use the onPostClick for non-long-videos as before
+        // Long videos link directly to the watch page
         if (post.type === 'long-video') {
             return <Link href={`/watch/${post.id}`}>{children}</Link>;
         }
+        // Other post types open in the dialog
         return <div onClick={() => onPostClick(post)}>{children}</div>;
     };
 
     return (
         <Wrapper>
-            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer")}>
-                <div className={cn("relative w-full h-full", aspectClass)}>
-                    {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
-                        <Image
-                            src={post.imageUrl}
-                            alt={post.textContent || `Post by ${post.authorUsername}`}
-                            fill
-                            className="object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                    )}
-                    {post.type === 'text' && (
-                        <div
-                            className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
-                            style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
-                        >
-                            <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
+            <div className={cn("relative w-full h-full overflow-hidden rounded-lg group cursor-pointer", aspectClass)}>
+                {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
+                    <Image
+                        src={post.imageUrl}
+                        alt={post.textContent || `Post by ${post.authorUsername}`}
+                        fill
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                )}
+                {post.type === 'text' && (
+                    <div
+                        className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
+                        style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
+                    >
+                        <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
+                    </div>
+                )}
+                {icon && <div className="absolute top-2 right-2 z-10">{icon}</div>}
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="flex items-center gap-4 text-white text-lg font-bold">
+                        <div className="flex items-center gap-1.5">
+                            <Heart className="w-6 h-6" />
+                            <span>{post.likesCount || 0}</span>
                         </div>
-                    )}
-                    {icon && <div className="absolute top-2 right-2 z-10">{icon}</div>}
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <div className="flex items-center gap-4 text-white text-lg font-bold">
-                            <div className="flex items-center gap-1.5">
-                                <Heart className="w-6 h-6" />
-                                <span>{post.likesCount || 0}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                                <MessageCircle className="w-6 h-6" />
-                                <span>{post.commentsCount || 0}</span>
-                            </div>
+                        <div className="flex items-center gap-1.5">
+                            <MessageCircle className="w-6 h-6" />
+                            <span>{post.commentsCount || 0}</span>
                         </div>
                     </div>
                 </div>
@@ -112,8 +109,7 @@ export default function ExplorePage() {
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredPosts, setFilteredPosts] = useState<Post[]>([]);
-  const [filteredUsers, setFilteredUsers] = useState<UserData[]>([]);
+  
   const [activeTab, setActiveTab] = useState("posts");
 
   useEffect(() => {
@@ -138,14 +134,12 @@ export default function ExplorePage() {
       }
 
       setAllPosts(combinedPosts);
-      setFilteredPosts(combinedPosts);
       if(loading) setLoading(false);
     });
 
      const unsubUsers = onSnapshot(usersQuery, (querySnapshot) => {
         const usersData = querySnapshot.docs.map(doc => doc.data() as UserData);
         setAllUsers(usersData);
-        setFilteredUsers(usersData);
         if(loading) setLoading(false);
     });
 
@@ -154,32 +148,26 @@ export default function ExplorePage() {
         unsubUsers();
     }
   }, []);
-
-  useEffect(() => {
-    const lowercasedQuery = searchQuery.toLowerCase().trim();
-    if (!lowercasedQuery) {
-        setFilteredPosts(allPosts);
-        setFilteredUsers([]);
-        return;
-    }
-
-    const newFilteredPosts = allPosts.filter(post => 
-      post.authorUsername?.toLowerCase().includes(lowercasedQuery) ||
-      (post.textContent && post.textContent.toLowerCase().includes(lowercasedQuery)) ||
-      (post.title && post.title.toLowerCase().includes(lowercasedQuery))
-    );
-    setFilteredPosts(newFilteredPosts);
-    
-    const newFilteredUsers = allUsers.filter(user =>
-        user.username?.toLowerCase().includes(lowercasedQuery) ||
-        user.displayName?.toLowerCase().includes(lowercasedQuery)
-    );
-    setFilteredUsers(newFilteredUsers);
-
-  }, [searchQuery, allPosts, allUsers]);
+  
+  const filteredPosts = allPosts.filter(post => 
+      !searchQuery ||
+      post.authorUsername?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (post.textContent && post.textContent.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (post.title && post.title.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+  
+  const filteredUsers = allUsers.filter(user =>
+      !searchQuery ||
+      user.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handlePostClick = (post: Post) => {
-    setSelectedPost(post);
+    if (post.type === 'long-video') {
+        router.push(`/watch/${post.id}`);
+    } else {
+        setSelectedPost(post);
+    }
   };
 
   const handleClose = () => {
@@ -187,6 +175,10 @@ export default function ExplorePage() {
   };
   
   const showTabs = searchQuery.length > 0;
+  
+  // Separate posts for different layouts
+  const longVideoPosts = filteredPosts.filter(p => p.type === 'long-video');
+  const otherPosts = filteredPosts.filter(p => p.type !== 'long-video');
 
   return (
     <main className="container mx-auto p-4">
@@ -212,27 +204,43 @@ export default function ExplorePage() {
             )}
 
             <TabsContent value="posts">
-              <div className="w-full">
-                {loading ? (
-                    <ExploreGridSkeleton />
-                ) : filteredPosts.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {filteredPosts.map((post) => (
-                            <ExploreGridItem 
-                                key={`${post.id}-${post.type}`}
-                                post={post} 
-                                onPostClick={handlePostClick}
-                            />
-                        ))}
-                    </div>
-                ) : (
-                    <div className="text-center py-20">
-                      <p className="text-muted-foreground">
-                        {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
-                      </p>
-                    </div>
-                )}
-              </div>
+              {loading ? (
+                  <ExploreGridSkeleton />
+              ) : filteredPosts.length > 0 ? (
+                  <div className="space-y-8">
+                      {/* Section for Long Videos */}
+                      {longVideoPosts.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {longVideoPosts.map((post) => (
+                                <ExploreGridItem 
+                                    key={`${post.id}-long-video`}
+                                    post={post} 
+                                    onPostClick={handlePostClick}
+                                />
+                            ))}
+                        </div>
+                      )}
+
+                      {/* Section for Other Posts */}
+                      {otherPosts.length > 0 && (
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                            {otherPosts.map((post) => (
+                                <ExploreGridItem 
+                                    key={`${post.id}-${post.type}`}
+                                    post={post} 
+                                    onPostClick={handlePostClick}
+                                />
+                            ))}
+                        </div>
+                      )}
+                  </div>
+              ) : (
+                  <div className="text-center py-20">
+                    <p className="text-muted-foreground">
+                      {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
+                    </p>
+                  </div>
+              )}
             </TabsContent>
             
             <TabsContent value="users">
