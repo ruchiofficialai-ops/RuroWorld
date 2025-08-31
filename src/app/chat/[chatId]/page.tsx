@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format, isToday, isYesterday, formatDistanceToNowStrict } from 'date-fns';
+import { format, isToday, isYesterday, formatDistanceToNow, formatDistanceToNowStrict } from 'date-fns';
 import { cn } from "@/lib/utils";
 
 const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
@@ -72,18 +72,16 @@ export default function ChatPage() {
         
         const otherUserId = chatId as string;
         
-        // 1. Fetch other user's data
-        const fetchOtherUser = async () => {
-            const userRef = doc(db, 'users', otherUserId);
-            const userSnap = await getDoc(userRef);
-            if (userSnap.exists()) {
-                setOtherUser(userSnap.data() as UserData);
+        // 1. Set up listener for other user's data (for presence)
+        const userRef = doc(db, 'users', otherUserId);
+        const unsubUser = onSnapshot(userRef, (docSnap) => {
+             if (docSnap.exists()) {
+                setOtherUser(docSnap.data() as UserData);
             } else {
                  console.error("Chat user not found");
                  router.push('/inbox');
             }
-        };
-        fetchOtherUser();
+        });
 
         // 2. Determine chat ID
         const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
@@ -95,13 +93,16 @@ export default function ChatPage() {
             orderBy("createdAt", "asc")
         );
         
-        const unsubscribe = onSnapshot(messagesQuery, (querySnapshot) => {
+        const unsubMessages = onSnapshot(messagesQuery, (querySnapshot) => {
             const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
             setMessages(msgs);
             setLoading(false);
         });
 
-        return () => unsubscribe();
+        return () => {
+            unsubUser();
+            unsubMessages();
+        }
         
     }, [chatId, currentUser, router]);
 
@@ -143,6 +144,12 @@ export default function ChatPage() {
     
     let lastMessageDate: Date | null = null;
 
+    const userStatus = otherUser.status === 'online' 
+        ? <span className="text-green-500">Online</span>
+        : otherUser.lastSeen 
+          ? `Active ${formatDistanceToNow(otherUser.lastSeen.toDate(), { addSuffix: true })}`
+          : 'Offline';
+
     return (
         <div className="flex flex-col h-screen bg-background">
             <header className="flex items-center gap-4 border-b p-3 sticky top-0 bg-background/95 backdrop-blur-sm z-10">
@@ -155,7 +162,7 @@ export default function ChatPage() {
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-bold">{otherUser.displayName}</p>
-                    <p className="text-xs text-muted-foreground">@{otherUser.username}</p>
+                    <p className="text-xs text-muted-foreground">{userStatus}</p>
                 </div>
             </header>
             <main className="flex-1 p-4 overflow-y-auto space-y-4">
@@ -194,5 +201,3 @@ export default function ChatPage() {
         </div>
     );
 }
-
-    

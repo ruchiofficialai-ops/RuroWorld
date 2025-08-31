@@ -44,7 +44,7 @@ export interface UserData {
     email: string | null;
     displayName: string | null;
     photoURL: string | null;
-    createdAt: Date;
+    createdAt: Date | Timestamp;
     bio?: string;
     isPrivate?: boolean;
     followersCount: number; 
@@ -53,6 +53,8 @@ export interface UserData {
     followRequests?: any[];
     isPremium?: boolean;
     hasAcceptedTerms?: boolean;
+    status?: 'online' | 'offline';
+    lastSeen?: Timestamp;
 }
 
 

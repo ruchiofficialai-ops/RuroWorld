@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
@@ -41,7 +41,7 @@ export default function LoginPage() {
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName || email.split('@')[0],
                 photoURL: firebaseUser.photoURL,
-                createdAt: new Date(),
+                createdAt: serverTimestamp(),
                 followersCount: 0,
                 followingCount: 0,
                 postsCount: 0,
@@ -49,10 +49,13 @@ export default function LoginPage() {
                 bio: '',
                 isPremium: false,
                 hasAcceptedTerms: false,
+                status: 'online',
+                lastSeen: serverTimestamp(),
             });
             router.push('/choose-username');
         } else {
-          // Existing user
+          // Existing user - just update status
+          await setDoc(userRef, { status: 'online', lastSeen: serverTimestamp() }, { merge: true });
           router.push('/');
         }
       }

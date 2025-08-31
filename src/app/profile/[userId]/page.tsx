@@ -14,7 +14,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
@@ -154,6 +154,14 @@ export default function ProfilePage() {
   const postsCount = userPosts.length;
 
   const handleLogout = async () => {
+    if (currentUser) {
+        // Set user status to offline on logout
+        const userRef = doc(db, 'users', currentUser.uid);
+        await updateDoc(userRef, {
+            status: 'offline',
+            lastSeen: serverTimestamp(),
+        });
+    }
     await auth.signOut();
     router.push('/login');
   };

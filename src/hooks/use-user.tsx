@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import type { UserData } from '@/types';
 
@@ -29,18 +29,27 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   // Auth state listener
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+      if (firebaseUser) {
+        setUser(firebaseUser);
+      } else {
+        setUser(null);
+      }
       setLoading(false); // Auth state is the primary loading indicator now
     });
     return () => unsubscribeAuth();
   }, []);
 
-  // Firestore listener for the *current* logged-in user
+  // Firestore listener for the *current* logged-in user's presence and data
   useEffect(() => {
     let unsubscribeFirestore: () => void;
     
     if (user) {
         const userRef = doc(db, 'users', user.uid);
+
+        // Set online status
+        updateDoc(userRef, { status: 'online', lastSeen: serverTimestamp() });
+
+        // Listen for user data changes
         unsubscribeFirestore = onSnapshot(userRef, (doc) => {
             if (doc.exists()) {
                 const data = doc.data() as UserData;
@@ -50,6 +59,28 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
                 setUserData(null);
             }
         });
+
+        // Set offline status on disconnect (best effort)
+        const handleBeforeUnload = () => {
+             updateDoc(userRef, {
+                status: 'offline',
+                lastSeen: serverTimestamp(),
+            });
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+             // This might not run reliably, but it's our best shot without Realtime Database
+            updateDoc(userRef, {
+                status: 'offline',
+                lastSeen: serverTimestamp(),
+            });
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+            if (unsubscribeFirestore) {
+                unsubscribeFirestore();
+            }
+        };
+
     } else {
         setUserData(null);
     }
