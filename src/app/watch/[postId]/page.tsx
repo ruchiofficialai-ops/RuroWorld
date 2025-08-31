@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown } from 'lucide-react';
 import Link from 'next/link';
+import NextImage from 'next/image';
 import { PostCard } from '@/components/post-card';
 import { CommentSection } from '@/components/comment-section';
 import { saveVideoForOffline, isVideoOffline } from '@/lib/indexeddb';
@@ -190,7 +191,7 @@ export default function WatchPage() {
                     {relatedPosts.map(related => (
                         <Link href={`/watch/${related.id}`} key={related.id} className="flex gap-3 hover:bg-muted/50 p-2 rounded-lg">
                            <div className="w-40 aspect-video rounded-lg overflow-hidden flex-shrink-0 relative bg-muted">
-                                {related.imageUrl && <Image src={related.imageUrl} alt={related.title || ''} fill className="object-cover"/>}
+                                {related.imageUrl && <NextImage src={related.imageUrl} alt={related.title || ''} fill className="object-cover"/>}
                            </div>
                            <div className="flex-1">
                                <h3 className="font-bold text-sm line-clamp-2">{related.title}</h3>
