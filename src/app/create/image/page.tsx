@@ -67,6 +67,7 @@ export default function CreateImagePostPage() {
       const formData = new FormData();
       formData.append('file', localImageFile);
       formData.append('path', imagePath);
+      
       const finalImageUrl = await uploadFile(formData);
       
       await addDoc(collection(db, 'posts'), {
