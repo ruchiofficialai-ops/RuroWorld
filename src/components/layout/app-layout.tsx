@@ -307,6 +307,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
     return <>{children}</>;
   }
+  
+  // This prevents a flash of the layout on server render for pages that shouldn't have it.
+  if (isMobile === undefined) {
+    return null;
+  }
 
   return (
     <SidebarProvider>
