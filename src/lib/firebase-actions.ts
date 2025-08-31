@@ -1,9 +1,38 @@
 
+
 'use server';
 
 import { db } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia } from '@/types';
+import type { Timestamp } from 'firebase/firestore';
+
+// Helper to convert Timestamp to a serializable format
+const toSerializableObject = (obj: any) => {
+    if (obj === null || typeof obj !== 'object') {
+        return obj;
+    }
+
+    if (obj instanceof Date) {
+        return obj.toISOString();
+    }
+    
+    if (typeof obj.toDate === 'function') { // Check if it's a Firestore Timestamp
+        return obj.toDate().toISOString();
+    }
+
+    if (Array.isArray(obj)) {
+        return obj.map(toSerializableObject);
+    }
+
+    const newObj: { [key: string]: any } = {};
+    for (const key in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            newObj[key] = toSerializableObject(obj[key]);
+        }
+    }
+    return newObj;
+};
 
 export async function followUser(currentUserId: string, targetUserId: string, targetUserIsPrivate: boolean) {
   if (currentUserId === targetUserId) {
@@ -102,7 +131,7 @@ export async function acceptFollowRequest(currentUserId: string, requesterId: st
     batch.set(notificationRef, {
         type: 'follow_accepted',
         fromUserId: currentUserId,
-        createdAt: serverTimestamp(),
+        createdAt: new Date().toISOString(), // Use serializable date
         read: false
     });
 
@@ -253,14 +282,14 @@ export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl
         text: text || '',
         mediaUrl: mediaUrl || null,
         mediaType: mediaType || null,
-        sharedPost: sharedPost ? { // Store a lightweight version of the post
+        sharedPost: sharedPost ? toSerializableObject({ // Store a lightweight version of the post
             id: sharedPost.id,
             type: sharedPost.type,
             title: sharedPost.title || null,
             textContent: sharedPost.textContent || null,
             imageUrl: sharedPost.imageUrl || null,
             authorUsername: sharedPost.authorUsername || null,
-        } : null,
+        }) : null,
         createdAt: serverTimestamp(),
         isRead: false,
       };
@@ -315,7 +344,7 @@ export async function getFollowing(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => doc.data() as UserData);
+  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 export async function getFollowers(userId: string): Promise<UserData[]> {
@@ -327,7 +356,7 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => doc.data() as UserData);
+  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 // VAULT FUNCTIONS
@@ -352,7 +381,7 @@ export async function getHiddenChats(userId: string): Promise<UserData[]> {
 
     const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
     const userDocs = await getDocs(usersQuery);
-    return userDocs.docs.map(doc => doc.data() as UserData);
+    return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
@@ -366,10 +395,11 @@ export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', 
 export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'): Promise<HiddenMedia[]> {
     const ref = collection(db, `users/${userId}/vault/${type}`);
     const snapshot = await getDocs(query(ref, orderBy('createdAt', 'desc')));
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as HiddenMedia));
+    return snapshot.docs.map(doc => ({ id: doc.id, ...toSerializableObject(doc.data()) } as HiddenMedia));
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
     const ref = doc(db, `users/${userId}/vault/${type}`, mediaId);
     await deleteDoc(ref);
 }
+

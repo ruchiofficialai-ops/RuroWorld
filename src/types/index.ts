@@ -1,4 +1,5 @@
 
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -44,7 +45,7 @@ export interface UserData {
     email: string | null;
     displayName: string | null;
     photoURL: string | null;
-    createdAt: Date | Timestamp;
+    createdAt: Date | Timestamp | string; // Allow string for serializable version
     bio?: string;
     isPrivate?: boolean;
     followersCount: number; 
@@ -54,7 +55,7 @@ export interface UserData {
     isPremium?: boolean;
     hasAcceptedTerms?: boolean;
     status?: 'online' | 'offline';
-    lastSeen?: Timestamp;
+    lastSeen?: Date | Timestamp | string; // Allow string for serializable version
     blocked?: { [key: string]: boolean };
 }
 
@@ -113,5 +114,5 @@ export interface HiddenMedia {
     id?: string;
     url: string;
     name: string;
-    createdAt: Date | Timestamp;
+    createdAt: Date | Timestamp | string; // Allow string
 }
