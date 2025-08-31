@@ -6,11 +6,13 @@ import { useUser } from '@/hooks/use-user';
 import { collection, query, where, onSnapshot, getDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { UserData } from '@/types';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
+import { Search, MessageSquare } from 'lucide-react';
+import { UserCard } from '@/components/user-card';
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
@@ -27,41 +29,36 @@ const UserListSkeleton = () => (
 );
 
 const ChatListItem = ({ user }: { user: UserData }) => {
+    const router = useRouter();
     return (
-        <Link href={`/chat/${user.uid}`}>
-            <Card className="p-3 hover:bg-muted/50 transition-colors cursor-pointer">
-                <div className="flex items-center gap-4">
-                    <Avatar className="h-14 w-14">
-                        <AvatarImage src={user.photoURL || undefined} alt={user.username} />
-                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                        <p className="font-bold">{user.displayName}</p>
-                        <p className="text-sm text-muted-foreground">@{user.username}</p>
-                    </div>
-                </div>
-            </Card>
-        </Link>
+        <div onClick={() => router.push(`/chat/${user.uid}`)}>
+            <UserCard user={user} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer border-none shadow-none" />
+        </div>
     );
 }
 
 export default function InboxPage() {
     const { user: currentUser } = useUser();
-    const [chats, setChats] = useState<UserData[]>([]);
-    const [loading, setLoading] = useState(true);
     const router = useRouter();
 
+    const [chats, setChats] = useState<UserData[]>([]);
+    const [loadingChats, setLoadingChats] = useState(true);
+
+    const [searchQuery, setSearchQuery] = useState('');
+    const [allUsers, setAllUsers] = useState<UserData[]>([]);
+    const [searchResults, setSearchResults] = useState<UserData[]>([]);
+    const [loadingSearch, setLoadingSearch] = useState(true);
+
+    // Effect for fetching existing chats (following list)
     useEffect(() => {
         if (!currentUser) return;
 
-        // A real implementation would involve a `chats` subcollection for each user.
-        // For this demo, we'll fetch all users the current user is following.
         const followingQuery = query(collection(db, `users/${currentUser.uid}/following`));
 
         const unsubscribe = onSnapshot(followingQuery, async (snapshot) => {
             if (snapshot.empty) {
                 setChats([]);
-                setLoading(false);
+                setLoadingChats(false);
                 return;
             }
 
@@ -73,31 +70,96 @@ export default function InboxPage() {
                 .map(d => d.data() as UserData);
 
             setChats(usersData);
-            setLoading(false);
+            setLoadingChats(false);
         });
 
         return () => unsubscribe();
     }, [currentUser]);
 
-    const handleUserClick = (otherUserId: string) => {
+    // Effect for fetching all users for search
+    useEffect(() => {
         if (!currentUser) return;
-        const chatId = [currentUser.uid, otherUserId].sort().join('_');
-        router.push(`/chat/${chatId}`);
+        setLoadingSearch(true);
+        const usersQuery = query(collection(db, 'users'), where('uid', '!=', currentUser.uid));
+        const unsubscribe = onSnapshot(usersQuery, (snapshot) => {
+            const usersData = snapshot.docs.map(doc => doc.data() as UserData);
+            setAllUsers(usersData);
+            setLoadingSearch(false);
+        });
+
+        return () => unsubscribe();
+    }, [currentUser]);
+
+
+    // Effect for filtering users based on search query
+    useEffect(() => {
+        if (!searchQuery) {
+            setSearchResults([]);
+            return;
+        }
+
+        const lowercasedQuery = searchQuery.toLowerCase();
+        const filtered = allUsers.filter(user =>
+            user.username.toLowerCase().includes(lowercasedQuery) ||
+            (user.displayName && user.displayName.toLowerCase().includes(lowercasedQuery))
+        );
+        setSearchResults(filtered);
+
+    }, [searchQuery, allUsers]);
+
+    const handleUserClick = (otherUserId: string) => {
+        router.push(`/chat/${otherUserId}`);
     };
+
+    const isLoading = loadingChats || loadingSearch;
+    const showSearchResults = searchQuery.length > 0;
 
     return (
         <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
-            <h1 className="text-3xl font-bold mb-6">Inbox</h1>
+            <h1 className="text-3xl font-bold mb-4">Inbox</h1>
+
+            <div className="relative mb-6">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search for people..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
             <div className="space-y-3">
-                {loading && <UserListSkeleton />}
-                {!loading && chats.length === 0 && (
-                    <p className="text-center text-muted-foreground py-10">You have no active chats.</p>
+                {isLoading && <UserListSkeleton />}
+                
+                {!isLoading && showSearchResults && (
+                    <>
+                        {searchResults.length > 0 ? (
+                             searchResults.map(user => (
+                                <div key={user.uid} onClick={() => handleUserClick(user.uid)}>
+                                    <UserCard user={user} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer border-none shadow-none" />
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
+                        )}
+                    </>
                 )}
-                {!loading && chats.map(chatUser => (
-                     <div key={chatUser.uid} onClick={() => handleUserClick(chatUser.uid)}>
-                        <ChatListItem user={chatUser} />
-                    </div>
-                ))}
+
+                {!isLoading && !showSearchResults && (
+                     <>
+                        {chats.length > 0 ? (
+                             chats.map(chatUser => (
+                                <ChatListItem key={chatUser.uid} user={chatUser} />
+                            ))
+                        ) : (
+                            <div className="text-center py-20 flex flex-col items-center">
+                                <MessageSquare className="h-12 w-12 text-muted-foreground mb-4"/>
+                                <h2 className="font-bold text-xl">Your Messages</h2>
+                                <p className="text-muted-foreground">Follow people to start a conversation.</p>
+                            </div>
+                        )}
+                    </>
+                )}
             </div>
         </main>
     );
