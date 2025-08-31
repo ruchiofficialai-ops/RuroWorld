@@ -52,7 +52,7 @@ export interface UserData {
     followingCount: number;
     postsCount: number;
     followRequests?: any[];
-    isPremium?: boolean;
+    isPremium: boolean;
     hasAcceptedTerms?: boolean;
     status?: 'online' | 'offline';
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version

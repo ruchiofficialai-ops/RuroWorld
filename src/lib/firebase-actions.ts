@@ -460,7 +460,7 @@ export async function downloadFileWithWatermark(imageUrl: string, filename: stri
 }
 
 // Fallback function to download without watermark if canvas fails
-async function downloadOriginalFile(url: string, filename: string) {
+export async function downloadOriginalFile(url: string, filename: string) {
     try {
         const response = await fetch(url);
         if (!response.ok) {

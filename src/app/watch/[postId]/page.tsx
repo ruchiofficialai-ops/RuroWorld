@@ -3,23 +3,24 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { doc, onSnapshot, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post, UserData } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown, UserPlus, UserCheck, Hourglass } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown, UserPlus, UserCheck, Hourglass, MonitorDown, Save } from 'lucide-react';
 import Link from 'next/link';
 import NextImage from 'next/image';
 import { PostCard } from '@/components/post-card';
 import { CommentSection } from '@/components/comment-section';
 import { saveVideoForOffline, isVideoOffline } from '@/lib/indexeddb';
 import { useToast } from '@/hooks/use-toast';
-import { likePost, unlikePost, followUser, unfollowUser, cancelFollowRequest } from '@/lib/firebase-actions';
+import { likePost, unlikePost, followUser, unfollowUser, cancelFollowRequest, downloadOriginalFile } from '@/lib/firebase-actions';
 import { useUser } from '@/hooks/use-user';
 import { cartoonPosts } from '@/lib/dummy-data';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 
 const WatchPageSkeleton = () => (
@@ -55,7 +56,7 @@ export default function WatchPage() {
     const params = useParams();
     const router = useRouter();
     const { toast } = useToast();
-    const { user } = useUser();
+    const { user, userData: currentUserData } = useUser();
     const postId = params.postId as string;
     
     const [post, setPost] = useState<Post | null>(null);
@@ -157,10 +158,21 @@ export default function WatchPage() {
         try {
             await saveVideoForOffline(post);
             setIsVideoDownloaded(true);
-            toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
+            toast({ title: 'Video saved!', description: 'You can watch this video from your Downloads.' });
         } catch (error) {
             console.error(error);
             toast({ title: 'Failed to save video', variant: 'destructive' });
+        }
+    }
+    
+    const handleDownloadToDevice = async () => {
+        if (!post?.videoUrl) return;
+        toast({ title: "Starting download..."});
+        try {
+            await downloadOriginalFile(post.videoUrl, `${post.authorUsername}-${post.title || post.id}.mp4`);
+        } catch (error) {
+            console.error(error);
+            toast({ title: 'Failed to download video', variant: 'destructive' });
         }
     }
 
@@ -238,9 +250,27 @@ export default function WatchPage() {
                                  <ThumbsUp className={cn("mr-2 h-4 w-4", isLiked && "text-primary fill-current")} /> {likesCount}
                              </Button>
                              <Button variant="outline" disabled={isDummyPost}><ThumbsDown className="mr-2 h-4 w-4" /></Button>
-                            <Button variant="outline" onClick={handleSaveOffline}>
-                                <Download className="mr-2 h-4 w-4" /> {isVideoDownloaded ? 'Saved' : 'Save'}
-                            </Button>
+                            
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline">
+                                        <Download className="mr-2 h-4 w-4" /> Download
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onClick={handleSaveOffline} disabled={isVideoDownloaded}>
+                                        <Save className="mr-2 h-4 w-4"/>
+                                        <span>{isVideoDownloaded ? 'Saved for Offline' : 'Save for Offline'}</span>
+                                    </DropdownMenuItem>
+                                    {currentUserData?.isPremium && (
+                                        <DropdownMenuItem onClick={handleDownloadToDevice}>
+                                            <MonitorDown className="mr-2 h-4 w-4" />
+                                            <span>Download to Device</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
                              <Button variant="outline" disabled={isDummyPost}><Flag className="mr-2 h-4 w-4" /> Report</Button>
                         </div>
                     </div>
