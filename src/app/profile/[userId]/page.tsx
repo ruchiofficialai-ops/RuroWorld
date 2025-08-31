@@ -321,7 +321,15 @@ export default function ProfilePage() {
     <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0">
-          <div className="p-4 sm:p-6 lg:p-8">
+          <div className="relative p-4 sm:p-6 lg:p-8">
+            
+            {isOwnProfile && (
+                <div className="absolute top-4 right-4 flex gap-1">
+                    <Button variant="ghost" size="icon"><Settings className="h-5 w-5"/></Button>
+                    <Button variant="ghost" size="icon" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
+                </div>
+            )}
+
             <header className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
               <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
                 <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
@@ -329,7 +337,7 @@ export default function ProfilePage() {
               </Avatar>
               <div className="space-y-3 sm:space-y-4 text-center sm:text-left">
                 <div className="flex flex-wrap items-center gap-2 sm:gap-4 justify-center sm:justify-start">
-                  <h1 className="text-xl sm:text-2xl font-light w-full sm:w-auto flex items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-light w-full sm:w-auto flex items-center justify-center sm:justify-start gap-2">
                     {profileUser.username}
                     {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
                   </h1>
@@ -338,7 +346,6 @@ export default function ProfilePage() {
                        <Button variant="secondary" size="sm" asChild>
                         <Link href="/profile/edit">Edit Profile</Link>
                       </Button>
-                       <Button variant="ghost" size="icon" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
                     </div>
                   ) : (
                     <div className="flex gap-2">
@@ -347,7 +354,6 @@ export default function ProfilePage() {
                     </div>
                   )}
                    <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
-                   <Button variant="ghost" size="icon" className="w-8 h-8"><Settings className="h-5 w-5"/></Button>
                 </div>
                 <div className="flex items-center gap-4 sm:gap-8 justify-center sm:justify-start text-sm sm:text-base">
                   <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
