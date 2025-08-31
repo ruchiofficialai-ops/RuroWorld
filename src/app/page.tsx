@@ -19,8 +19,10 @@ import Link from "next/link";
 
 
 const PostFeedSkeleton = () => (
-  <div className="space-y-8 mt-4">
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
     <Skeleton className="w-full h-96 rounded-lg" />
+    <Skeleton className="w-full h-96 rounded-lg" />
+    <Skeleton className="w-full h-80 rounded-lg" />
     <Skeleton className="w-full h-80 rounded-lg" />
   </div>
 );
@@ -68,7 +70,7 @@ export default function Home() {
 
   return (
     <div className="w-full">
-      <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md">
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-md">
         <div>
           <Logo className="h-8 w-auto" />
         </div>
@@ -83,14 +85,16 @@ export default function Home() {
         </div>
       </header>
       <main className="flex flex-col items-center p-4 md:p-6">
-        <div className="w-full max-w-md mx-auto">
+        <div className="w-full max-w-4xl mx-auto">
           <StoriesBar stories={stories} currentUser={dummyUser} />
            {loading ? (
             <PostFeedSkeleton />
            ) : (
-            <div className="space-y-8 mt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-4">
                 {feedPosts.map((post) => (
-                <PostCard key={post.id} post={post} />
+                   <div key={post.id} className="glow-effect rounded-lg">
+                     <PostCard post={post} />
+                   </div>
                 ))}
             </div>
            )}
