@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,8 +20,8 @@ interface UserListDialogProps {
 }
 
 const UserListSkeleton = () => (
-    <div className="space-y-4 p-4">
-        {[...Array(5)].map((_, i) => <Skeleton key={i} className="w-full h-20 rounded-lg" />)}
+    <div className="space-y-4 p-1">
+        {[...Array(5)].map((_, i) => <Skeleton key={i} className="w-full h-16 rounded-lg" />)}
     </div>
 );
 
@@ -86,8 +87,8 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
                         className="pl-10"
                     />
                 </div>
-                <ScrollArea className="h-80 pr-6 -mr-6">
-                    <div className="space-y-3">
+                <ScrollArea className="h-80 pr-4 -mr-4">
+                    <div className="space-y-2">
                         {loading && <UserListSkeleton />}
                         {!loading && filteredUsers.length === 0 && (
                             <p className="text-center text-muted-foreground py-8">
@@ -95,7 +96,9 @@ export function UserListDialog({ userId, type, onClose }: UserListDialogProps) {
                             </p>
                         )}
                         {!loading && filteredUsers.map(user => (
-                            <UserCard key={user.uid} user={user} onClick={onClose} className="border-none shadow-none p-2" />
+                            <div key={user.uid} onClick={onClose}>
+                                <UserCard user={user} className="border-none shadow-none p-2" />
+                            </div>
                         ))}
                     </div>
                 </ScrollArea>

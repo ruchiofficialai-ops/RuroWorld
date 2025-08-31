@@ -433,7 +433,7 @@ export default function ChatPage() {
                         <AlertTitle>Chat Disabled</AlertTitle>
                         <AlertDescription>
                             {isBlockedByMe 
-                                ? `You have blocked ${otherUser.username}. You must unblock them to send messages.`
+                                ? <>You have blocked {otherUser.username}. You must <button onClick={handleBlockToggle} className="font-bold underline">unblock</button> them to send messages.</>
                                 : `${otherUser.username} has blocked you.`
                             }
                         </AlertDescription>

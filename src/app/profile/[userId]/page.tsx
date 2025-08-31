@@ -356,7 +356,7 @@ export default function ProfilePage() {
                 ) : (
                     <>
                         {getFollowButton()}
-                        <Button variant="outline" size="sm" onClick={handleMessage}><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>
+                        {isFollowing && <Button variant="outline" size="sm" onClick={handleMessage}><MessageCircle className="mr-2 h-4 w-4"/>Message</Button>}
                     </>
                 )}
                 <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
@@ -414,7 +414,7 @@ export default function ProfilePage() {
       </Card>
     </main>
     
-    {listType && (
+    {listType && canViewProfile && (
         <UserListDialog
             userId={userId}
             type={listType}
