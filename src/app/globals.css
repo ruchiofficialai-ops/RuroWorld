@@ -129,33 +129,75 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-
+  
   .golden-tick-container {
-    animation: golden-glow 3s infinite ease-in-out;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transform-style: preserve-3d;
+    animation: golden-glow 2.5s infinite ease-in-out;
   }
-  
+
+  .golden-tick-container::before, .golden-tick-container::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+
+  /* Rotating shine effect */
+  .golden-tick-container::before {
+    width: 140%;
+    height: 140%;
+    background: conic-gradient(
+      from 0deg,
+      rgba(255, 215, 0, 0.5),
+      rgba(255, 235, 100, 0.8),
+      rgba(255, 215, 0, 0.5),
+      transparent 30%,
+      transparent
+    );
+    animation: rotating-shine 4s linear infinite;
+  }
+
+  /* Sparkles effect */
+  .golden-tick-container::after {
+    width: 1px;
+    height: 1px;
+    background: transparent;
+    box-shadow: 
+      0 0 8px 2px #fffbe0,  /* Main sparkles */
+      20px -20px 6px 1px #fffbe0,
+      -15px 18px 5px 0 #fffbe0,
+      22px 15px 7px 1px #fffbe0,
+      -18px -18px 6px 0 #fffbe0,
+      -5px 10px 5px 1px #fffbe0,
+      5px -15px 6px 0 #fffbe0;
+    animation: sparkles 2s linear infinite;
+  }
+
   @keyframes golden-glow {
-    0% {
-      transform: scale(1) rotateZ(0deg);
-      filter: drop-shadow(0 0 1px #fef08a) drop-shadow(0 0 2px #facc15) drop-shadow(0 0 3px #eab308);
-    }
-    25% {
-      filter: drop-shadow(0 0 2px #fef9c3) drop-shadow(0 0 4px #fde047) drop-shadow(0 0 6px #facc15);
+    0%, 100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 2px #fef08a) drop-shadow(0 0 3px #facc15) drop-shadow(0 0 5px #eab308);
     }
     50% {
-      transform: scale(1.1) rotateZ(5deg);
-      filter: drop-shadow(0 0 4px #fef9c3) drop-shadow(0 0 8px #fde047) drop-shadow(0 0 12px #eab308);
-    }
-    75% {
-      filter: drop-shadow(0 0 2px #fef9c3) drop-shadow(0 0 4px #fde047) drop-shadow(0 0 6px #facc15);
-    }
-    100% {
-      transform: scale(1) rotateZ(0deg);
-      filter: drop-shadow(0 0 1px #fef08a) drop-shadow(0 0 2px #facc15) drop-shadow(0 0 3px #eab308);
+      transform: scale(1.1);
+      filter: drop-shadow(0 0 5px #fef9c3) drop-shadow(0 0 8px #fde047) drop-shadow(0 0 12px #facc15);
     }
   }
+
+  @keyframes rotating-shine {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  
+  @keyframes sparkles {
+    0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    75% { opacity: 0.5; }
+  }
+
 }
