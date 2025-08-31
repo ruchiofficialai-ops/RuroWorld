@@ -396,3 +396,87 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
 
     return users.slice(0, 10);
 }
+
+export async function downloadFileWithWatermark(imageUrl: string, filename: string) {
+  try {
+    const image = new Image();
+    image.crossOrigin = "Anonymous"; // Important for cross-origin images
+    
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      canvas.width = image.width;
+      canvas.height = image.height;
+
+      // Draw original image
+      ctx.drawImage(image, 0, 0);
+
+      // --- Add watermark ---
+      // Style
+      const fontSize = Math.max(20, Math.min(image.width / 20, image.height / 20));
+      ctx.font = `bold ${fontSize}px "PT Sans", sans-serif`;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      
+      // Shadow for better visibility
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+
+      // Draw text
+      const padding = fontSize;
+      ctx.fillText("RuroWorld", canvas.width - padding, canvas.height - padding);
+
+      // --- Trigger download ---
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    image.onerror = (err) => {
+        console.error("Failed to load image for watermarking:", err);
+        // Fallback to direct download if canvas fails
+        downloadOriginalFile(imageUrl, filename);
+    };
+
+    // Fetch the image through a proxy if needed, or directly
+    // A proxy can help with CORS issues. For Firebase Storage, this should be fine.
+    image.src = imageUrl;
+
+  } catch (error) {
+    console.error("Download failed:", error);
+    // Fallback in case of any other error
+    downloadOriginalFile(imageUrl, filename);
+  }
+}
+
+// Fallback function to download without watermark if canvas fails
+async function downloadOriginalFile(url: string, filename: string) {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Failed to fetch file: ${response.statusText}`);
+        }
+        const blob = await response.blob();
+        const objectUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(objectUrl);
+        a.remove();
+    } catch (error) {
+        console.error("Original file download also failed:", error);
+    }
+}

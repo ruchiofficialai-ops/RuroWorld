@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost } from "@/lib/firebase-actions";
+import { likePost, unlikePost, downloadFileWithWatermark } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -26,30 +26,6 @@ import { useRouter } from "next/navigation";
 import { saveVideoForOffline, isVideoOffline } from "@/lib/indexeddb";
 import { SharePostDialog } from "./share-post-dialog";
 import { cartoonPosts } from "@/lib/dummy-data";
-
-
-async function downloadFile(url: string, filename: string) {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch file: ${response.statusText}`);
-    }
-    const blob = await response.blob();
-    const objectUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = objectUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    window.URL.revokeObjectURL(objectUrl);
-    a.remove();
-  } catch (error) {
-    console.error("Download failed:", error);
-    // You could show a toast message here
-  }
-}
-
 
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
   const { user } = useUser();
@@ -106,40 +82,34 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   };
   
   const handleDownload = async () => {
-    let url;
-    let filename;
-
-    if (post.type === 'long-video' && post.videoUrl) {
-        toast({ title: 'Saving for Offline...' });
-        try {
-            await saveVideoForOffline(post);
-            setIsVideoDownloaded(true);
-            toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
-        } catch (error) {
-            console.error(error);
-            toast({ title: 'Failed to save video', variant: 'destructive' });
+    if (post.type === 'long-video' || post.type === 'reel') {
+        if (post.videoUrl) {
+            toast({ title: 'Saving for Offline...' });
+            try {
+                await saveVideoForOffline(post);
+                setIsVideoDownloaded(true);
+                toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
+            } catch (error) {
+                console.error(error);
+                toast({ title: 'Failed to save video', variant: 'destructive' });
+            }
         }
         return;
     }
 
-    if (post.imageUrl) {
-        url = post.imageUrl;
-        filename = `${post.authorUsername}_${post.id}.jpg`;
-    } else if (post.type === 'text') {
-        if (post.textContent) {
-            navigator.clipboard.writeText(post.textContent);
-            toast({ title: 'Shayari Copied!'});
-        }
+    if (post.type === 'image' && post.imageUrl) {
+        toast({ title: 'Preparing download...' });
+        await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`);
+        return;
+    }
+    
+    if (post.type === 'text' && post.textContent) {
+        navigator.clipboard.writeText(post.textContent);
+        toast({ title: 'Shayari Copied!'});
         return;
     }
 
-
-    if (url && filename) {
-        toast({ title: 'Starting Download...' });
-        await downloadFile(url, filename);
-    } else {
-        toast({ title: 'Download not available', variant: 'destructive' });
-    }
+    toast({ title: 'Download not available', variant: 'destructive' });
   };
 
   const handleCommentClick = () => {
