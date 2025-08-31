@@ -3,27 +3,20 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PostCard } from '@/components/post-card';
 import type { Post, UserData } from '@/types';
 import { PlayCircle, Type, Heart, MessageCircle, Search, Video } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserCard } from '@/components/user-card';
-import { CommentSection } from '@/components/comment-section';
 import Link from 'next/link';
 import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
 
 const ExploreGridItem = ({ post }: { post: Post; }) => {
-    const router = useRouter();
-
     let aspectClass = 'aspect-square';
     let icon = null;
     let linkHref = `/post/${post.id}`;
@@ -106,8 +99,6 @@ export default function ExplorePage() {
   const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  
-  const [activeTab, setActiveTab] = useState("posts");
 
   useEffect(() => {
     const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"));
@@ -124,11 +115,15 @@ export default function ExplorePage() {
         } as Post
       });
       
-      let combinedPosts = [...postsData];
+      let combinedPosts = [...postsData, ...cartoonPosts];
       if (postsData.length < 16) {
         const needed = 16 - postsData.length;
-        combinedPosts.push(...dummyPosts.slice(0, needed));
+        const dummyToAdd = dummyPosts.slice(0, needed);
+        combinedPosts = [...combinedPosts, ...dummyToAdd];
       }
+
+      // Simple shuffle to mix content
+      combinedPosts.sort(() => Math.random() - 0.5);
 
       setAllPosts(combinedPosts);
       if(loading) setLoading(false);
@@ -159,13 +154,7 @@ export default function ExplorePage() {
       user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredVideos = cartoonPosts.filter(post => 
-      !searchQuery ||
-      post.authorUsername?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (post.title && post.title.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
-  
-  const showSearchTabs = searchQuery.length > 0;
+  const showUserResults = searchQuery.length > 0 && filteredUsers.length > 0;
 
   return (
     <main className="container mx-auto p-4">
@@ -181,78 +170,43 @@ export default function ExplorePage() {
           />
         </div>
       </div>
+      
+      <div className="space-y-8">
+        {loading ? (
+            <ExploreGridSkeleton />
+        ) : filteredPosts.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {filteredPosts.map((post) => (
+                    <ExploreGridItem 
+                        key={`${post.id}-${post.type}`}
+                        post={post}
+                    />
+                ))}
+            </div>
+        ) : (
+            <div className="text-center py-20">
+              <p className="text-muted-foreground">
+                {searchQuery ? `No content found for "${searchQuery}".` : "No posts to explore yet."}
+              </p>
+            </div>
+        )}
 
-       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-4">
-                <TabsTrigger value="posts">Posts</TabsTrigger>
-                <TabsTrigger value="videos">Videos</TabsTrigger>
-                <TabsTrigger value="users">Users</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="posts">
-              {loading ? (
-                  <ExploreGridSkeleton />
-              ) : filteredPosts.length > 0 ? (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                      {filteredPosts.map((post) => (
-                          <ExploreGridItem 
-                              key={`${post.id}-${post.type}`}
-                              post={post}
-                          />
-                      ))}
-                  </div>
-              ) : (
-                  <div className="text-center py-20">
-                    <p className="text-muted-foreground">
-                      {searchQuery ? `No posts found for "${searchQuery}".` : "No posts to explore yet."}
-                    </p>
-                  </div>
-              )}
-            </TabsContent>
-
-             <TabsContent value="videos">
-              {loading ? (
-                  <ExploreGridSkeleton />
-              ) : filteredVideos.length > 0 ? (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                      {filteredVideos.map((post) => (
-                          <ExploreGridItem 
-                              key={`${post.id}-${post.type}`}
-                              post={post}
-                          />
-                      ))}
-                  </div>
-              ) : (
-                  <div className="text-center py-20">
-                    <p className="text-muted-foreground">
-                      {searchQuery ? `No videos found for "${searchQuery}".` : "No videos to explore yet."}
-                    </p>
-                  </div>
-              )}
-            </TabsContent>
-            
-            <TabsContent value="users">
-                <Card className="glass-card border-none shadow-lg overflow-hidden">
+        {showUserResults && (
+            <div>
+                 <h2 className="text-2xl font-bold mb-4">Users</h2>
+                 <Card className="glass-card border-none shadow-lg overflow-hidden">
                     <CardContent className="p-2 sm:p-4">
-                        {loading ? (
-                           <UserListSkeleton />
-                        ) : filteredUsers.length > 0 ? (
-                            <div className="space-y-3">
-                                {filteredUsers.map(user => (
-                                    <UserCard key={user.uid} user={user} />
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="text-center py-20">
-                                <p className="text-muted-foreground">
-                                    No users found for "{searchQuery}".
-                                </p>
-                            </div>
-                        )}
+                        <div className="space-y-3">
+                            {filteredUsers.map(user => (
+                                <UserCard key={user.uid} user={user} />
+                            ))}
+                        </div>
                     </CardContent>
                 </Card>
-            </TabsContent>
-       </Tabs>
+            </div>
+        )}
+      </div>
+
     </main>
   );
 }
