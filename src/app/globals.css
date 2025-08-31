@@ -129,4 +129,22 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .golden-tick-container {
+    animation: golden-glow 2.5s infinite ease-in-out;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  @keyframes golden-glow {
+    0%, 100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 2px #fde047) drop-shadow(0 0 4px #facc15);
+    }
+    50% {
+      transform: scale(1.1);
+      filter: drop-shadow(0 0 5px #fde047) drop-shadow(0 0 10px #facc15);
+    }
+  }
 }

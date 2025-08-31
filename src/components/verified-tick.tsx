@@ -12,10 +12,12 @@ interface VerifiedTickProps {
 export function VerifiedTick({ user, className }: VerifiedTickProps) {
     if (user.isOwner) {
         return (
-            <CheckCircle2 
-                className={cn("h-4 w-4 text-yellow-400 fill-yellow-200", className)} 
-                aria-label="Owner"
-            />
+            <span className="golden-tick-container">
+                <CheckCircle2 
+                    className={cn("h-5 w-5 text-yellow-400 fill-yellow-200", className)} 
+                    aria-label="Owner"
+                />
+            </span>
         );
     }
     
