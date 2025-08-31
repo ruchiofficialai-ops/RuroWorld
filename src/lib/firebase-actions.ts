@@ -362,42 +362,71 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 // VAULT FUNCTIONS
 
 export async function hideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault_chats`, targetUserId);
-    await setDoc(hiddenChatRef, { timestamp: serverTimestamp(), isHidden: true });
+    const ref = doc(db, `users/${currentUserId}/vault/hiddenChats`);
+    await setDoc(ref, {
+        [targetUserId]: true
+    }, { merge: true });
 }
 
 export async function unhideChat(currentUserId: string, targetUserId: string) {
-    const hiddenChatRef = doc(db, `users/${currentUserId}/vault_chats`, targetUserId);
-    await deleteDoc(hiddenChatRef);
+    const ref = doc(db, `users/${currentUserId}/vault/hiddenChats`);
+    await updateDoc(ref, {
+        [targetUserId]: deleteField()
+    });
 }
 
 export async function getHiddenChats(userId: string): Promise<UserData[]> {
-    const ref = collection(db, `users/${userId}/vault_chats`);
-    const snapshot = await getDocs(query(ref, where("isHidden", "==", true)));
-    const userIds = snapshot.docs.map(doc => doc.id);
+    const ref = doc(db, `users/${userId}/vault/hiddenChats`);
+    const docSnap = await getDoc(ref);
 
-    if (userIds.length === 0) return [];
+    if (!docSnap.exists() || Object.keys(docSnap.data()).length === 0) {
+        return [];
+    }
 
+    const userIds = Object.keys(docSnap.data());
+    
     const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
     const userDocs = await getDocs(usersQuery);
     return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
-    const ref = collection(db, `users/${userId}/vault_media/${type}`);
-    await addDoc(ref, {
-        ...mediaData,
-        createdAt: serverTimestamp()
-    });
+    const newId = doc(collection(db, '_')).id; // Generate a unique ID
+    const ref = doc(db, `users/${userId}/vault/media`);
+    await setDoc(ref, {
+        [type]: arrayUnion({
+            id: newId,
+            ...mediaData,
+            createdAt: serverTimestamp()
+        })
+    }, { merge: true });
 }
 
 export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'): Promise<HiddenMedia[]> {
-    const ref = collection(db, `users/${userId}/vault_media/${type}`);
-    const snapshot = await getDocs(query(ref, orderBy('createdAt', 'desc')));
-    return snapshot.docs.map(doc => ({ id: doc.id, ...toSerializableObject(doc.data()) } as HiddenMedia));
+    const ref = doc(db, `users/${userId}/vault/media`);
+    const docSnap = await getDoc(ref);
+    if (!docSnap.exists() || !docSnap.data()[type]) {
+        return [];
+    }
+    const mediaArray = docSnap.data()[type] as HiddenMedia[];
+    // Sort by date client-side after fetching
+    mediaArray.sort((a, b) => {
+        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : new Date(a.createdAt as string).getTime();
+        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : new Date(b.createdAt as string).getTime();
+        return dateB - dateA;
+    });
+    return toSerializableObject(mediaArray);
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
-    const ref = doc(db, `users/${userId}/vault_media/${type}`, mediaId);
-    await deleteDoc(ref);
+    const ref = doc(db, `users/${userId}/vault/media`);
+    const docSnap = await getDoc(ref);
+
+    if (docSnap.exists() && docSnap.data()[type]) {
+        const mediaArray = docSnap.data()[type] as HiddenMedia[];
+        const updatedArray = mediaArray.filter(media => media.id !== mediaId);
+        await updateDoc(ref, {
+            [type]: updatedArray
+        });
+    }
 }
