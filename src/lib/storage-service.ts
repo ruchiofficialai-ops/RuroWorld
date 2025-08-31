@@ -1,4 +1,3 @@
-
 'use client'; // This is now a client-side utility
 
 import { storage } from './firebase';
