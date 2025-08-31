@@ -1,6 +1,8 @@
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import type { OfflineVideo, Post } from '@/types';
+import { getBlob, ref } from 'firebase/storage';
+import { storage } from './firebase';
 
 const DB_NAME = 'RuroWorldDB';
 const DB_VERSION = 1;
@@ -30,17 +32,10 @@ export async function saveVideoForOffline(post: Post): Promise<void> {
   if (!post.videoUrl) throw new Error("Post has no video URL");
 
   const db = await getDb();
-  // Construct a URL that is more likely to succeed with CORS.
-  // Using the storage.cloud.google.com endpoint for the media CDN.
-  const fetchUrl = post.videoUrl.replace(
-      'storage.googleapis.com',
-      'storage.cloud.google.com'
-  ) + '?authuser=2';
-
-  const response = await fetch(fetchUrl);
-  if (!response.ok) throw new Error(`Failed to fetch video: ${response.statusText}`);
-
-  const videoBlob = await response.blob();
+  
+  // Use Firebase SDK to fetch the blob, this handles auth and CORS correctly.
+  const storageRef = ref(storage, post.videoUrl);
+  const videoBlob = await getBlob(storageRef);
 
   const offlineVideo: OfflineVideo = {
     id: post.id,
