@@ -178,7 +178,10 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
           style={textPostStyle}
         >
-           <p className={`whitespace-pre-wrap ${post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'}`}>
+           <p className={cn(
+               'whitespace-pre-wrap', 
+               post.type === 'text' ? 'text-lg sm:text-xl font-headline line-clamp-5' : 'text-sm'
+            )}>
             {post.textContent}
           </p>
         </div>
