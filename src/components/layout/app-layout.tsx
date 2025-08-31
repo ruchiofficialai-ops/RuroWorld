@@ -173,53 +173,51 @@ const GeneralNotificationItem = ({ notification, onNotificationClick }: { notifi
 
 
 export const NotificationsPanel = () => {
-    const { user } = useUser();
+    const { user, getUser } = useUser();
     const router = useRouter();
     const [requests, setRequests] = useState<FollowRequest[]>([]);
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [open, setOpen] = useState(false);
     
     const allNotifications = [...requests, ...notifications].sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
-    const unreadCount = allNotifications.length; // Can be improved with a 'read' flag
+    const unreadCount = allNotifications.length;
 
     useEffect(() => {
         if (!user) return;
         
-        // Listener for follow requests
         const requestsRef = collection(db, `users/${user.uid}/followRequests`);
         const unsubRequests = onSnapshot(requestsRef, async (snapshot) => {
             const newRequests: FollowRequest[] = await Promise.all(snapshot.docs.map(async (docSnap) => {
-                const requesterSnap = await getDoc(doc(db, 'users', docSnap.id));
+                const fromUser = await getUser(docSnap.id);
                 return { 
                     id: docSnap.id,
                     type: 'follow_request',
-                    fromUser: requesterSnap.data() as UserData,
+                    fromUser: fromUser || undefined,
                     createdAt: (docSnap.data().timestamp)
                 };
             }));
-            setRequests(newRequests);
+            setRequests(newRequests.filter(r => r.fromUser));
         });
 
-        // Listener for general notifications
         const notifsRef = query(collection(db, `users/${user.uid}/notifications`), orderBy('createdAt', 'desc'));
         const unsubNotifs = onSnapshot(notifsRef, async (snapshot) => {
             const newNotifs: AppNotification[] = await Promise.all(snapshot.docs.map(async (docSnap) => {
                 const data = docSnap.data();
-                const fromUserSnap = await getDoc(doc(db, 'users', data.fromUserId));
+                const fromUser = await getUser(data.fromUserId);
                 return {
                     id: docSnap.id,
                     ...data,
-                    fromUser: fromUserSnap.data() as UserData,
+                    fromUser: fromUser || undefined,
                 } as AppNotification
             }));
-            setNotifications(newNotifs);
+            setNotifications(newNotifs.filter(n => n.fromUser));
         });
 
         return () => {
             unsubRequests();
             unsubNotifs();
         }
-    }, [user]);
+    }, [user, getUser]);
 
     const handleAction = () => {
         // onSnapshot will handle the UI update
@@ -338,5 +336,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
