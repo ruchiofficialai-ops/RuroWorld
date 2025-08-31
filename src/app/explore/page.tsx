@@ -201,7 +201,7 @@ export default function ExplorePage() {
   const showTabs = searchQuery.length > 0;
 
   return (
-    <main>
+    <main className="container mx-auto p-4">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
         <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
         <div className="relative w-full max-w-xs">
@@ -307,3 +307,4 @@ export default function ExplorePage() {
   );
 }
 
+    
