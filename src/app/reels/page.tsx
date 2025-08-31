@@ -20,14 +20,17 @@ export default function ReelsPage() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"), 
+      where("type", "==", "reel"),
       orderBy("createdAt", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-      // Filter for reels on the client-side to avoid complex index requirement
-      const reelOnlyPosts = postsData.filter(p => p.type === 'reel');
-      setReelPosts(reelOnlyPosts);
+      setReelPosts(postsData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching reels: ", error);
+      // Fallback or error handling for when index is still building
       setLoading(false);
     });
 
