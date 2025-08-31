@@ -96,19 +96,15 @@ export default function CreateReelPage() {
           throw new Error('Could not generate thumbnail.');
       }
       
-      const videoFormData = new FormData();
-      videoFormData.append('file', videoFile);
-      const thumbnailFormData = new FormData();
-      thumbnailFormData.append('file', thumbnailBlob, `thumb_${Date.now()}.jpg`);
-
+      const thumbnailFile = new File([thumbnailBlob], `thumb_${Date.now()}.jpg`, { type: 'image/jpeg' });
 
       // 2. Upload Video
       const videoPath = `posts/${user.uid}/reels/videos/${Date.now()}_${videoFile.name}`;
-      const videoUrl = await uploadFile(videoFormData, videoPath);
+      const videoUrl = await uploadFile(videoFile, videoPath);
 
       // 3. Upload Thumbnail
-      const thumbnailPath = `posts/${user.uid}/reels/thumbnails/thumb_${Date.now()}.jpg`;
-      const imageUrl = await uploadFile(thumbnailFormData, thumbnailPath);
+      const thumbnailPath = `posts/${user.uid}/reels/thumbnails/${thumbnailFile.name}`;
+      const imageUrl = await uploadFile(thumbnailFile, thumbnailPath);
 
       // 4. Extract hashtags
       const tags = extractHashtags(description);

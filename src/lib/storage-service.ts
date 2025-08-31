@@ -2,7 +2,7 @@
 'use server';
 
 import { storage } from './firebase';
-import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
+import { ref, getDownloadURL, getBlob, uploadBytesResumable } from 'firebase/storage';
 
 /**
  * Uploads a file received from a FormData object to Firebase Storage.
@@ -11,26 +11,18 @@ import { ref, getDownloadURL, uploadBytes } from 'firebase/storage';
  * @param path The desired path in the storage bucket (e.g., 'profile_pictures/user123.jpg').
  * @returns The public download URL of the uploaded file.
  */
-export async function uploadFile(formData: FormData, path: string): Promise<string> {
+export async function uploadFile(file: File, path: string): Promise<string> {
     try {
-        const file = formData.get('file') as File | null;
-        if (!file) {
-            throw new Error("No file found in FormData.");
-        }
-
         const storageRef = ref(storage, path);
         
-        // Correctly convert the file to a Buffer for server-side upload.
-        // This is the key fix.
         const fileBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(fileBuffer);
 
         const metadata = {
             contentType: file.type,
         };
-
-        // uploadBytes is reliable for server-side Buffer uploads
-        const snapshot = await uploadBytes(storageRef, buffer, metadata);
+        
+        const snapshot = await uploadBytesResumable(storageRef, buffer, metadata);
         const downloadURL = await getDownloadURL(snapshot.ref);
         
         return downloadURL;
