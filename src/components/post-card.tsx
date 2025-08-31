@@ -76,7 +76,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   }, [post?.id, user]);
 
   const handleLikeClick = async () => {
-    if (!user) return; // Or prompt to login
+    if (!user || !post) return; // Or prompt to login
     
     // Optimistic update
     setIsLiked(!isLiked);
@@ -85,7 +85,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     if (isLiked) {
       await unlikePost(user.uid, post.id);
     } else {
-      await likePost(user.uid, post);
+      await likePost(user.uid, post.id, post.authorId, post.textContent);
     }
   };
   
@@ -277,5 +277,3 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
-
-    

@@ -160,9 +160,9 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
     await deleteDoc(requestRef);
 }
 
-export async function likePost(userId: string, post: Post) {
-    if (!post.id) return;
-    const postRef = doc(db, "posts", post.id);
+export async function likePost(userId: string, postId: string, authorId: string, postContentSample?: string) {
+    if (!postId) return;
+    const postRef = doc(db, "posts", postId);
     const batch = writeBatch(db);
 
     batch.update(postRef, {
@@ -170,13 +170,13 @@ export async function likePost(userId: string, post: Post) {
         likesCount: increment(1)
     });
 
-    if (userId !== post.authorId) {
-        const notificationRef = doc(collection(db, `users/${post.authorId}/notifications`));
+    if (userId !== authorId) {
+        const notificationRef = doc(collection(db, `users/${authorId}/notifications`));
         batch.set(notificationRef, {
             type: 'like',
             fromUserId: userId,
-            postId: post.id,
-            postContentSample: post.textContent?.substring(0, 50) || '',
+            postId: postId,
+            postContentSample: postContentSample?.substring(0, 50) || '',
             createdAt: serverTimestamp(),
             read: false,
         });

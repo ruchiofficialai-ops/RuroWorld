@@ -182,7 +182,7 @@ export default function WatchPage() {
         if (isLiked) {
             await unlikePost(currentUser.uid, post.id);
         } else {
-            await likePost(currentUser.uid, post);
+            await likePost(currentUser.uid, post.id, post.authorId, post.title);
         }
     };
     
