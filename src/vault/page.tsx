@@ -281,10 +281,7 @@ const VaultContentView = ({ onLock }: { onLock: () => void }) => {
         setIsUploading(true);
         try {
             const path = `vault/${user.uid}/${type}/${Date.now()}_${file.name}`;
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('path', path);
-            const url = await uploadFile(formData);
+            const url = await uploadFile(file, path);
             await addHiddenMedia(user.uid, type, { url, name: file.name });
             toast({ title: "File added to vault!" });
             await fetchAllData();
