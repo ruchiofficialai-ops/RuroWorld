@@ -106,10 +106,21 @@ export default function LoginPage() {
           }
       } catch (error: any) {
          console.error('Error with email/password auth:', error);
-         const defaultMessage = isSigningUp ? 'Could not create account. The email might be in use.' : 'Invalid email or password. Please check your credentials or sign up.';
+         
+         let errorMessage = 'An unexpected error occurred.';
+         if (isSigningUp) {
+            errorMessage = error.code === 'auth/email-already-in-use' 
+                ? 'This email is already in use. Please sign in or use a different email.'
+                : 'Could not create account. Please try again.';
+         } else {
+            errorMessage = error.code === 'auth/invalid-credential'
+                ? 'Invalid email or password. Please check your credentials or sign up.'
+                : 'Could not sign in. Please check your credentials.';
+         }
+
          toast({ 
             title: 'Authentication Failed', 
-            description: error.code === 'auth/invalid-credential' ? defaultMessage : error.message, 
+            description: errorMessage, 
             variant: 'destructive' 
         });
       } finally {
