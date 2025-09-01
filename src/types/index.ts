@@ -64,6 +64,7 @@ export interface UserData {
     blocked?: { [key: string]: boolean };
     usernameLastChangedAt?: Date | Timestamp | string;
     defaultPostVisibility?: 'public' | 'followers';
+    pincode?: string;
 
     // Monetization fields
     coinsBalance?: number;
@@ -182,6 +183,7 @@ export interface Product {
     photoURL: string;
     category: string;
     location: string;
+    pincode?: string;
     sellerId: string;
     sellerName: string;
     sellerPhotoURL: string;

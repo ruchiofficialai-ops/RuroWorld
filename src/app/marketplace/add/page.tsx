@@ -26,6 +26,7 @@ const productSchema = z.object({
   ),
   category: z.string().min(1, 'Please select a category.'),
   location: z.string().min(3, 'Location is required.'),
+  pincode: z.string().length(6, 'Pincode must be 6 digits.').optional().or(z.literal('')),
   contact: z.string().min(10, 'A valid contact number is required.'),
   quantity: z.preprocess(
     (a) => (a === '' ? undefined : parseInt(z.string().parse(a), 10)),
@@ -51,6 +52,7 @@ export default function AddProductPage() {
             price: 0,
             category: '',
             location: '',
+            pincode: '',
             contact: '',
             quantity: undefined,
         }
@@ -155,15 +157,19 @@ export default function AddProductPage() {
                                 <FormMessage /></FormItem>
                             )} />
                            
-
-                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <FormField name="location" control={form.control} render={({ field }) => (
                                     <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Andheri, Mumbai" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
-                                <FormField name="contact" control={form.control} render={({ field }) => (
-                                    <FormItem><FormLabel>Contact Info (Phone/Email)</FormLabel><FormControl><Input placeholder="Your contact details" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormField name="pincode" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Pincode</FormLabel><FormControl><Input type="number" placeholder="e.g., 400053" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                             </div>
+
+
+                             <FormField name="contact" control={form.control} render={({ field }) => (
+                                <FormItem><FormLabel>Contact Info (Phone/Email)</FormLabel><FormControl><Input placeholder="Your contact details" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
 
                             <Button type="submit" disabled={isSubmitting} size="lg" className="w-full bg-accent hover:bg-accent/90">
                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Post Your Item"}

@@ -28,6 +28,7 @@ export default function EditProfilePage() {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
+  const [pincode, setPincode] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export default function EditProfilePage() {
       setDisplayName(userData.displayName || '');
       setUsername(userData.username || '');
       setBio(userData.bio || '');
+      setPincode(userData.pincode || '');
       setIsPrivate(userData.isPrivate || false);
       if (userData.photoURL) {
         setPreviewImage(userData.photoURL);
@@ -111,6 +113,7 @@ export default function EditProfilePage() {
       const updates: { [key: string]: any } = {
           displayName,
           bio,
+          pincode,
           isPrivate
       };
 
@@ -195,14 +198,26 @@ export default function EditProfilePage() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Name</Label>
-              <Input
-                id="displayName"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your full name"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="displayName">Name</Label>
+                  <Input
+                    id="displayName"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Your full name"
+                  />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="pincode">Pincode</Label>
+                    <Input
+                      id="pincode"
+                      type="number"
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value)}
+                      placeholder="Your 6-digit pincode"
+                    />
+                </div>
             </div>
             
             <div className="space-y-2">
