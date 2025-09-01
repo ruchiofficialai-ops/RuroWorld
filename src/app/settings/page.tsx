@@ -15,50 +15,55 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React from "react";
+import { useToast } from "@/hooks/use-toast";
+import { auth, db } from "@/lib/firebase";
+import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
 
 
 const SettingsItem = ({
     icon: Icon,
     title,
     description,
-    control
+    control,
+    onClick
 }: {
     icon: React.ElementType,
     title: string,
-    description: string,
-    control?: React.ReactNode
+    description?: string,
+    control?: React.ReactNode,
+    onClick?: () => void,
 }) => (
-    <div className="flex items-start justify-between gap-4 py-3">
+    <div onClick={onClick} className={cn("flex items-center justify-between gap-4 py-3 px-2 rounded-lg", onClick && "hover:bg-muted/50 cursor-pointer")}>
         <div className="flex items-start gap-4">
             <Icon className="h-5 w-5 text-muted-foreground mt-1" />
-            <div>
+            <div className="flex-1">
                 <h4 className="font-semibold">{title}</h4>
-                <p className="text-sm text-muted-foreground">{description}</p>
+                {description && <p className="text-sm text-muted-foreground">{description}</p>}
             </div>
         </div>
-        {control && <div className="flex-shrink-0">{control}</div>}
+        {control && <div className="flex-shrink-0 ml-4">{control}</div>}
     </div>
 );
 
-const SectionButton = ({ title, href, isDestructive = false }: { title: string, href?: string, isDestructive?: boolean }) => {
-    const router = useRouter();
-    const content = (
-         <div className={cn("w-full text-left p-3 rounded-md hover:bg-muted/50 transition-colors", isDestructive && "text-destructive hover:bg-destructive/10")}>
-            {title}
-        </div>
-    );
-    if(href) return <Link href={href}>{content}</Link>;
-    return <button onClick={() => alert(`${title} clicked`)}>{content}</button>;
-}
 
 export default function SettingsPage() {
-    const { userData } = useUser();
+    const { userData, user } = useUser();
+    const router = useRouter();
+    const { toast } = useToast();
+    
     const [isPrivate, setIsPrivate] = React.useState(userData?.isPrivate || false);
+    const [isSaving, setIsSaving] = React.useState(false);
+
+    React.useEffect(() => {
+        if(userData) {
+            setIsPrivate(userData.isPrivate || false);
+        }
+    }, [userData]);
 
     const handleThemeChange = (theme: 'light' | 'dark' | 'system') => {
         if (theme === 'system') {
@@ -71,7 +76,41 @@ export default function SettingsPage() {
             document.documentElement.classList.add(theme);
             localStorage.setItem('theme', theme);
         }
+        toast({ title: `Theme set to ${theme}`});
     };
+    
+    const handleLogout = async () => {
+        if (user) {
+            const userRef = doc(db, 'users', user.uid);
+            await updateDoc(userRef, {
+                status: 'offline',
+                lastSeen: serverTimestamp(),
+            });
+        }
+        await auth.signOut();
+        router.push('/login');
+        toast({ title: "Logged out successfully" });
+    };
+    
+    const handleAccountPrivacyChange = async (checked: boolean) => {
+        if (!user) return;
+        setIsSaving(true);
+        setIsPrivate(checked);
+        try {
+            const userRef = doc(db, 'users', user.uid);
+            await updateDoc(userRef, { isPrivate: checked });
+            toast({ title: "Privacy settings updated!" });
+        } catch (error) {
+            toast({ title: "Failed to update settings", variant: "destructive"});
+            setIsPrivate(!checked); // Revert on error
+        } finally {
+            setIsSaving(false);
+        }
+    };
+    
+    const handleComingSoon = () => {
+        toast({ title: "Coming Soon!", description: "This feature is under development."})
+    }
 
 
     return (
@@ -79,7 +118,7 @@ export default function SettingsPage() {
             <h1 className="text-3xl font-bold mb-6">Settings</h1>
             <Card className="glass-card border-none shadow-lg">
                 <CardContent className="p-2 sm:p-4">
-                    <Accordion type="single" collapsible className="w-full">
+                    <Accordion type="single" collapsible className="w-full" defaultValue="profile">
                         <AccordionItem value="profile">
                             <AccordionTrigger className="text-lg font-semibold hover:no-underline">
                                 <div className="flex items-center gap-3">
@@ -87,9 +126,9 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SectionButton title="Edit Profile" href="/profile/edit" />
-                                <SectionButton title="Switch Account" />
-                                <SectionButton title="Request Verification (Blue Tick)" />
+                               <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
+                               <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={handleComingSoon} />
+                               <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={handleComingSoon}/>
                             </AccordionContent>
                         </AccordionItem>
                         
@@ -100,11 +139,11 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SectionButton title="Change Password" />
-                                <SectionButton title="Two-Factor Authentication" />
-                                <SectionButton title="Login Activity" />
-                                <SectionButton title="Blocked Accounts" />
-                                <SectionButton title="Logout from All Devices" />
+                                <SettingsItem icon={Key} title="Change Password" onClick={handleComingSoon} />
+                                <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" onClick={handleComingSoon} />
+                                <SettingsItem icon={History} title="Login Activity" onClick={handleComingSoon} />
+                                <SettingsItem icon={Power} title="Logout from All Devices" onClick={handleComingSoon}/>
+                                <SettingsItem icon={UserX} title="Blocked Accounts" onClick={handleComingSoon} />
                             </AccordionContent>
                         </AccordionItem>
 
@@ -119,11 +158,12 @@ export default function SettingsPage() {
                                     icon={Lock}
                                     title="Private Account"
                                     description="Only followers can see your content."
-                                    control={<Switch checked={isPrivate} onCheckedChange={setIsPrivate} />}
+                                    control={<Switch checked={isPrivate} onCheckedChange={handleAccountPrivacyChange} disabled={isSaving} />}
                                 />
-                                <SettingsItem icon={Bot} title="Story Controls" description="Manage who can view and reply." control={<Button size="sm" variant="outline">Manage</Button>}/>
-                                <SettingsItem icon={Bot} title="Post Controls" description="Hide like counts, manage comments." control={<Button size="sm" variant="outline">Manage</Button>}/>
-                                <SettingsItem icon={Bot} title="Muted Accounts" description="Manage accounts you've muted." control={<Button size="sm" variant="outline">View</Button>}/>
+                                <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={handleComingSoon}/>
+                                <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={handleComingSoon}/>
+                                <SettingsItem icon={EyeOff} title="Muted Accounts" description="Manage accounts you've muted." onClick={handleComingSoon}/>
+                                <SettingsItem icon={UserX} title="Restricted Accounts" description="Limit interactions from certain users." onClick={handleComingSoon}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -134,8 +174,8 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 divide-y">
-                                <SettingsItem icon={Bot} title="Push Notifications" description="Likes, comments, new followers..." control={<Button size="sm" variant="outline">Manage</Button>}/>
-                                <SettingsItem icon={Bot} title="Email & SMS" description="Weekly summaries, offers..." control={<Button size="sm" variant="outline">Manage</Button>}/>
+                                <SettingsItem icon={UserPlus} title="Push Notifications" description="Likes, comments, new followers..." onClick={handleComingSoon}/>
+                                <SettingsItem icon={Mail} title="Email & SMS" description="Weekly summaries, offers..." onClick={handleComingSoon}/>
                             </AccordionContent>
                         </AccordionItem>
                         
@@ -147,14 +187,14 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 divide-y">
                                 <div className="py-3">
-                                    <h4 className="font-semibold mb-2">Theme</h4>
-                                    <div className="flex gap-2">
+                                    <h4 className="font-semibold mb-2 px-2">Theme</h4>
+                                    <div className="flex gap-2 px-2">
                                         <Button variant="outline" size="sm" onClick={() => handleThemeChange('light')}>Light</Button>
                                         <Button variant="outline" size="sm" onClick={() => handleThemeChange('dark')}>Dark</Button>
                                         <Button variant="outline" size="sm" onClick={() => handleThemeChange('system')}>System</Button>
                                     </div>
                                 </div>
-                                <SettingsItem icon={Languages} title="App Language" description="Change the language of the app." control={<Button size="sm" variant="outline">Change</Button>}/>
+                                <SettingsItem icon={Languages} title="App Language" description="Change the language of the app." onClick={handleComingSoon}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -165,9 +205,10 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 divide-y">
-                                <SettingsItem icon={Bot} title="Manage Cache" description="Clear temporary files to free up space." control={<Button size="sm" variant="outline">Clear</Button>} />
-                                <SettingsItem icon={Bot} title="Data Saver Mode" description="Reduces data usage on mobile networks." control={<Switch />} />
-                                <SettingsItem icon={DownloadCloud} title="Download Your Data" description="Get a backup of your posts and messages." control={<Button size="sm" variant="outline">Request</Button>}/>
+                                <SettingsItem icon={Trash2} title="Manage Cache" description="Clear temporary files to free up space." onClick={handleComingSoon} />
+                                <SettingsItem icon={Wifi} title="Data Saver Mode" description="Reduces data usage on mobile networks." control={<Switch />} />
+                                 <SettingsItem icon={PlayCircle} title="Auto-Play Videos" description="Control when videos start playing." onClick={handleComingSoon} />
+                                <SettingsItem icon={DownloadCloud} title="Download Your Data" description="Get a backup of your posts and messages." onClick={handleComingSoon}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -177,10 +218,9 @@ export default function SettingsPage() {
                                     <Milestone className="h-5 w-5 text-primary"/> Creator Tools
                                 </div>
                             </AccordionTrigger>
-                             <AccordionContent className="pl-4 pr-2 space-y-4">
-                                <p className="text-sm text-muted-foreground">Unlock tools to connect with your audience and build your brand.</p>
-                                <SectionButton title="Switch to Creator Account" />
-                                <SectionButton title="Analytics & Insights" />
+                             <AccordionContent className="pl-4 pr-2 space-y-4 pt-4">
+                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your account's performance." onClick={handleComingSoon} />
+                                <SettingsItem icon={Megaphone} title="Ad Preferences" description="Manage your ad experience." onClick={handleComingSoon} />
                                 <Card>
                                     <CardHeader>
                                         <CardTitle className="text-md">Monetization</CardTitle>
@@ -192,7 +232,7 @@ export default function SettingsPage() {
                                             <li>10,000+ followers</li>
                                             <li>4000+ watch hours OR 1M+ post views (last 12 months)</li>
                                         </ul>
-                                        <Button className="w-full mt-4" disabled>Check Eligibility</Button>
+                                        <Button className="w-full mt-4" onClick={handleComingSoon}>Check Eligibility</Button>
                                     </CardContent>
                                 </Card>
                             </AccordionContent>
@@ -205,10 +245,10 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                               <SectionButton title="Report a Problem" />
-                               <SectionButton title="Help Center (FAQs)" />
-                               <SectionButton title="Community Guidelines" />
-                               <SectionButton title="Contact Support" />
+                               <SettingsItem icon={Flag} title="Report a Problem" onClick={handleComingSoon} />
+                               <SettingsItem icon={Users} title="Community Guidelines" onClick={handleComingSoon} />
+                               <SettingsItem icon={HelpCircle} title="Help Center (FAQs)" onClick={handleComingSoon} />
+                               <SettingsItem icon={Bot} title="Contact Support" onClick={handleComingSoon} />
                             </AccordionContent>
                         </AccordionItem>
                         
@@ -219,23 +259,23 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                            <AccordionContent className="pl-4 pr-2 space-y-1">
-                               <SectionButton title="Terms & Conditions" />
-                               <SectionButton title="Privacy Policy" />
-                               <SectionButton title="Open Source Licenses" />
+                               <SettingsItem icon={FileText} title="Terms & Conditions" onClick={handleComingSoon} />
+                               <SettingsItem icon={Shield} title="Privacy Policy" onClick={handleComingSoon} />
+                               <SettingsItem icon={Code} title="Open Source Licenses" onClick={handleComingSoon} />
                                <div className="p-3 text-sm text-muted-foreground">App Version: 1.0.0</div>
                            </AccordionContent>
                         </AccordionItem>
 
-                        <AccordionItem value="danger">
-                             <AccordionTrigger className="text-lg font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3 text-destructive">
+                        <AccordionItem value="danger" className="border-b-0">
+                             <AccordionTrigger className="text-lg font-semibold hover:no-underline text-destructive">
+                                <div className="flex items-center gap-3">
                                     <AlertTriangle className="h-5 w-5"/> Danger Zone
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SectionButton title="Deactivate Account (Temporary)" isDestructive/>
-                                <SectionButton title="Delete Account (Permanent)" isDestructive/>
-                                <SectionButton title="Logout" isDestructive/>
+                                <SettingsItem icon={PowerOff} title="Deactivate Account (Temporary)" onClick={handleComingSoon} />
+                                <SettingsItem icon={Trash2} title="Delete Account (Permanent)" onClick={handleComingSoon} />
+                                <SettingsItem icon={LogOut} title="Logout" onClick={handleLogout}/>
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>

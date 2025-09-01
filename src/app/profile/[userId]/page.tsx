@@ -374,7 +374,6 @@ export default function ProfilePage() {
                         <Button variant="ghost" size="icon" className="w-8 h-8" asChild>
                             <Link href="/settings"><Settings className="h-5 w-5"/></Link>
                         </Button>
-                        <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleLogout}><LogOut className="h-5 w-5"/></Button>
                     </>
                 ) : (
                     <>
