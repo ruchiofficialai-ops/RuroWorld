@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from './firebase';
@@ -157,7 +156,7 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
     await deleteDoc(requestRef);
 }
 
-export async function likePost(userId: string, postId: string, authorId: string, postContentSample?: string) {
+export async function likePost(userId: string, postId: string, authorId: string, postContentSample?: string | null) {
     if (!postId) return;
     const postRef = doc(db, "posts", postId);
     const batch = writeBatch(db);
@@ -428,25 +427,33 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
 }
 
 
-export async function downloadFileWithWatermark(imageUrl: string, filename: string, username: string) {
+export async function downloadFileWithWatermark(mediaUrl: string, filename: string, username: string) {
   try {
-    const image = new Image();
-    image.crossOrigin = "Anonymous"; // Important for cross-origin images
+    const isVideo = filename.endsWith('.mp4') || filename.endsWith('.mov') || filename.endsWith('.webm');
     
-    image.onload = () => {
+    const mediaElement = isVideo ? document.createElement('video') : new Image();
+    mediaElement.crossOrigin = "Anonymous"; // Important for cross-origin media
+
+    mediaElement.onload = () => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      canvas.width = image.width;
-      canvas.height = image.height;
-
-      // Draw original image
-      ctx.drawImage(image, 0, 0);
+      if (isVideo) {
+        const video = mediaElement as HTMLVideoElement;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+      } else {
+        const image = mediaElement as HTMLImageElement;
+        canvas.width = image.width;
+        canvas.height = image.height;
+        ctx.drawImage(image, 0, 0);
+      }
 
       // --- Add watermark ---
-      const padding = Math.max(20, image.width * 0.02);
-      const watermarkHeight = Math.max(40, image.height * 0.08);
+      const padding = Math.max(20, canvas.width * 0.02);
+      const watermarkHeight = Math.max(40, canvas.height * 0.08);
       const logoFontSize = watermarkHeight * 0.4;
       const usernameFontSize = watermarkHeight * 0.25;
 
@@ -471,26 +478,35 @@ export async function downloadFileWithWatermark(imageUrl: string, filename: stri
       ctx.fillText(`@${username}`, canvas.width - padding, canvas.height - padding);
 
       // --- Trigger download ---
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = dataUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const dataUrl = canvas.toDataURL(isVideo ? 'image/jpeg' : 'image/jpeg', 0.9); // Watermark on first frame for videos
+       if (isVideo) {
+        // For video, we can't easily add a watermark to the whole video on the client.
+        // We will just download the original video for now.
+        // A more advanced solution would use a server-side process with ffmpeg.
+        downloadOriginalFile(mediaUrl, filename);
+      } else {
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
     };
 
-    image.onerror = (err) => {
-        console.error("Failed to load image for watermarking:", err);
-        downloadOriginalFile(imageUrl, filename);
+    mediaElement.onerror = (err) => {
+        console.error("Failed to load media for watermarking:", err);
+        downloadOriginalFile(mediaUrl, filename);
     };
 
-    image.src = imageUrl;
+    mediaElement.src = mediaUrl;
+    if (isVideo) (mediaElement as HTMLVideoElement).load();
+
 
   } catch (error) {
     console.error("Download failed:", error);
-    downloadOriginalFile(imageUrl, filename);
+    downloadOriginalFile(mediaUrl, filename);
   }
 }
 

@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post, AppNotification } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag, Save } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,7 +13,7 @@ import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
-import { getFollowing, likePost, unlikePost } from '@/lib/firebase-actions';
+import { getFollowing, likePost, unlikePost, downloadFileWithWatermark } from '@/lib/firebase-actions';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
@@ -132,6 +132,15 @@ const Reel = ({ post }: { post: Post }) => {
             await likePost(user.uid, post.id, post.authorId, post.title);
         }
     };
+
+    const handleSaveReel = async () => {
+        if (post.type === 'reel' && post.videoUrl) {
+            toast({ title: 'Preparing download...' });
+            await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
+        } else {
+            toast({ title: 'Could not download reel', variant: 'destructive'});
+        }
+    };
     
     const handleComingSoon = (feature: string) => {
         toast({ title: `${feature} is coming soon!`});
@@ -184,6 +193,9 @@ const Reel = ({ post }: { post: Post }) => {
                          <DropdownMenuContent className="bg-black/70 text-white border-white/30">
                             <DropdownMenuItem onClick={() => handleComingSoon('Use this sound')}>
                                 <Music className="mr-2 h-4 w-4" /> Use this sound
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={handleSaveReel}>
+                                <Save className="mr-2 h-4 w-4" /> Save Reel
                             </DropdownMenuItem>
                              <DropdownMenuItem onClick={() => handleComingSoon('Report this reel')}>
                                 <Flag className="mr-2 h-4 w-4" /> Report
@@ -344,5 +356,3 @@ export default function ReelsPage() {
         </div>
     );
 }
-
-    
