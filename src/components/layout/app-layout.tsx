@@ -34,7 +34,6 @@ const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/create", icon: PlusSquare, label: "Add" },
-  { href: "/entertainment", icon: Video, label: "Entertainment" },
   { href: "/reels", icon: Clapperboard, label: "Reels" },
   { href: "/marketplace", icon: Store, label: "Market" },
   { href: "/profile", icon: User, label: "Profile" },
