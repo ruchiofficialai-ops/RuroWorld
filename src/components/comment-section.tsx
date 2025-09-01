@@ -68,6 +68,7 @@ const CommentInput = ({ postId, parentId = null, onCommentPosted }: { postId: st
 
             await addComment(postId, user.uid, commentText, postAuthorId, parentId);
             setCommentText('');
+            toast({ title: "Comment posted!" });
             if (onCommentPosted) onCommentPosted();
         } catch (error) {
             console.error(error);
@@ -152,9 +153,11 @@ export const CommentSection = ({ postId }: { postId: string }) => {
                 {!loading && comments.length === 0 && <p className="text-sm text-muted-foreground">No comments yet. Be the first to comment!</p>}
                 {!loading && comments.map(comment => <Comment key={comment.id} comment={comment} postId={postId} />)}
             </div>
-            <div className="pt-4 border-t">
+            <div className="pt-4 border-t sticky bottom-0 bg-background py-2">
                 <CommentInput postId={postId} />
             </div>
         </div>
     );
 };
+
+    

@@ -2,10 +2,10 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { collection, query, where, orderBy, getDocs, limit, startAfter } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs, limit, startAfter, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Post } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video } from 'lucide-react';
+import type { Post, AppNotification } from '@/types';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,19 +13,25 @@ import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
-import { getFollowing } from '@/lib/firebase-actions';
+import { getFollowing, likePost, unlikePost } from '@/lib/firebase-actions';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from '@/hooks/use-toast';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { CommentSection } from '@/components/comment-section';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { SharePostDialog } from '@/components/share-post-dialog';
 
 
 const ReelSkeleton = () => (
     <div className="h-full w-full snap-center flex-shrink-0 relative bg-black">
-        <div className="absolute bottom-4 left-4 space-y-2">
+        <div className="absolute bottom-4 left-4 space-y-2 w-3/4">
             <div className="flex items-center gap-2">
                  <Skeleton className="h-10 w-10 rounded-full" />
                  <Skeleton className="h-4 w-24" />
             </div>
-            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-1/2" />
         </div>
         <div className="absolute bottom-4 right-4 flex flex-col items-center gap-4">
              <Skeleton className="h-10 w-10 rounded-full" />
@@ -76,7 +82,7 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
                     <Play className="h-16 w-16 text-white/50" />
                 </div>
              )}
-             <div className="absolute top-4 right-4">
+             <div className="absolute top-4 right-4 z-10">
                 <Button size="icon" variant="ghost" className="bg-black/30 hover:bg-black/50" onClick={() => setIsMuted(!isMuted)}>
                     {isMuted ? <VolumeX className="h-6 w-6 text-white" /> : <Volume2 className="h-6 w-6 text-white" />}
                 </Button>
@@ -86,48 +92,125 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
 }
 
 const Reel = ({ post }: { post: Post }) => {
-    const { ref, inView } = useInView({
-        threshold: 0.5,
-    });
+    const { ref, inView } = useInView({ threshold: 0.5 });
+    const { user } = useUser();
+    const { toast } = useToast();
+
+    const [isLiked, setIsLiked] = useState(false);
+    const [likesCount, setLikesCount] = useState(post.likesCount || 0);
+    const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
+    const [isCommentSheetOpen, setIsCommentSheetOpen] = useState(false);
+    const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+    
+    useEffect(() => {
+        if (!post.id) return;
+
+        const postRef = doc(db, 'posts', post.id);
+        const unsubscribe = onSnapshot(postRef, (doc) => {
+            if (doc.exists()) {
+                const data = doc.data();
+                setLikesCount(data.likesCount || 0);
+                setCommentsCount(data.commentsCount || 0);
+                if (user) {
+                    setIsLiked(!!data.likes?.[user.uid]);
+                }
+            }
+        });
+        return () => unsubscribe();
+    }, [post.id, user]);
+
+    const handleLikeClick = async () => {
+        if (!user) {
+            toast({ title: "Please login to like reels", variant: "destructive" });
+            return;
+        }
+        setIsLiked(!isLiked);
+        setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+        if (isLiked) {
+            await unlikePost(user.uid, post.id);
+        } else {
+            await likePost(user.uid, post.id, post.authorId, post.title);
+        }
+    };
+    
+    const handleComingSoon = (feature: string) => {
+        toast({ title: `${feature} is coming soon!`});
+    }
 
     return (
-        <div ref={ref} className="h-full w-full snap-center flex-shrink-0 relative" >
-            <ReelVideo post={post} isVisible={inView} />
-            <div className="absolute bottom-4 left-4 text-white z-10 w-3/4">
-                <div className="flex items-center gap-2 mb-2">
-                    <Link href={`/profile/${post.authorId}`}>
-                        <Avatar className="h-10 w-10 border-2 border-white">
-                            <AvatarImage src={post.authorAvatarUrl || undefined} />
-                            <AvatarFallback>{post.authorUsername.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                    </Link>
-                    <Link href={`/profile/${post.authorId}`}>
-                        <p className="font-bold text-sm">{post.authorUsername}</p>
-                    </Link>
+        <>
+            <div ref={ref} className="h-full w-full snap-center flex-shrink-0 relative" >
+                <ReelVideo post={post} isVisible={inView} />
+                <div className="absolute bottom-4 left-4 text-white z-10 w-3/4">
+                    <div className="flex items-center gap-2 mb-2">
+                        <Link href={`/profile/${post.authorId}`}>
+                            <Avatar className="h-10 w-10 border-2 border-white">
+                                <AvatarImage src={post.authorAvatarUrl || undefined} />
+                                <AvatarFallback>{post.authorUsername.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </Link>
+                        <Link href={`/profile/${post.authorId}`}>
+                            <p className="font-bold text-sm">{post.authorUsername}</p>
+                        </Link>
+                    </div>
+                    <p className="text-sm line-clamp-2">{post.textContent}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                        <Music className="h-4 w-4" />
+                        <p className="text-xs">Original Audio - {post.authorUsername}</p>
+                    </div>
                 </div>
-                <p className="text-sm line-clamp-2">{post.textContent}</p>
-                <div className="flex items-center gap-2 mt-2">
-                    <Music className="h-4 w-4" />
-                    <p className="text-xs">Original Audio - {post.authorUsername}</p>
+                <div className="absolute bottom-4 right-4 flex flex-col items-center gap-4 text-white z-10">
+                    <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50" onClick={handleLikeClick}>
+                        <Heart className={cn("h-8 w-8", isLiked && "fill-destructive text-destructive")} />
+                        <span className="text-xs">{likesCount}</span>
+                    </Button>
+                    <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50" onClick={() => setIsCommentSheetOpen(true)}>
+                        <MessageCircle className="h-8 w-8" />
+                        <span className="text-xs">{commentsCount}</span>
+                    </Button>
+                     <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50" onClick={() => handleComingSoon('Remix')}>
+                        <Repeat className="h-8 w-8" />
+                        <span className="text-xs">Remix</span>
+                    </Button>
+                    <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50" onClick={() => setIsShareDialogOpen(true)}>
+                        <Send className="h-8 w-8" />
+                    </Button>
+                    <DropdownMenu>
+                         <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="p-2 bg-black/30 hover:bg-black/50">
+                                <MoreVertical className="h-6 w-6" />
+                            </Button>
+                         </DropdownMenuTrigger>
+                         <DropdownMenuContent className="bg-black/70 text-white border-white/30">
+                            <DropdownMenuItem onClick={() => handleComingSoon('Use this sound')}>
+                                <Music className="mr-2 h-4 w-4" /> Use this sound
+                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleComingSoon('Report this reel')}>
+                                <Flag className="mr-2 h-4 w-4" /> Report
+                            </DropdownMenuItem>
+                         </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
-            <div className="absolute bottom-4 right-4 flex flex-col items-center gap-4 text-white z-10">
-                <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50">
-                    <Heart className="h-8 w-8" />
-                    <span className="text-xs">{post.likesCount}</span>
-                </Button>
-                <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50">
-                    <MessageCircle className="h-8 w-8" />
-                    <span className="text-xs">{post.commentsCount}</span>
-                </Button>
-                <Button variant="ghost" className="flex-col h-auto p-2 gap-1 bg-black/30 hover:bg-black/50">
-                    <Send className="h-8 w-8" />
-                </Button>
-                 <Button variant="ghost" className="p-2 bg-black/30 hover:bg-black/50">
-                     <MoreVertical className="h-6 w-6" />
-                </Button>
-            </div>
-        </div>
+            
+            <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
+                <SheetContent side="bottom" className="h-[80vh] flex flex-col glass-card">
+                    <SheetHeader className="text-center">
+                        <SheetTitle>Comments</SheetTitle>
+                    </SheetHeader>
+                    <div className="flex-1 overflow-y-auto">
+                        <CommentSection postId={post.id} />
+                    </div>
+                </SheetContent>
+            </Sheet>
+
+            {isShareDialogOpen && (
+                <SharePostDialog
+                    post={post}
+                    onClose={() => setIsShareDialogOpen(false)}
+                />
+            )}
+        </>
     )
 }
 
@@ -142,7 +225,10 @@ const shuffleArray = (array: any[]) => {
   return array;
 };
 
-const ReelFeed = ({ reels }: { reels: Post[] }) => {
+const ReelFeed = ({ reels, isLoading }: { reels: Post[], isLoading: boolean }) => {
+    if (isLoading) {
+        return <ReelSkeleton />;
+    }
     if (reels.length === 0) {
         return (
             <div className="h-full w-full flex flex-col items-center justify-center text-white text-center p-8">
@@ -198,7 +284,8 @@ export default function ReelsPage() {
 
     const fetchFollowingReels = useCallback(async () => {
         if (followingIds.length === 0) {
-            setFollowingReels([]);
+             setFollowingReels([]);
+             setLoading(false);
             return;
         }
         setLoading(true);
@@ -226,10 +313,10 @@ export default function ReelsPage() {
     }, [fetchFollowing, fetchReelsForYou]);
 
     useEffect(() => {
-        if (activeTab === 'following' && followingIds.length > 0) {
+        if (activeTab === 'following') {
             fetchFollowingReels();
         }
-    }, [activeTab, followingIds, fetchFollowingReels]);
+    }, [activeTab, fetchFollowingReels]);
 
     const currentReels = useMemo(() => {
         return activeTab === 'following' ? followingReels : allReels;
@@ -252,8 +339,10 @@ export default function ReelsPage() {
                 <div className="w-10 h-10"></div>
            </header>
            
-           {loading && activeTab === 'for-you' && allReels.length === 0 ? <ReelSkeleton /> : <ReelFeed reels={currentReels} />}
+           <ReelFeed reels={currentReels} isLoading={loading} />
            
         </div>
     );
 }
+
+    
