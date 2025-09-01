@@ -38,10 +38,19 @@ export interface Post {
 
 export interface Story {
   id: string;
-  user: UserData;
-  imageUrl: string;
-  createdAt: string;
+  authorId: string;
+  authorUsername: string;
+  authorAvatarUrl: string | null;
+  mediaUrl: string;
+  type: 'image' | 'video';
+  createdAt: Timestamp;
+  expiresAt: Timestamp;
+  viewers: string[]; // List of UIDs who have viewed the story
+  // For compatibility with old StoryCircle component
+  user?: UserData;
+  imageUrl?: string;
 }
+
 
 export interface UserData {
     uid: string;
@@ -67,6 +76,7 @@ export interface UserData {
     defaultPostVisibility?: 'public' | 'followers';
     pincode?: string;
     ghostModeEnabled?: boolean;
+    hasActiveStory?: boolean;
 
     // Monetization fields
     coinsBalance?: number;

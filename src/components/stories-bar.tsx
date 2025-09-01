@@ -16,6 +16,7 @@ import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { sendStoryComment, saveStoryAndNotify } from '@/lib/firebase-actions';
+import { useRouter } from 'next/navigation';
 
 interface StoryViewerProps {
   stories: Story[];
@@ -185,8 +186,10 @@ interface StoryCircleProps {
 }
 
 const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
-  const user = story?.user || currentUser;
-  if (!user) return null;
+  const user = story?.user || (isCurrentUser ? currentUser : null);
+  const userProfile = story?.user || (isCurrentUser ? useUser().userData : null);
+  
+  if (!user || !userProfile) return null;
 
   const hasStory = !isCurrentUser && story;
 
@@ -200,8 +203,8 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
       >
         <div className="p-0.5 bg-background rounded-full">
             <Avatar className="h-16 w-16">
-                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} data-ai-hint="portrait person" />
-                <AvatarFallback>{user.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarImage src={userProfile.photoURL || undefined} alt={userProfile.displayName || 'User'} data-ai-hint="portrait person" />
+                <AvatarFallback>{userProfile.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
         </div>
         {isCurrentUser && (
@@ -211,7 +214,7 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
         )}
       </div>
       <p className="text-xs font-medium truncate w-full text-center">
-        {isCurrentUser ? 'Your Story' : user.displayName}
+        {isCurrentUser ? 'Your Story' : userProfile.displayName}
       </p>
     </div>
   );
@@ -225,6 +228,7 @@ interface StoriesBarProps {
 
 export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
   const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
+  const router = useRouter();
 
   const handleStoryClick = (index: number) => {
     setViewingStoryIndex(index);
@@ -233,13 +237,17 @@ export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
   const handleCloseViewer = () => {
     setViewingStoryIndex(null);
   }
+  
+  const handleAddStoryClick = () => {
+    router.push('/create/story');
+  }
 
   return (
     <>
       <div className="w-full">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex w-max space-x-4 px-4">
-            <StoryCircle isCurrentUser currentUser={currentUser} onClick={() => alert('Add to your story')} />
+            <StoryCircle isCurrentUser currentUser={currentUser} onClick={handleAddStoryClick} />
             {stories.map((story, index) => (
               <StoryCircle key={story.id} story={story} onClick={() => handleStoryClick(index)} />
             ))}

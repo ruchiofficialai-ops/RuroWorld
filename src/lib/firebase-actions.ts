@@ -1,9 +1,10 @@
 
 'use server';
 
-import { db } from './firebase';
+import { db, storage } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia } from '@/types';
+import type { Post, UserData, HiddenMedia, Story } from '@/types';
+import { uploadFile } from './storage-service';
 
 // Helper to convert Timestamp to a serializable format
 const toSerializableObject = (obj: any): any => {
@@ -662,4 +663,43 @@ export async function unsavePost(userId: string, postId: string) {
     if (!userId || !postId) return;
     const savedPostRef = doc(db, `users/${userId}/savedPosts`, postId);
     await deleteDoc(savedPostRef);
+}
+
+
+interface AddStoryParams {
+    userId: string;
+    username: string;
+    userAvatarUrl: string;
+    file: File;
+    type: 'image' | 'video';
+}
+
+export async function addStory({ userId, username, userAvatarUrl, file, type }: AddStoryParams) {
+    // 1. Upload file to storage
+    const filePath = `stories/${userId}/${Date.now()}_${file.name}`;
+    const mediaUrl = await uploadFile(file, filePath);
+
+    // 2. Create story document in Firestore
+    const storiesCollectionRef = collection(db, 'stories');
+    const newStoryRef = doc(storiesCollectionRef);
+    
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // Expires in 24 hours
+
+    const storyData: Story = {
+        id: newStoryRef.id,
+        authorId: userId,
+        authorUsername: username,
+        authorAvatarUrl: userAvatarUrl,
+        mediaUrl: mediaUrl,
+        type: type,
+        createdAt: serverTimestamp() as Timestamp,
+        expiresAt: Timestamp.fromDate(expiresAt),
+        viewers: [],
+    };
+
+    await setDoc(newStoryRef, storyData);
+    
+    // Also update the user's document to indicate they have an active story
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, { hasActiveStory: true });
 }

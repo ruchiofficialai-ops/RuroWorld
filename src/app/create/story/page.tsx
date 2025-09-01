@@ -1,0 +1,193 @@
+
+'use client';
+
+import { useState, useEffect, useRef, ChangeEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
+import { addStory } from '@/lib/firebase-actions';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
+
+export default function CreateStoryPage() {
+    const { toast } = useToast();
+    const { user, userData } = useUser();
+    const router = useRouter();
+
+    const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+    const [mediaFile, setMediaFile] = useState<File | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
+    
+    const [isPosting, setIsPosting] = useState(false);
+    
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const getCameraPermission = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                setHasCameraPermission(true);
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                }
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                setHasCameraPermission(false);
+                toast({
+                    variant: 'destructive',
+                    title: 'Camera Access Denied',
+                    description: 'Please enable camera permissions in your browser settings to use this feature.',
+                });
+            }
+        };
+
+        getCameraPermission();
+
+        // Cleanup function to stop camera stream when component unmounts
+        return () => {
+            if (videoRef.current && videoRef.current.srcObject) {
+                const stream = videoRef.current.srcObject as MediaStream;
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+    }, [toast]);
+    
+    const handleCapturePhoto = () => {
+        if (!videoRef.current || !canvasRef.current) return;
+        
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        canvas.toBlob(blob => {
+            if (blob) {
+                const file = new File([blob], "story.jpg", { type: "image/jpeg" });
+                setMediaFile(file);
+                setPreviewUrl(URL.createObjectURL(file));
+                setMediaType('image');
+            }
+        }, 'image/jpeg');
+    };
+
+    const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            setMediaFile(file);
+            setPreviewUrl(URL.createObjectURL(file));
+            setMediaType(file.type.startsWith('video') ? 'video' : 'image');
+        }
+    };
+    
+    const handleReset = () => {
+        setMediaFile(null);
+        setPreviewUrl(null);
+    }
+
+    const handlePostStory = async () => {
+        if (!mediaFile || !user || !userData) {
+            toast({ title: "Cannot create story", description: "You must be logged in and select a file.", variant: "destructive" });
+            return;
+        }
+
+        setIsPosting(true);
+        try {
+            await addStory({
+                userId: user.uid,
+                username: userData.username,
+                userAvatarUrl: userData.photoURL || '',
+                file: mediaFile,
+                type: mediaType,
+            });
+
+            toast({ title: "Story posted!", description: "Your story is now live for 24 hours." });
+            router.push('/');
+        } catch (error) {
+            console.error("Error creating story:", error);
+            const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
+            toast({ title: "Story Creation Failed", description: errorMessage, variant: "destructive" });
+        } finally {
+            setIsPosting(false);
+        }
+    };
+    
+    const renderContent = () => {
+        if (previewUrl) {
+            return (
+                <div className="relative aspect-[9/16] w-full mx-auto rounded-lg overflow-hidden bg-black">
+                     {mediaType === 'image' ? (
+                        <Image src={previewUrl} alt="Story preview" fill className="object-contain" />
+                     ) : (
+                        <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
+                     )}
+                     <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-center gap-4">
+                        <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full">
+                           <X className="mr-2 h-4 w-4" /> Discard
+                        </Button>
+                        <Button onClick={handlePostStory} size="lg" disabled={isPosting} className="rounded-full bg-accent hover:bg-accent/90 text-accent-foreground">
+                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Post Story
+                        </Button>
+                     </div>
+                </div>
+            )
+        }
+
+        if (hasCameraPermission === null) {
+            return <div className="flex justify-center items-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+        }
+
+        if (hasCameraPermission === false) {
+             return (
+                <Alert variant="destructive">
+                    <CameraIcon className="h-4 w-4" />
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                        Please allow camera access in your browser settings to use this feature.
+                    </AlertDescription>
+                </Alert>
+            );
+        }
+        
+        return (
+             <div className="relative aspect-[9/16] w-full mx-auto rounded-lg overflow-hidden bg-black">
+                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                <canvas ref={canvasRef} className="hidden" />
+                <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-between items-center">
+                    <Button onClick={() => fileInputRef.current?.click()} size="icon" variant="secondary" className="rounded-full">
+                        <ImageUp />
+                    </Button>
+                     <Button onClick={handleCapturePhoto} className="w-20 h-20 rounded-full border-4 border-white bg-transparent hover:bg-white/20" />
+                     <div className="w-12 h-12" /> {/* Spacer */}
+                </div>
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileSelect} />
+            </div>
+        )
+    }
+
+    return (
+        <main className="container mx-auto max-w-lg p-4 h-screen bg-background flex flex-col">
+            <Card className="glass-card border-none shadow-lg w-full flex-1 flex flex-col">
+                <CardHeader>
+                    <div className="flex items-center gap-4 mb-2">
+                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                            <ArrowLeft />
+                        </Button>
+                        <CardTitle>Add to your Story</CardTitle>
+                    </div>
+                </CardHeader>
+                <CardContent className="flex-1 flex flex-col justify-center items-center">
+                   {renderContent()}
+                </CardContent>
+            </Card>
+        </main>
+    )
+}
