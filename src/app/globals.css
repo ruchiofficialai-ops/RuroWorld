@@ -101,6 +101,18 @@
   }
 }
 
+@keyframes pulse-and-glow {
+    0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 2px #ffc107);
+    }
+    50% {
+        transform: scale(1.1);
+        filter: drop-shadow(0 0 5px #ff8c00);
+    }
+}
+
+
 @property --angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -129,5 +141,6 @@
 }
 
 .golden-tick-container .heart-icon {
-  filter: drop-shadow(0 0 2px #ffc107);
+  animation: pulse-and-glow 2.5s ease-in-out infinite;
 }
+
