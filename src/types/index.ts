@@ -154,16 +154,6 @@ export interface HiddenMedia {
     createdAt: Date | Timestamp | string; // Allow string
 }
 
-export interface Highlight {
-    id: string;
-    title: string;
-    coverUrl: string;
-    storyIds: string[];
-    authorId: string;
-    createdAt: Timestamp;
-}
-
-
 // Types for Monetization
 export interface Gift {
   id: string;
@@ -212,3 +202,5 @@ export interface Product {
     createdAt: Timestamp;
     quantity?: number;
 }
+
+    

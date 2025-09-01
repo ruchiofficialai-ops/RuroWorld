@@ -3,7 +3,7 @@
 
 import { db, storage } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, Highlight } from '@/types';
+import type { Post, UserData, HiddenMedia, Story } from '@/types';
 import { uploadFile } from './storage-service';
 
 // Helper to convert Timestamp to a serializable format
@@ -700,46 +700,11 @@ export async function addStory({ userId, username, userAvatarUrl, file, type }: 
     };
     batch.set(newStoryRef, storyData);
     
-    // 3. Create a copy in user's private 'archived_stories' collection
-    const archiveRef = doc(collection(db, `users/${userId}/archived_stories`));
-    batch.set(archiveRef, { ...storyData, id: archiveRef.id });
-
-    // 4. Update the user's document to indicate they have an active story
+    // 3. Update the user's document to indicate they have an active story
     const userRef = doc(db, 'users', userId);
     batch.update(userRef, { hasActiveStory: true });
     
     await batch.commit();
 }
 
-export async function getArchivedStories(userId: string): Promise<Story[]> {
-    const archiveQuery = query(
-        collection(db, `users/${userId}/archived_stories`),
-        orderBy('createdAt', 'desc')
-    );
-    const snapshot = await getDocs(archiveQuery);
-    return snapshot.docs.map(d => toSerializableObject(d.data()) as Story);
-}
-
-
-interface CreateHighlightParams {
-    userId: string;
-    title: string;
-    storyIds: string[];
-    coverUrl: string;
-}
-
-export async function createHighlight({ userId, title, storyIds, coverUrl }: CreateHighlightParams): Promise<void> {
-    const highlightCollectionRef = collection(db, `users/${userId}/highlights`);
-    const newHighlightRef = doc(highlightCollectionRef);
-
-    const highlightData: Highlight = {
-        id: newHighlightRef.id,
-        title,
-        storyIds,
-        coverUrl,
-        authorId: userId,
-        createdAt: serverTimestamp() as Timestamp,
-    };
     
-    await setDoc(newHighlightRef, highlightData);
-}
