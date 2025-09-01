@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
+import { cn } from "@/lib/utils";
 
 export const Bubbles = () => {
     const [isMounted, setIsMounted] = useState(false);
@@ -19,7 +20,10 @@ export const Bubbles = () => {
             {Array.from({ length: 20 }).map((_, i) => (
                 <div 
                     key={i} 
-                    className="bubble" 
+                    className={cn(
+                        "bubble",
+                        "animate-[bubble_25s_linear_infinite]"
+                    )}
                     style={{
                         left: `${Math.random() * 100}%`,
                         width: `${Math.random() * 80 + 20}px`,

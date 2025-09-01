@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { UserProvider } from '@/hooks/use-user';
 import { ProtectedRoute } from '@/components/protected-route';
 import React from "react";
+import { Bubbles } from '@/components/bubbles';
 
 export const metadata: Metadata = {
   title: 'RuroWorld',
@@ -41,6 +42,7 @@ export default function RootLayout({
               </ProtectedRoute>
             </AppLayout>
           <Toaster />
+          <Bubbles />
         </UserProvider>
       </body>
     </html>

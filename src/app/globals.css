@@ -78,6 +78,24 @@
   }
 }
 
+@layer components {
+  .glass-card {
+    @apply bg-card/60 backdrop-blur-xl border border-border/20 shadow-2xl shadow-primary/5;
+  }
+
+  .dark .glass-card {
+     @apply bg-card/60 backdrop-blur-xl border border-border/20 shadow-2xl shadow-primary/5;
+  }
+
+  .bubble {
+    @apply absolute block list-none rounded-full bg-primary/20 bottom-[-150px];
+  }
+  
+  .dark .bubble {
+    @apply bg-primary/30;
+  }
+}
+
 @layer utilities {
     .shimmer {
       @apply relative overflow-hidden;
@@ -160,4 +178,3 @@
 		background-position: 0% 50%;
 	}
 }
-
