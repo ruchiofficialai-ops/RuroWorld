@@ -1,10 +1,9 @@
 
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import {
   SidebarProvider,
@@ -33,22 +32,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
-  { href: "/generate", icon: Sparkles, label: "Generate" },
-  { href: "/create", icon: PlusSquare, label: "Create" },
-  { href: "/reels", icon: Video, label: "Reels" },
+  { href: "/create", icon: PlusSquare, label: "Add Post" },
+  { href: "/notifications", icon: Bell, label: "Notifications" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
 const BottomNavBar = () => {
   const pathname = usePathname();
   const { user } = useUser();
-  const router = useRouter();
-
-  const handleLogoClick = () => {
-    // This is a placeholder for the secret AI friend navigation.
-    // The actual logic is on the home page header logo.
-    // We can add a similar feature here if needed, but for now it does nothing.
-  };
 
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -56,18 +47,17 @@ const BottomNavBar = () => {
       }
       return item;
   });
-
+  
   const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
+    if (href === "/create") return pathname.startsWith(href);
     if (href === "/") return pathname === "/";
-    if (href === "/explore") return pathname === "/explore";
     // Check for profile page specifically
     if (href.startsWith('/profile/')) return pathname.startsWith('/profile/');
     return pathname.startsWith(href) && href !== "/";
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/95 backdrop-blur-sm md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/80 backdrop-blur-sm md:hidden shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
       <div className="grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${finalNavItems.length}, 1fr)` }}>
         {finalNavItems.map((item) => (
           <Link 
@@ -75,7 +65,8 @@ const BottomNavBar = () => {
             key={item.label} 
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
-            <item.icon className={cn("h-7 w-7 transition-colors icon-hover-effect", isActive(item.href) ? 'text-primary' : 'text-white')} />
+            <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-foreground/70')} />
+            <span className={cn("text-xs", isActive(item.href) ? "text-primary font-bold" : "text-foreground/70")}>{item.label}</span>
           </Link>
         ))}
       </div>
@@ -257,7 +248,7 @@ export const NotificationsPanel = () => {
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
-                    <Bell className="h-6 w-6 icon-hover-effect" />
+                    <Bell className="h-6 w-6" />
                     {unreadCount > 0 && (
                         <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs flex items-center justify-center text-primary-foreground">
                             {unreadCount}
@@ -266,7 +257,7 @@ export const NotificationsPanel = () => {
                     <span className="sr-only">Notifications</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent className="glass-card">
+            <SheetContent>
                 <SheetHeader>
                     <SheetTitle>Notifications</SheetTitle>
                 </SheetHeader>
@@ -305,14 +296,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         setShowTerms(true);
     }
   }, [loading, user, userData]);
-
-  const isActive = (href: string) => {
-    if (href === "/create" || href === "/reels") return pathname.startsWith(href);
-    if (href === "/") return pathname === "/";
-    if (href.startsWith('/profile/')) return pathname.startsWith('/profile/');
-    return pathname.startsWith(href) && href !== "/";
-  }
-
+  
   const noLayoutPages = ['/login', '/choose-username', '/ai-friend'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
     return <>{children}</>;
@@ -322,40 +306,26 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (isMobile === undefined) {
     return null;
   }
+  
+  const mainContent = (
+    <main className="flex-1 md:pb-0">
+        {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
+        {children}
+    </main>
+  );
+
+  if (isMobile) {
+    return (
+        <div className="pb-16">
+            {mainContent}
+            <BottomNavBar />
+        </div>
+    )
+  }
 
   return (
-    <SidebarProvider>
-      <div className="flex">
-        <Sidebar className="hidden md:block border-r">
-          <SidebarHeader className="p-4 flex items-center justify-between">
-            <Logo />
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarMenu>
-              {finalNavItems.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <Button
-                    asChild
-                    variant={isActive(item.href) ? "secondary" : "ghost"}
-                    className="w-full justify-start"
-                    size="lg"
-                  >
-                    <Link href={item.href}>
-                      <item.icon className="mr-3 h-5 w-5 icon-hover-effect" />
-                      {item.label}
-                    </Link>
-                  </Button>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarContent>
-        </Sidebar>
-        <main className="flex-1 pb-16 md:pb-0">
-          {showTerms && <TermsOfServiceDialog onAccept={() => setShowTerms(false)} />}
-          {children}
-        </main>
-        <BottomNavBar />
-      </div>
-    </SidebarProvider>
+    <div className="flex">
+        {mainContent}
+    </div>
   );
 }

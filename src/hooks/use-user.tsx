@@ -5,9 +5,8 @@ import * as React from 'react';
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, onSnapshot, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
-import { auth, db, rtdb } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import type { UserData } from '@/types';
-import { getDatabase, ref, onValue, onDisconnect, set, serverTimestamp as rtdbServerTimestamp } from 'firebase/database';
 
 // Performance optimization: Cache for user data to avoid repeated Firestore reads
 const userCache = new Map<string, UserData>();
@@ -44,52 +43,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   // Firestore and RTDB listeners for user data and presence
   useEffect(() => {
     if (!user) {
-      // No user, no need to listen to anything.
-      // Loading should be false from the auth listener.
+      setLoading(false);
       return;
     }
 
     setLoading(true);
 
-    // --- Realtime Database Presence System ---
-    const userStatusDatabaseRef = ref(rtdb, '/status/' + user.uid);
-    const userStatusFirestoreRef = doc(db, '/users/' + user.uid);
-    
-    const isOfflineForRTDB = {
-        state: 'offline',
-        last_changed: rtdbServerTimestamp(),
-    };
-    
-    const isOnlineForRTDB = {
-        state: 'online',
-        last_changed: rtdbServerTimestamp(),
-    };
-
-    const isOfflineForFirestore = {
-        status: 'offline',
-        lastSeen: firestoreServerTimestamp(),
-    };
-
-    const isOnlineForFirestore = {
-        status: 'online',
-        lastSeen: firestoreServerTimestamp(),
-    };
-
-    const connectedRef = ref(rtdb, '.info/connected');
-    const unsubRtdb = onValue(connectedRef, (snap) => {
-        if (snap.val() === true) {
-            // We're connected (or reconnected).
-            // Set up onDisconnect hook
-            onDisconnect(userStatusDatabaseRef).set(isOfflineForRTDB).then(() => {
-                // Now that onDisconnect is established, set the user's online status
-                set(userStatusDatabaseRef, isOnlineForRTDB);
-                updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
-            });
-        }
-    });
-
-
-    // --- Firestore User Data Listener ---
     const userDocRef = doc(db, 'users', user.uid);
     const unsubFirestore = onSnapshot(userDocRef, (doc) => {
       if (doc.exists()) {
@@ -106,13 +65,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => {
-      unsubRtdb();
       unsubFirestore();
-       // When component unmounts or user changes, update status to offline
-      if (user) {
-        updateDoc(doc(db, 'users', user.uid), isOfflineForFirestore);
-        set(ref(rtdb, '/status/' + user.uid), isOfflineForRTDB);
-      }
     };
   }, [user]);
 
