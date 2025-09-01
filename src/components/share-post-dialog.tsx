@@ -143,16 +143,16 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                 </ScrollArea>
 
                 <DialogFooter className="flex-col gap-2 sm:gap-2">
-                    <Button onClick={handleNativeShare} size="lg" variant="secondary" className="w-full">
-                        <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
-                    </Button>
-                    <div className="flex justify-end gap-2 w-full">
+                     <div className="flex justify-end gap-2 w-full">
                         <Button variant="outline" onClick={onClose}>Cancel</Button>
                         <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending}>
                             {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                             Send ({selectedUsers.length})
                         </Button>
                     </div>
+                    <Button onClick={handleNativeShare} size="lg" variant="secondary" className="w-full">
+                        <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
