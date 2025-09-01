@@ -107,7 +107,7 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
     if (message.mediaUrl && message.mediaType) {
          return (
              <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
-                <div className={cn("p-2", message.mediaType !== 'audio' ? 'bg-transparent' : 'bg-muted rounded-lg')}>
+                <div className={cn("p-2", message.mediaType !== 'audio' ? 'bg-transparent' : isOwnMessage ? 'bg-primary/20 rounded-lg' : 'bg-muted rounded-lg')}>
                     <MediaBubble url={message.mediaUrl} type={message.mediaType as 'image' | 'video' | 'audio'} />
                 </div>
             </div>
@@ -364,26 +364,23 @@ export default function ChatPage() {
             mediaRecorderRef.current.onstop = async () => {
                 const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                 const audioFile = new File([audioBlob], "voice-message.webm", { type: 'audio/webm' });
-                stream.getTracks().forEach(track => track.stop()); // Stop microphone access
-                setMediaFile(audioFile);
-                // Automatically send after recording
-                const tempMediaFile = mediaFile; // Store current state
-                setMediaFile(audioFile); // Update state to use in handleSendMessage
-                // The state update might be async, so we manually trigger send with the new file
+                stream.getTracks().forEach(track => track.stop());
+                
                 if (!currentUser || !chatIdState || !otherUser) return;
-                 try {
+                setMediaFile(null); // Clear any other media
+                
+                try {
                     const mediaPath = `chats/${chatIdState}/media/${Date.now()}_voice.webm`;
                     const url = await uploadFile(audioFile, mediaPath);
                     await sendMessage({chatId: chatIdState, senderId: currentUser.uid, receiverId: otherUser.uid, mediaUrl: url, mediaType: 'audio'});
                 } catch(e) {
                     toast({ title: 'Failed to send voice message', variant: 'destructive' });
-                } finally {
-                    setMediaFile(null);
                 }
             };
             
             mediaRecorderRef.current.start();
             setIsRecording(true);
+            toast({ title: "Recording...", description: "Release to send."});
         } catch (error) {
             toast({ title: "Microphone access denied", description: "Please allow microphone access to send voice messages.", variant: "destructive" });
         }
@@ -507,7 +504,7 @@ export default function ChatPage() {
                 </DropdownMenu>
             </header>
             <main className="flex-1 p-4 overflow-y-auto space-y-4">
-                 {messages.map((msg) => {
+                 {messages.map((msg, index) => {
                     let showDateSeparator = false;
                     const messageDate = (msg.createdAt && typeof msg.createdAt === 'object' && 'toDate' in msg.createdAt)
                         ? msg.createdAt.toDate()
@@ -521,7 +518,7 @@ export default function ChatPage() {
                     }
                     
                     return (
-                        <div key={msg.id}>
+                        <div key={msg.id || index}>
                             {showDateSeparator && <DateSeparator date={messageDate} />}
                             <ChatBubble message={msg} isOwnMessage={msg.senderId === currentUser?.uid} />
                         </div>
@@ -565,6 +562,8 @@ export default function ChatPage() {
                                     size="icon"
                                     onPointerDown={startRecording}
                                     onPointerUp={stopRecording}
+                                    onTouchStart={startRecording}
+                                    onTouchEnd={stopRecording}
                                     className={cn(isRecording && "bg-destructive")}
                                 >
                                     <Mic />

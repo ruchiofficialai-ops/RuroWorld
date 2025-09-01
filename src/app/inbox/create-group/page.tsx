@@ -15,7 +15,7 @@ import { UserCard } from '@/components/user-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { collection } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 const UserListSkeleton = () => (
@@ -35,7 +35,7 @@ const UserListSkeleton = () => (
 
 export default function CreateGroupPage() {
     const router = useRouter();
-    const { user: currentUser } = useUser();
+    const { user: currentUser, userData: currentUserData } = useUser();
     const { toast } = useToast();
     
     const [followers, setFollowers] = useState<UserData[]>([]);
@@ -59,7 +59,7 @@ export default function CreateGroupPage() {
     };
 
     const handleCreateGroup = async () => {
-        if (!currentUser || selectedUsers.length < 1 || !groupName.trim()) {
+        if (!currentUser || !currentUserData || selectedUsers.length < 1 || !groupName.trim()) {
             toast({
                 title: "Invalid Details",
                 description: "Please select at least one member and provide a group name.",
@@ -71,14 +71,14 @@ export default function CreateGroupPage() {
         setIsCreating(true);
         try {
             const participantIds = [currentUser.uid, ...selectedUsers];
-            const newChatRef = collection(db, 'chats');
-            const chatId = newChatRef.id; // Generate a new chat ID
+            const newChatRef = doc(collection(db, 'chats')); // Generate a new chat ID
+            const chatId = newChatRef.id;
 
             await sendMessage({
                 chatId,
                 senderId: currentUser.uid,
                 participantIds,
-                text: `${currentUser.displayName || currentUser.email} created the group "${groupName}"`,
+                text: `${currentUserData.displayName || currentUserData.username} created the group "${groupName}"`,
                 isGroupChat: true,
                 groupName,
             });
