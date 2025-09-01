@@ -15,18 +15,10 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
     if (user.isOwner) {
         return (
             <span className={cn("golden-tick-container", className)}>
-                 <div className="relative flex items-center justify-center w-5 h-5">
-                    <Heart
-                        className="h-[14px] w-[14px] text-yellow-500 fill-yellow-400 absolute heart-icon"
-                        style={{ transform: 'rotate(-15deg) translateX(-1px) translateY(1px)', animationDelay: '0s' }}
-                        aria-label="Owner"
-                    />
-                     <Heart
-                        className="h-[14px] w-[14px] text-yellow-500 fill-yellow-400 absolute heart-icon"
-                        style={{ transform: 'rotate(15deg) translateX(1px) translateY(1px)', animationDelay: '-1.25s' }}
-                        aria-label="Owner"
-                    />
-                </div>
+                <CheckCircle2
+                    className="h-5 w-5 text-yellow-500 fill-yellow-300 golden-tick-icon"
+                    aria-label="Owner"
+                />
             </span>
         );
     }
@@ -50,4 +42,3 @@ export function GoldenTickGrantIcon({className}: {className?: string}) {
 export function GoldenTickRevokeIcon({className}: {className?: string}) {
     return <ShieldAlert className={cn("mr-2 h-4 w-4", className)} aria-label="Revoke Golden Tick" />;
 }
-
