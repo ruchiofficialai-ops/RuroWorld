@@ -189,8 +189,6 @@ export default function Home() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"),
-      where('isArchived', '!=', true),
-      orderBy("isArchived"), // Firestore requires an orderBy when using a inequality filter
       orderBy("createdAt", "desc")
     );
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -200,7 +198,7 @@ export default function Home() {
           id: doc.id,
           ...data,
         } as Post
-      });
+      }).filter(post => !post.isArchived); // Filter out archived posts on the client
       
       setFeedPosts(postsData);
       setLoading(false);
