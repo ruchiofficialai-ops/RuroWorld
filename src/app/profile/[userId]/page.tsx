@@ -103,10 +103,7 @@ export default function ProfilePage() {
 
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
-  const [archivedPosts, setArchivedPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
-  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
-  const [loadingSavedPosts, setLoadingSavedPosts] = useState(true);
   
   const [isFollowing, setIsFollowing] = useState(false);
   const [followRequestSent, setFollowRequestSent] = useState(false);
@@ -150,48 +147,19 @@ export default function ProfilePage() {
       }
     });
 
-    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
-
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), where("isArchived", "==", false));
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
-        const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-        allPostsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
-        
-        setUserPosts(allPostsData.filter(p => !p.isArchived));
-        if (isOwnProfile) {
-            setArchivedPosts(allPostsData.filter(p => p.isArchived));
-        }
-        setLoadingPosts(false);
+      const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+      postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+      setUserPosts(postsData);
+      setLoadingPosts(false);
     });
-
-    let unsubSaved: () => void = () => {};
-    if (isOwnProfile) {
-        setLoadingSavedPosts(true);
-        const savedPostsQuery = collection(db, `users/${userId}/savedPosts`);
-        unsubSaved = onSnapshot(savedPostsQuery, async (snapshot) => {
-            const postIds = snapshot.docs.map(doc => doc.id);
-            if (postIds.length === 0) {
-                setSavedPosts([]);
-                setLoadingSavedPosts(false);
-                return;
-            }
-            
-            const postPromises = postIds.map(id => getDoc(doc(db, 'posts', id)));
-            const postDocs = await Promise.all(postPromises);
-            const savedPostsData = postDocs
-                .filter(doc => doc.exists())
-                .map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            
-            setSavedPosts(savedPostsData);
-            setLoadingSavedPosts(false);
-        });
-    }
-
+    
     return () => {
         unsubUser();
         unsubPosts();
-        unsubSaved();
     }
-  }, [userId, router, isOwnProfile]);
+  }, [userId, router]);
   
   useEffect(() => {
     if (!userId || !currentUser || isOwnProfile) {
@@ -323,8 +291,7 @@ export default function ProfilePage() {
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingSavedPosts ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> });
-    TABS.push({ value: "archived", icon: Archive, label: "Archived", content: loadingPosts ? <PostGridSkeleton /> : archivedPosts.length > 0 ? <PostGrid items={archivedPosts} /> : <p className="text-center p-8 text-muted-foreground">No archived posts.</p> });
+    TABS.push({ value: "downloads", icon: Download, label: "Downloads", content: null });
   }
 
   const getFollowButton = () => {
@@ -428,13 +395,24 @@ export default function ProfilePage() {
               <Tabs defaultValue="posts" className="w-full">
                 <TabsList className="grid w-full bg-transparent border-t border-b rounded-none h-12 sm:h-14" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                   {TABS.map((tab) => (
-                    <TabsTrigger key={tab.value} value={tab.value} className="h-full text-xs sm:text-sm" onClick={() => handleTabClick(tab.value)}>
+                    <TabsTrigger 
+                        key={tab.value} 
+                        value={tab.value} 
+                        className="h-full text-xs sm:text-sm" 
+                        onClick={() => {
+                            if (tab.value === 'downloads') {
+                                router.push('/downloads');
+                            } else {
+                                handleTabClick(tab.value);
+                            }
+                        }}
+                    >
                       <tab.icon className="sm:mr-2 h-5 w-5"/> 
                       <span className="hidden sm:inline">{tab.label}</span>
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                 {TABS.map((tab) => (
+                 {TABS.filter(t => t.content).map((tab) => (
                   <TabsContent key={tab.value} value={tab.value} className="p-0.5 sm:p-1">
                     {tab.content}
                   </TabsContent>

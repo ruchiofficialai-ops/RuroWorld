@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -15,7 +16,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -240,6 +241,7 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 space-y-1">
                                 <SettingsItem icon={Key} title="Change Password" onClick={handleComingSoon} />
+                                <SettingsItem icon={Archive} title="Archived Posts" description="View your archived posts" onClick={() => router.push('/settings/archive')} />
                                 <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" onClick={handleComingSoon} />
                                 <SettingsItem icon={History} title="Login Activity" onClick={handleComingSoon} />
                                 <SettingsItem icon={Power} title="Logout from All Devices" onClick={handleComingSoon}/>

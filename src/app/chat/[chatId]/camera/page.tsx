@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
@@ -27,34 +28,46 @@ export default function ChatCameraPage() {
     const [isSending, setIsSending] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [isHolding, setIsHolding] = useState(false);
+    const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
     
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const streamRef = useRef<MediaStream | null>(null);
 
-    useEffect(() => {
-        const getCameraPermission = async () => {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                setHasCameraPermission(true);
-                if (videoRef.current) {
-                    videoRef.current.srcObject = stream;
-                }
-            } catch (error) {
-                console.error('Error accessing camera:', error);
-                setHasCameraPermission(false);
+    const getCameraPermission = async (mode: 'user' | 'environment') => {
+        // Stop any existing stream
+        if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => track.stop());
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode }, audio: true });
+            streamRef.current = stream;
+            setHasCameraPermission(true);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
             }
-        };
-        getCameraPermission();
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+        }
+    };
+    
+    useEffect(() => {
+        getCameraPermission(facingMode);
         return () => {
-            if (videoRef.current && videoRef.current.srcObject) {
-                const stream = videoRef.current.srcObject as MediaStream;
-                stream.getTracks().forEach(track => track.stop());
+            if (streamRef.current) {
+                streamRef.current.getTracks().forEach(track => track.stop());
             }
         }
-    }, []);
+    }, [facingMode]);
+
+    const handleToggleCamera = () => {
+        setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+    };
 
     const capturePhoto = () => {
         if (!videoRef.current || !canvasRef.current) return;
@@ -210,7 +223,7 @@ export default function ChatCameraPage() {
                             isRecording && "scale-125 bg-red-500/50 animate-pulse"
                         )}
                      />
-                    <Button size="icon" variant="secondary" className="rounded-full" disabled>
+                    <Button size="icon" variant="secondary" className="rounded-full" onClick={handleToggleCamera}>
                         <RotateCw />
                     </Button>
                 </div>

@@ -1,14 +1,15 @@
 
+
 'use client';
 
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
-import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard } from "lucide-react";
+import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard, UserPlus } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo, Fragment } from "react";
 import { Post, Story, UserData } from "@/types";
 import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -23,6 +24,50 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/use-user";
+import { getNewUsers } from "@/lib/firebase-actions";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+
+const SuggestedUsersSkeleton = () => (
+  <div className="flex space-x-4 p-1">
+    {[...Array(5)].map((_, i) => (
+      <div key={i} className="min-w-[150px] space-y-2">
+        <Skeleton className="w-full h-24 rounded-lg" />
+      </div>
+    ))}
+  </div>
+)
+
+const SuggestedUsers = ({ users }: { users: UserData[] }) => {
+    if (users.length === 0) return null;
+    return (
+        <Card className="my-6 glass-card border-none shadow-lg">
+            <CardContent className="p-4">
+                <h3 className="font-bold text-lg mb-2">Suggested for you</h3>
+                <ScrollArea>
+                    <div className="flex space-x-4 pb-4">
+                        {users.map(user => (
+                            <Link href={`/profile/${user.uid}`} key={user.uid}>
+                                <Card className="w-32 text-center p-4 flex flex-col items-center gap-2 hover:shadow-primary/10 transition-shadow">
+                                     <Avatar className="h-16 w-16">
+                                        <AvatarImage src={user.photoURL || undefined} alt={user.username} />
+                                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                    <p className="text-sm font-semibold truncate w-full">{user.username}</p>
+                                    <Button size="sm" variant="outline" className="w-full">
+                                        <UserPlus className="h-4 w-4 mr-1" /> Follow
+                                    </Button>
+                                </Card>
+                            </Link>
+                        ))}
+                    </div>
+                    <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+            </CardContent>
+        </Card>
+    );
+};
+
 
 const PostFeedSkeleton = () => (
     <div className="space-y-4">
@@ -38,11 +83,35 @@ const PostFeedSkeleton = () => (
     </div>
 );
 
-const AllFeed = ({ posts }: { posts: Post[] }) => (
-    <div className="space-y-4">
-        {posts.map(post => <PostCard key={post.id} post={post} />)}
-    </div>
-);
+const AllFeed = ({ posts }: { posts: Post[] }) => {
+    const { user } = useUser();
+    const [suggestedUsers, setSuggestedUsers] = useState<UserData[]>([]);
+    const [loadingSuggestions, setLoadingSuggestions] = useState(true);
+
+    useEffect(() => {
+        const fetchSuggestions = async () => {
+            if (!user) return;
+            setLoadingSuggestions(true);
+            const users = await getNewUsers(user.uid);
+            setSuggestedUsers(users);
+            setLoadingSuggestions(false);
+        };
+        fetchSuggestions();
+    }, [user]);
+
+    return (
+        <div className="space-y-4">
+            {posts.map((post, index) => (
+                <Fragment key={post.id}>
+                    <PostCard post={post} />
+                    {(index + 1) % 5 === 0 && (
+                        loadingSuggestions ? <SuggestedUsersSkeleton /> : <SuggestedUsers users={suggestedUsers} />
+                    )}
+                </Fragment>
+            ))}
+        </div>
+    );
+};
 
 
 const PhotoFeed = ({ posts }: { posts: Post[] }) => {
@@ -120,6 +189,8 @@ export default function Home() {
   useEffect(() => {
     const q = query(
       collection(db, "posts"),
+      where('isArchived', '!=', true),
+      orderBy("isArchived"), // Firestore requires an orderBy when using a inequality filter
       orderBy("createdAt", "desc")
     );
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
