@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -9,7 +8,7 @@ import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -67,7 +66,10 @@ const SharedPostBubble = ({ post }: { post: Post }) => {
     )
 }
 
-const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' }) => {
+const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' | 'audio' }) => {
+    if (type === 'audio') {
+        return <audio src={url} controls className="w-full max-w-xs" />
+    }
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -105,8 +107,8 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
     if (message.mediaUrl && message.mediaType) {
          return (
              <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
-                <div className="p-2 bg-transparent">
-                    <MediaBubble url={message.mediaUrl} type={message.mediaType as 'image' | 'video'} />
+                <div className={cn("p-2", message.mediaType !== 'audio' ? 'bg-transparent' : 'bg-muted rounded-lg')}>
+                    <MediaBubble url={message.mediaUrl} type={message.mediaType as 'image' | 'video' | 'audio'} />
                 </div>
             </div>
          )
@@ -116,12 +118,9 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
         if (!message.createdAt) {
             return 'sending...';
         }
-        // Firestore Timestamps are objects with a toDate() method.
-        // On initial client-side render, it might not be a Timestamp object yet.
         if (typeof message.createdAt === 'object' && 'toDate' in message.createdAt) {
              return format(message.createdAt.toDate(), 'p');
         }
-        // Fallback for string or number representations if necessary, though less ideal.
         const date = new Date(message.createdAt as any);
         if (!isNaN(date.getTime())) {
             return format(date, 'p');
@@ -166,12 +165,18 @@ const DateSeparator = ({ date }: { date: Date | string }) => {
 const MediaPreview = ({ file, onRemove }: { file: File, onRemove: () => void }) => {
     const previewUrl = URL.createObjectURL(file);
     const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    
     return (
          <div className="relative w-24 h-24 rounded-lg overflow-hidden border p-1">
              {isImage ? (
                 <Image src={previewUrl} alt="Preview" fill className="object-cover rounded-md" />
-             ) : (
+             ) : isVideo ? (
                 <video src={previewUrl} className="w-full h-full object-cover rounded-md" />
+             ) : (
+                <div className="w-full h-full flex items-center justify-center bg-muted">
+                    <Mic className="h-8 w-8 text-muted-foreground" />
+                </div>
              )}
             <Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 z-10" onClick={onRemove}>
                 <X className="h-4 w-4" />
@@ -196,6 +201,9 @@ export default function ChatPage() {
     const [isBlockedByMe, setIsBlockedByMe] = useState(false);
     const [isBlockedByOther, setIsBlockedByOther] = useState(false);
     
+    const [isRecording, setIsRecording] = useState(false);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -227,7 +235,6 @@ export default function ChatPage() {
             }
         });
 
-        // Determine the correct collection path based on whether it's a vault chat
         const chatCollectionPath = isVaultChat 
             ? `users/${currentUser.uid}/vault_chats/${otherUserId}/messages` 
             : `chats/${[currentUser.uid, otherUserId].sort().join('_')}/messages`;
@@ -246,13 +253,11 @@ export default function ChatPage() {
             setLoading(false);
         });
 
-        // Check block status
         const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
         const unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
         
         const otherBlockRef = doc(db, `users/${otherUserId}/blocked`, currentUser.uid);
         const unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
-
 
         return () => {
             unsubUser();
@@ -273,11 +278,12 @@ export default function ChatPage() {
         setMediaFile(null);
         
         try {
-            let mediaInfo: { url: string; type: 'image' | 'video' } | null = null;
+            let mediaInfo: { url: string; type: 'image' | 'video' | 'audio' } | null = null;
             if (file) {
                  const mediaPath = `chats/${chatIdState}/media/${Date.now()}_${file.name}`;
                  const url = await uploadFile(file, mediaPath);
-                 mediaInfo = { url, type: file.type.startsWith('image/') ? 'image' : 'video' };
+                 const type = file.type.startsWith('image/') ? 'image' : (file.type.startsWith('video/') ? 'video' : 'audio');
+                 mediaInfo = { url, type };
             }
 
             await sendMessage({
@@ -344,6 +350,51 @@ export default function ChatPage() {
             }
         }
     }
+
+    const startRecording = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorderRef.current = new MediaRecorder(stream);
+            const audioChunks: Blob[] = [];
+
+            mediaRecorderRef.current.ondataavailable = (event) => {
+                audioChunks.push(event.data);
+            };
+
+            mediaRecorderRef.current.onstop = async () => {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const audioFile = new File([audioBlob], "voice-message.webm", { type: 'audio/webm' });
+                stream.getTracks().forEach(track => track.stop()); // Stop microphone access
+                setMediaFile(audioFile);
+                // Automatically send after recording
+                const tempMediaFile = mediaFile; // Store current state
+                setMediaFile(audioFile); // Update state to use in handleSendMessage
+                // The state update might be async, so we manually trigger send with the new file
+                if (!currentUser || !chatIdState || !otherUser) return;
+                 try {
+                    const mediaPath = `chats/${chatIdState}/media/${Date.now()}_voice.webm`;
+                    const url = await uploadFile(audioFile, mediaPath);
+                    await sendMessage({chatId: chatIdState, senderId: currentUser.uid, receiverId: otherUser.uid, mediaUrl: url, mediaType: 'audio'});
+                } catch(e) {
+                    toast({ title: 'Failed to send voice message', variant: 'destructive' });
+                } finally {
+                    setMediaFile(null);
+                }
+            };
+            
+            mediaRecorderRef.current.start();
+            setIsRecording(true);
+        } catch (error) {
+            toast({ title: "Microphone access denied", description: "Please allow microphone access to send voice messages.", variant: "destructive" });
+        }
+    };
+    
+    const stopRecording = () => {
+        if (mediaRecorderRef.current && isRecording) {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+        }
+    };
     
     const renderUserStatus = () => {
         if (!otherUser) return null;
@@ -384,7 +435,6 @@ export default function ChatPage() {
     let lastMessageDate: string | null = null;
     const isChatDisabled = isBlockedByMe || isBlockedByOther;
     const showOwnerActions = currentUserData?.isOwner && otherUser;
-
 
     return (
         <div className="flex flex-col h-screen bg-background">
@@ -510,9 +560,20 @@ export default function ChatPage() {
                                 onChange={(e) => setNewMessage(e.target.value)}
                                 onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage() }}
                             />
-                            <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim() && !mediaFile}>
-                                <Send />
-                            </Button>
+                             {newMessage.trim() === '' && !mediaFile ? (
+                                <Button
+                                    size="icon"
+                                    onPointerDown={startRecording}
+                                    onPointerUp={stopRecording}
+                                    className={cn(isRecording && "bg-destructive")}
+                                >
+                                    <Mic />
+                                </Button>
+                            ) : (
+                                <Button size="icon" onClick={handleSendMessage} disabled={!newMessage.trim() && !mediaFile}>
+                                    <Send />
+                                </Button>
+                            )}
                         </div>
                     </div>
                 )}

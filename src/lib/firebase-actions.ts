@@ -268,7 +268,7 @@ interface SendMessageParams {
     participantIds?: string[];
     text?: string;
     mediaUrl?: string;
-    mediaType?: 'image' | 'video';
+    mediaType?: 'image' | 'video' | 'audio';
     sharedPost?: Post;
     isVault?: boolean;
     isGroupChat?: boolean;
@@ -310,7 +310,9 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
       batch.set(newMessageRef, getMessagePayload());
 
       let lastMessageText = text || '';
-      if (mediaUrl) lastMessageText = mediaType === 'image' ? 'Sent an image' : 'Sent a video';
+      if (mediaUrl && mediaType === 'image') lastMessageText = 'Sent an image';
+      if (mediaUrl && mediaType === 'video') lastMessageText = 'Sent a video';
+      if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
       if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
     
       batch.set(chatRef, {

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Send, Bot, Loader2, ArrowLeft, Volume2 } from 'lucide-react';
+import { Send, Bot, Loader2, ArrowLeft, Mic, Square } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -32,8 +32,12 @@ export default function AIFriendPage() {
     const [currentMessage, setCurrentMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
+    const [isListening, setIsListening] = useState(false);
+
     const audioRef = useRef<HTMLAudioElement>(null);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const recognitionRef = useRef<any>(null);
+
 
     const scrollToBottom = () => {
         if (scrollAreaRef.current) {
@@ -66,14 +70,12 @@ export default function AIFriendPage() {
             const modelMessage = { role: 'model' as const, content: aiResponse.response };
             setMessages(prev => [...prev, modelMessage]);
 
-            // Generate audio in parallel
             convertTextToSpeech({ text: aiResponse.response })
                 .then(({ audioDataUri }) => {
                     setAudioUrl(audioDataUri);
                 })
                 .catch(err => {
                     console.error("Audio generation failed:", err);
-                    toast({ title: "Could not generate audio", variant: "destructive" });
                 });
 
         } catch (error) {
@@ -89,6 +91,39 @@ export default function AIFriendPage() {
             audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
         }
     }, [audioUrl]);
+
+    const handleVoiceInput = () => {
+        if (isListening) {
+            recognitionRef.current?.stop();
+            setIsListening(false);
+            return;
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            toast({ title: "Voice recognition not supported", description: "Your browser does not support this feature.", variant: "destructive" });
+            return;
+        }
+
+        recognitionRef.current = new SpeechRecognition();
+        recognitionRef.current.continuous = false;
+        recognitionRef.current.interimResults = false;
+        recognitionRef.current.lang = 'en-US';
+
+        recognitionRef.current.onstart = () => setIsListening(true);
+        recognitionRef.current.onend = () => setIsListening(false);
+        recognitionRef.current.onerror = (event: any) => {
+            console.error("Speech recognition error", event.error);
+            toast({ title: "Voice recognition error", variant: "destructive" });
+        };
+        recognitionRef.current.onresult = (event: any) => {
+            const transcript = event.results[0][0].transcript;
+            setCurrentMessage(transcript);
+        };
+        
+        recognitionRef.current.start();
+    }
+
 
     return (
         <main className="container mx-auto max-w-2xl p-4 h-[calc(100vh-2rem)] flex flex-col">
@@ -156,6 +191,9 @@ export default function AIFriendPage() {
                                 onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage() }}
                                 disabled={isLoading}
                             />
+                             <Button size="icon" variant={isListening ? "destructive" : "outline"} onClick={handleVoiceInput} disabled={isLoading}>
+                                {isListening ? <Square /> : <Mic />}
+                            </Button>
                             <Button size="icon" onClick={handleSendMessage} disabled={isLoading || !currentMessage.trim()}>
                                 {isLoading ? <Loader2 className="animate-spin" /> : <Send />}
                             </Button>

@@ -147,7 +147,7 @@ export interface Comment {
     parentId?: string | null;
     replies?: Comment[];
     mediaUrl?: string;
-    mediaType?: 'image' | 'video';
+    mediaType?: 'image' | 'video' | 'audio';
     sharedPost?: Post;
 }
 
