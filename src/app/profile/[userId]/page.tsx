@@ -13,7 +13,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs, getDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
