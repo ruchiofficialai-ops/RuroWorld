@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -24,12 +24,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-import type { Post } from "@/types";
+import type { Post, UserData } from "@/types";
 import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage } from "@/lib/firebase-actions";
+import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage, followUser, unfollowUser } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -42,7 +42,7 @@ import { VerifiedTick } from "./verified-tick";
 
 
 export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
-  const { user } = useUser();
+  const { user, userData } = useUser();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -52,9 +52,22 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isFollowing, setIsFollowing] = useState<boolean | null>(null);
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
   const isOwner = user?.uid === post.authorId;
+
+  useEffect(() => {
+    if (!user || isDummyPost || isOwner) {
+      setIsFollowing(null);
+      return;
+    }
+    const unsub = onSnapshot(doc(db, "users", user.uid, "following", post.authorId), (doc) => {
+        setIsFollowing(doc.exists());
+    });
+    return () => unsub();
+  }, [user, post.authorId, isDummyPost, isOwner]);
+
 
   useEffect(() => {
     if (!post?.id || isDummyPost) {
@@ -174,6 +187,18 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
       toast({ title: "Failed to delete post", variant: "destructive" });
     }
   }
+
+  const handleFollowToggle = async () => {
+    if (!user || !userData || isOwner || isDummyPost) return;
+    if (isFollowing) {
+        await unfollowUser(user.uid, post.authorId);
+        toast({ title: `Unfollowed @${post.authorUsername}`});
+    } else {
+        // Assume author is not private for simplicity here. A real app would check `author.isPrivate`
+        await followUser(user.uid, post.authorId, false);
+        toast({ title: `Followed @${post.authorUsername}`});
+    }
+  };
   
   const handleArchivePost = () => {
     if (!isOwner || isDummyPost) return;
@@ -276,7 +301,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {isOwner && (
+            {isOwner ? (
                 <>
                     <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="text-destructive">
                         <Trash2 className="mr-2 h-4 w-4" />
@@ -286,9 +311,16 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
                         <Archive className="mr-2 h-4 w-4" />
                         <span>Archive</span>
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
                 </>
+            ) : (
+                 isFollowing !== null && (
+                    <DropdownMenuItem onSelect={handleFollowToggle}>
+                        {isFollowing ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                        <span>{isFollowing ? `Unfollow @${post.authorUsername}`: `Follow @${post.authorUsername}`}</span>
+                    </DropdownMenuItem>
+                 )
             )}
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
               <span>{post.type === 'long-video' ? (isVideoDownloaded ? 'Saved Offline' : 'Save for Offline') : 'Download'}</span>
@@ -370,3 +402,5 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
+
+    

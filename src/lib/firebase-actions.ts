@@ -645,3 +645,5 @@ export async function markNotificationsAsRead(userId: string) {
 
     await batch.commit();
 }
+
+    

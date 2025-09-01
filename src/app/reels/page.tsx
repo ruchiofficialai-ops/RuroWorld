@@ -4,8 +4,8 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Post, AppNotification } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag, Save } from 'lucide-react';
+import type { Post, AppNotification, UserData } from '@/types';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag, Save, UserPlus, UserCheck } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,7 +13,7 @@ import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
-import { getFollowing, likePost, unlikePost, downloadFileWithWatermark } from '@/lib/firebase-actions';
+import { getFollowing, likePost, unlikePost, downloadFileWithWatermark, followUser, unfollowUser } from '@/lib/firebase-actions';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
@@ -91,9 +91,9 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
     )
 }
 
-const Reel = ({ post }: { post: Post }) => {
+const Reel = ({ post, isFollowing: initialIsFollowing, onFollowToggle }: { post: Post, isFollowing: boolean, onFollowToggle: (authorId: string, isFollowing: boolean) => void }) => {
     const { ref, inView } = useInView({ threshold: 0.5 });
-    const { user } = useUser();
+    const { user, getUser } = useUser();
     const { toast } = useToast();
 
     const [isLiked, setIsLiked] = useState(false);
@@ -101,6 +101,18 @@ const Reel = ({ post }: { post: Post }) => {
     const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
     const [isCommentSheetOpen, setIsCommentSheetOpen] = useState(false);
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+    const [author, setAuthor] = useState<UserData | null>(null);
+
+    const isOwnProfile = user?.uid === post.authorId;
+
+    useEffect(() => {
+      const fetchAuthor = async () => {
+        const authorData = await getUser(post.authorId);
+        setAuthor(authorData);
+      }
+      fetchAuthor();
+    }, [post.authorId, getUser]);
+
     
     useEffect(() => {
         if (!post.id) return;
@@ -118,6 +130,7 @@ const Reel = ({ post }: { post: Post }) => {
         });
         return () => unsubscribe();
     }, [post.id, user]);
+    
 
     const handleLikeClick = async () => {
         if (!user) {
@@ -141,6 +154,17 @@ const Reel = ({ post }: { post: Post }) => {
             toast({ title: 'Could not download reel', variant: 'destructive'});
         }
     };
+
+    const handleFollowClick = async () => {
+        if (!user || !author) return;
+        const newFollowState = !initialIsFollowing;
+        if (newFollowState) {
+            await followUser(user.uid, author.uid, author.isPrivate || false);
+        } else {
+            await unfollowUser(user.uid, author.uid);
+        }
+        onFollowToggle(author.uid, newFollowState);
+    };
     
     const handleComingSoon = (feature: string) => {
         toast({ title: `${feature} is coming soon!`});
@@ -158,9 +182,16 @@ const Reel = ({ post }: { post: Post }) => {
                                 <AvatarFallback>{post.authorUsername.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Link>
-                        <Link href={`/profile/${post.authorId}`}>
-                            <p className="font-bold text-sm">{post.authorUsername}</p>
-                        </Link>
+                        <div className="flex items-center gap-2">
+                            <Link href={`/profile/${post.authorId}`}>
+                                <p className="font-bold text-sm">{post.authorUsername}</p>
+                            </Link>
+                            {!isOwnProfile && (
+                                <button onClick={handleFollowClick} className="text-xs font-bold border-l-2 border-white/50 pl-2 ml-2 hover:underline">
+                                    {initialIsFollowing ? 'Following' : 'Follow'}
+                                </button>
+                            )}
+                        </div>
                     </div>
                     <p className="text-sm line-clamp-2">{post.textContent}</p>
                     <div className="flex items-center gap-2 mt-2">
@@ -237,7 +268,7 @@ const shuffleArray = (array: any[]) => {
   return array;
 };
 
-const ReelFeed = ({ reels, isLoading }: { reels: Post[], isLoading: boolean }) => {
+const ReelFeed = ({ reels, isLoading, followingState, onFollowToggle }: { reels: Post[], isLoading: boolean, followingState: Map<string, boolean>, onFollowToggle: (authorId: string, isFollowing: boolean) => void }) => {
     if (isLoading) {
         return <ReelSkeleton />;
     }
@@ -253,7 +284,12 @@ const ReelFeed = ({ reels, isLoading }: { reels: Post[], isLoading: boolean }) =
     return (
         <div className="h-full w-full snap-y snap-mandatory overflow-y-auto">
              {reels.map(reel => (
-                <Reel key={reel.id} post={reel} />
+                <Reel 
+                    key={reel.id} 
+                    post={reel} 
+                    isFollowing={followingState.get(reel.authorId) || false}
+                    onFollowToggle={onFollowToggle}
+                />
              ))}
         </div>
     );
@@ -267,13 +303,15 @@ export default function ReelsPage() {
     const [activeTab, setActiveTab] = useState('for-you');
     const [allReels, setAllReels] = useState<Post[]>([]);
     const [followingReels, setFollowingReels] = useState<Post[]>([]);
-    const [followingIds, setFollowingIds] = useState<string[]>([]);
+    const [followingState, setFollowingState] = useState<Map<string, boolean>>(new Map());
     const [loading, setLoading] = useState(true);
 
     const fetchFollowing = useCallback(async () => {
         if (!user) return;
         const followedUsers = await getFollowing(user.uid);
-        setFollowingIds(followedUsers.map(u => u.uid));
+        const followingMap = new Map<string, boolean>();
+        followedUsers.forEach(u => followingMap.set(u.uid, true));
+        setFollowingState(followingMap);
     }, [user]);
 
     const fetchReelsForYou = useCallback(async () => {
@@ -295,6 +333,7 @@ export default function ReelsPage() {
     }, []);
 
     const fetchFollowingReels = useCallback(async () => {
+        const followingIds = Array.from(followingState.keys()).filter(id => followingState.get(id));
         if (followingIds.length === 0) {
              setFollowingReels([]);
              setLoading(false);
@@ -316,7 +355,7 @@ export default function ReelsPage() {
             console.error("Error fetching 'Following' reels:", error);
         }
         setLoading(false);
-    }, [followingIds]);
+    }, [followingState]);
 
 
     useEffect(() => {
@@ -329,6 +368,10 @@ export default function ReelsPage() {
             fetchFollowingReels();
         }
     }, [activeTab, fetchFollowingReels]);
+
+    const handleFollowToggle = (authorId: string, isFollowing: boolean) => {
+        setFollowingState(prev => new Map(prev).set(authorId, isFollowing));
+    };
 
     const currentReels = useMemo(() => {
         return activeTab === 'following' ? followingReels : allReels;
@@ -351,8 +394,15 @@ export default function ReelsPage() {
                 <div className="w-10 h-10"></div>
            </header>
            
-           <ReelFeed reels={currentReels} isLoading={loading} />
+           <ReelFeed 
+                reels={currentReels} 
+                isLoading={loading}
+                followingState={followingState}
+                onFollowToggle={handleFollowToggle}
+           />
            
         </div>
     );
 }
+
+    
