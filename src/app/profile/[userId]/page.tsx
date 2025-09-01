@@ -192,11 +192,14 @@ export default function ProfilePage() {
       setLoadingProfile(false);
     });
 
-    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), orderBy("createdAt", "desc"));
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
 
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
         const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
         
+        // Client-side sorting to avoid index requirement
+        allPostsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
         const postsData = allPostsData.filter(p => p.type !== 'reel');
         const reelsData = allPostsData.filter(p => p.type === 'reel');
         
@@ -523,3 +526,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
