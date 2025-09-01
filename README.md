@@ -31,8 +31,18 @@ service cloud.firestore {
     // Users can read anyone's profile, but only write to their own.
     match /users/{userId} {
       allow read;
-      allow write: if request.auth.uid == userId;
+      // Allow users to update their own profile, but prevent them
+      // from updating protected fields like balances.
+      allow update: if request.auth.uid == userId
+                    && !('coinsBalance' in request.resource.data.diff().changedKeys())
+                    && !('walletBalanceINR' in request.resource.data.diff().changedKeys())
+                    && !('isCreator' in request.resource.data.diff().changedKeys())
+                    && !('isVerified' in request.resource.data.diff().changedKeys())
+                    && !('isOwner' in request.resource.data.diff().changedKeys())
+                    && !('kycStatus' in request.resource.data.diff().changedKeys());
       
+      allow create: if request.auth.uid == userId;
+
       // Subcollections for users
       match /{subcollection}/{docId} {
         allow read, write: if request.auth.uid == userId;
@@ -67,6 +77,19 @@ service cloud.firestore {
       match /messages/{messageId} {
          allow read, write: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
+    }
+
+    // Transactions and Payouts should only be written by a trusted server/cloud function
+    match /transactions/{txId} {
+      allow read: if request.auth != null; // Can be tightened
+      allow write: if false; // Only via backend
+    }
+    match /payouts/{payoutId} {
+      allow read: if request.auth.uid == resource.data.creatorUid;
+      allow write: if false; // Only via backend
+    }
+    match /gifts_catalog/{giftId} {
+        allow read: if true;
     }
   }
 }
@@ -139,5 +162,3 @@ service firebase.storage {
 
 
 इन चरणों को पूरा करने के बाद, आपकी अपलोड की समस्या **100% हल हो जाएगी**।
-
-    

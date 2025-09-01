@@ -64,6 +64,18 @@ export interface UserData {
     blocked?: { [key: string]: boolean };
     usernameLastChangedAt?: Date | Timestamp | string;
     defaultPostVisibility?: 'public' | 'followers';
+
+    // Monetization fields
+    coinsBalance?: number;
+    walletBalanceINR?: number;
+    isCreator?: boolean;
+    kycStatus?: 'none' | 'pending' | 'verified' | 'rejected';
+    upiId?: string;
+    bankDetails?: {
+        accNo: string;
+        ifsc: string;
+        name: string;
+    };
 }
 
 export interface Chat {
@@ -123,4 +135,36 @@ export interface HiddenMedia {
     url: string;
     name: string;
     createdAt: Date | Timestamp | string; // Allow string
+}
+
+// Types for Monetization
+export interface Gift {
+  id: string;
+  name: string;
+  emoji: string;
+  coinCost: number;
+  animationKey?: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: 'purchase' | 'gift' | 'payout';
+  fromUid?: string;
+  toUid?: string;
+  amountCoins?: number;
+  amountINR?: number;
+  giftId?: string;
+  status: 'init' | 'success' | 'failed' | 'reversed';
+  gatewayRef?: string;
+  createdAt: Timestamp;
+}
+
+export interface Payout {
+    id: string;
+    creatorUid: string;
+    amountINR: number;
+    status: 'requested' | 'processing' | 'paid' | 'failed';
+    note?: string;
+    createdAt: Timestamp;
+    paidAt?: Timestamp;
 }

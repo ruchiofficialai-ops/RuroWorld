@@ -11,7 +11,7 @@ import { UserCard } from './user-card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, Gift } from 'lucide-react';
 import { Input } from './ui/input';
 
 const UserListSkeleton = () => (
@@ -80,19 +80,36 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         }
     }
     
+    const handleSendGift = () => {
+        toast({ title: "Coming Soon!", description: "Gifting functionality will be available shortly."})
+    }
+
     const filteredFollowers = followers.filter(f => 
         f.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        f.displayName?.toLowerCase().includes(searchTerm.toLowerCase())
+        (f.displayName && f.displayName.toLowerCase().includes(searchTerm.toLowerCase()))
     );
 
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
             <DialogContent className="max-w-md glass-card border-none">
                 <DialogHeader>
-                    <DialogTitle>Share Post</DialogTitle>
-                    <DialogDescription>Select followers to send this post to.</DialogDescription>
+                    <DialogTitle>Share & Gift</DialogTitle>
+                    <DialogDescription>Send this post to followers or surprise the creator with a gift.</DialogDescription>
                 </DialogHeader>
+
+                <Button onClick={handleSendGift} size="lg" className="w-full bg-accent hover:bg-accent/90">
+                    <Gift className="mr-2 h-5 w-5" /> Send a Gift to @{post.authorUsername}
+                </Button>
                 
+                <div className="relative my-2">
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-card px-2 text-muted-foreground">Or Share with</span>
+                    </div>
+                </div>
+
                 <Input 
                     placeholder="Search followers..."
                     value={searchTerm}

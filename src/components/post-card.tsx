@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -221,7 +221,6 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
        {post.type === 'reel' && (
          <Link href={`/reels`}>
           <div className="relative aspect-square w-full">
-            {/* For reels, the video is the main content, not just a thumbnail */}
             {post.videoUrl ? (
                 <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
             ) : post.imageUrl ? (

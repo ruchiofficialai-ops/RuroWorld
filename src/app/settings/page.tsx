@@ -15,7 +15,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,6 +50,13 @@ const SettingsItem = ({
     </div>
 );
 
+const coinPacks = [
+  { amount: 190, price: 19, bonus: 0 },
+  { amount: 490, price: 49, bonus: 10 },
+  { amount: 990, price: 99, bonus: 50 },
+  { amount: 1990, price: 199, bonus: 150 },
+  { amount: 4990, price: 499, bonus: 500 },
+]
 
 export default function SettingsPage() {
     const { userData, user } = useUser();
@@ -129,6 +136,43 @@ export default function SettingsPage() {
                                <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
                                <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={handleComingSoon} />
                                <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={handleComingSoon}/>
+                            </AccordionContent>
+                        </AccordionItem>
+
+                        <AccordionItem value="wallet">
+                            <AccordionTrigger className="text-lg font-semibold hover:no-underline">
+                                <div className="flex items-center gap-3">
+                                    <Wallet className="h-5 w-5 text-primary"/> Wallet & Coins
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pl-4 pr-2 space-y-4 pt-4">
+                               <Card className="bg-gradient-to-tr from-primary to-secondary text-primary-foreground">
+                                   <CardHeader>
+                                       <CardTitle className="text-lg">Your Balance</CardTitle>
+                                       <CardDescription className="text-primary-foreground/80">Purchase coins to send gifts to creators.</CardDescription>
+                                   </CardHeader>
+                                   <CardContent>
+                                       <div className="flex items-center gap-2 text-4xl font-bold">
+                                            <Coins className="h-8 w-8"/>
+                                            <span>{(userData?.coinsBalance || 0).toLocaleString()}</span>
+                                       </div>
+                                   </CardContent>
+                               </Card>
+                               <div>
+                                  <h4 className="font-semibold mb-2">Get Coins</h4>
+                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                    {coinPacks.map(pack => (
+                                        <Button key={pack.price} variant="outline" className="flex-col h-auto py-3" onClick={handleComingSoon}>
+                                            <div className="flex items-center gap-1.5">
+                                                <Coins className="h-4 w-4 text-yellow-500"/>
+                                                <span className="font-bold">{pack.amount.toLocaleString()}</span>
+                                            </div>
+                                            <span className="text-sm">₹{pack.price}</span>
+                                            {pack.bonus > 0 && <span className="text-xs text-green-500">+{pack.bonus} bonus!</span>}
+                                        </Button>
+                                    ))}
+                                  </div>
+                               </div>
                             </AccordionContent>
                         </AccordionItem>
                         
