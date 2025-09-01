@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
