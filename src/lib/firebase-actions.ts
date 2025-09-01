@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db } from './firebase';
@@ -525,5 +526,29 @@ export async function toggleOwnerStatus(adminUserId: string, targetUserId: strin
         transaction.update(targetUserRef, {
             isOwner: !isCurrentlyOwner
         });
+    });
+}
+
+export async function sendStoryComment(fromUserId: string, toUserId: string, storyId: string, comment: string) {
+  const chatId = [fromUserId, toUserId].sort().join('_');
+  const messageText = `Replied to your story: "${comment}"`;
+  
+  await sendMessage({
+    chatId: chatId,
+    senderId: fromUserId,
+    receiverId: toUserId,
+    text: messageText,
+  });
+}
+
+export async function saveStoryAndNotify(fromUserId: string, storyAuthorId: string, storyId: string) {
+    const notificationRef = doc(collection(db, `users/${storyAuthorId}/notifications`));
+    
+    await setDoc(notificationRef, {
+        type: 'story_save',
+        fromUserId: fromUserId,
+        storyId: storyId,
+        createdAt: serverTimestamp(),
+        read: false
     });
 }

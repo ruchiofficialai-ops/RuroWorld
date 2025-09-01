@@ -1,15 +1,21 @@
 
 'use client';
 
-import type { Story } from '@/types';
+import type { Story, UserData } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { Progress } from './ui/progress';
+import { useUser } from '@/hooks/use-user';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { sendStoryComment, saveStoryAndNotify } from '@/lib/firebase-actions';
 
 interface StoryViewerProps {
   stories: Story[];
@@ -18,27 +24,21 @@ interface StoryViewerProps {
 }
 
 const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) => {
+  const { user: currentUser } = useUser();
+  const { toast } = useToast();
   const [currentStoryIndex, setCurrentStoryIndex] = useState(initialStoryIndex);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [comment, setComment] = useState('');
 
-  useEffect(() => {
-    setProgress(0); // Reset progress when story changes
-    
-    if (isPaused) return;
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-    const timer = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 100) {
-          handleNextStory();
-          return 0;
-        }
-        return prev + 2; // ~5 seconds per story
-      });
-    }, 100);
-
-    return () => clearInterval(timer);
-  }, [currentStoryIndex, isPaused]);
+  const resetTimer = () => {
+    if (timerRef.current) {
+        clearInterval(timerRef.current);
+    }
+    setProgress(0);
+  }
 
   const handleNextStory = () => {
     if (currentStoryIndex < stories.length - 1) {
@@ -48,6 +48,26 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
     }
   };
 
+  useEffect(() => {
+    resetTimer();
+
+    if (isPaused) return;
+
+    timerRef.current = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 100) {
+          handleNextStory();
+          return 0;
+        }
+        return prev + 2; // ~5 seconds per story
+      });
+    }, 100);
+
+    return () => {
+        if (timerRef.current) clearInterval(timerRef.current)
+    };
+  }, [currentStoryIndex, isPaused]);
+  
   const handlePrevStory = () => {
     if (currentStoryIndex > 0) {
       setCurrentStoryIndex(prev => prev - 1);
@@ -55,6 +75,33 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
   };
   
   const currentStory = stories[currentStoryIndex];
+
+  const handleCommentSend = async () => {
+    if (!comment.trim() || !currentUser || !currentStory) return;
+    try {
+      await sendStoryComment(currentUser.uid, currentStory.user.uid, currentStory.id, comment);
+      toast({ title: "Reply sent!" });
+      setComment('');
+    } catch (e) {
+      toast({ title: "Failed to send reply", variant: "destructive" });
+    }
+  };
+
+  const handleSaveStory = async () => {
+    if (!currentUser || !currentStory) return;
+     try {
+      await saveStoryAndNotify(currentUser.uid, currentStory.user.uid, currentStory.id);
+      toast({ title: "Story saved!", description: `${currentStory.user.username} will be notified.` });
+    } catch (e) {
+      toast({ title: "Failed to save story", variant: "destructive" });
+    }
+  };
+
+  const handleMute = () => {
+    if (!currentStory) return;
+    toast({ title: `Muted ${currentStory.user.username}`, description: "You won't see their stories anymore."})
+  }
+
   if (!currentStory) return null;
 
   return (
@@ -66,12 +113,19 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
         onPointerLeave={() => setIsPaused(false)}
       >
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
-        <div className="relative w-full h-full rounded-lg overflow-hidden">
-           <Image src={currentStory.imageUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+        <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
+           <div className="absolute inset-0">
+             <Image src={currentStory.imageUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+           </div>
           
-          <div className="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/50 to-transparent">
+          <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">
             <div className="flex items-center gap-1 mb-2">
-                <Progress value={progress} className="h-1 bg-white/20 [&>div]:bg-white" />
+                {stories.map((_, index) => (
+                    <div key={index} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
+                        {index < currentStoryIndex && <div className="h-full bg-white rounded-full" />}
+                        {index === currentStoryIndex && <Progress value={progress} className="h-1 bg-white/20 [&>div]:bg-white" />}
+                    </div>
+                ))}
             </div>
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -82,15 +136,40 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
                     <p className="text-white text-sm font-bold">{currentStory.user.username}</p>
                     <p className="text-white/70 text-xs">{currentStory.createdAt}</p>
                 </div>
-                 <button onClick={onClose} className="text-white p-2 z-20">
-                    <X className="h-5 w-5"/>
-                 </button>
+                <div className="flex items-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-white"><MoreVertical/></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onClick={handleMute}>
+                          <VolumeX className="mr-2 h-4 w-4"/> Mute {currentStory.user.username}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button variant="ghost" size="icon" onClick={onClose} className="text-white"><X className="h-5 w-5"/></Button>
+                 </div>
             </div>
           </div>
 
           {/* Navigation controls */}
-          <div className="absolute inset-y-0 left-0 w-1/3 z-10" onClick={handlePrevStory}></div>
-          <div className="absolute inset-y-0 right-0 w-2/3 z-10" onClick={handleNextStory}></div>
+          <div className="absolute inset-y-0 left-0 w-1/3 z-0" onClick={handlePrevStory}></div>
+          <div className="absolute inset-y-0 right-0 w-2/3 z-0" onClick={handleNextStory}></div>
+
+          <div className="relative z-10 p-4 flex items-center gap-2 bg-gradient-to-t from-black/50 to-transparent">
+              <Input 
+                placeholder={`Reply to ${currentStory.user.username}...`}
+                className="bg-black/30 border-white/50 text-white placeholder:text-white/70"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+              />
+              <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}>
+                <Send />
+              </Button>
+               <Button variant="ghost" size="icon" className="text-white" onClick={handleSaveStory}>
+                <Save />
+              </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -31,6 +32,7 @@ export interface Post {
   }
   isVerified?: boolean;
   isOwner?: boolean;
+  visibility?: 'public' | 'followers' | 'private';
 }
 
 export interface Story {
@@ -61,6 +63,7 @@ export interface UserData {
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version
     blocked?: { [key: string]: boolean };
     usernameLastChangedAt?: Date | Timestamp | string;
+    defaultPostVisibility?: 'public' | 'followers';
 }
 
 export interface Chat {
@@ -82,11 +85,12 @@ export interface FollowRequest {
 
 export interface AppNotification {
     id: string;
-    type: 'like' | 'comment' | 'follow' | 'follow_accepted' | 'message';
+    type: 'like' | 'comment' | 'follow' | 'follow_accepted' | 'message' | 'story_save';
     fromUser?: UserData; // The user who performed the action
     post?: Post;
     postId?: string;
     chatId?: string;
+    storyId?: string;
     read: boolean;
     createdAt: Timestamp;
 }
