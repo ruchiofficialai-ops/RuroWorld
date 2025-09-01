@@ -23,35 +23,6 @@ import { UserCard } from "@/components/user-card";
 import { VerifiedTick } from "@/components/verified-tick";
 import { cn } from "@/lib/utils";
 
-// Dummy data for products - replace with Firebase data
-const dummyProducts: Product[] = [
-  { id: '1', title: 'Vintage Leather Jacket', price: 4500, photoURL: 'https://picsum.photos/seed/jacket/400/400', location: 'Mumbai, MH', category: 'fashion', sellerId: 'user1', sellerName: 'RetroWears', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 1 },
-  { id: '2', title: 'Acoustic Guitar', price: 8000, photoURL: 'https://picsum.photos/seed/guitar/400/400', location: 'Delhi, DL', category: 'hobbies', sellerId: 'user1', sellerName: 'MusicLover', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 5 },
-  { id: '3', title: 'Hand-painted Vase', price: 1200, photoURL: 'https://picsum.photos/seed/vase/400/400', location: 'Jaipur, RJ', category: 'home', sellerId: 'user2', sellerName: 'ArtisanAlley', sellerPhotoURL: '', createdAt: new Date() as any },
-];
-
-const ProductGrid = ({ items }: { items: Product[] }) => (
-  <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
-    {items.map((item) => (
-      <Link href={`/marketplace/product/${item.id}`} key={item.id}>
-        <div className="relative w-full overflow-hidden group aspect-square">
-          <Image
-            src={item.photoURL}
-            alt={item.title}
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-          <div className="absolute bottom-0 left-0 right-0 bg-black/50 p-1 text-white text-xs truncate">
-            <p className="font-bold">{item.title}</p>
-            <p>₹{item.price}</p>
-          </div>
-        </div>
-      </Link>
-    ))}
-  </div>
-);
-
-
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
     {[...Array(6)].map((_, i) => <Skeleton key={i} className="aspect-square w-full" />)}
@@ -123,7 +94,6 @@ export default function ProfilePage() {
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [userReels, setUserReels] = useState<Post[]>([]);
-  const [userProducts, setUserProducts] = useState<Product[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingPosts, setLoadingPosts] = useState(true);
   
@@ -202,11 +172,6 @@ export default function ProfilePage() {
         setUserReels(reelsData);
         setLoadingPosts(false);
     });
-    
-    // Fetch user products (dummy data for now)
-    const productsData = dummyProducts.filter(p => p.sellerId === userId);
-    setUserProducts(productsData);
-
 
     return () => {
         unsubUser();
@@ -340,7 +305,6 @@ export default function ProfilePage() {
   const baseTabs = [
     { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : userPosts.length > 0 ? <PostGrid items={userPosts} type="post" /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
     { value: "reels", icon: VideoIcon, label: "Reels", content: loadingPosts ? <PostGridSkeleton /> : userReels.length > 0 ? <PostGrid items={userReels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
-    { value: "shop", icon: Store, label: "Shop", content: userProducts.length > 0 ? <ProductGrid items={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No items for sale.</p> },
   ];
 
   if (isOwnProfile) {
