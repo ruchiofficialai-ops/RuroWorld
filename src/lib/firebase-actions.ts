@@ -159,26 +159,30 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
 export async function likePost(userId: string, postId: string, authorId: string, postContentSample?: string | null) {
     if (!postId) return;
     const postRef = doc(db, "posts", postId);
-    const batch = writeBatch(db);
-
-    batch.update(postRef, {
-        [`likes.${userId}`]: true,
-        likesCount: increment(1)
-    });
-
-    if (userId !== authorId) {
-        const notificationRef = doc(collection(db, `users/${authorId}/notifications`));
-        batch.set(notificationRef, {
-            type: 'like',
-            fromUserId: userId,
-            postId: postId,
-            postContentSample: postContentSample?.substring(0, 50) || '',
-            createdAt: serverTimestamp(),
-            read: false,
+    
+    await runTransaction(db, async (transaction) => {
+        const postDoc = await transaction.get(postRef);
+        if (!postDoc.exists()) {
+            throw "Post does not exist!";
+        }
+        
+        transaction.update(postRef, {
+            [`likes.${userId}`]: true,
+            likesCount: increment(1)
         });
-    }
 
-    await batch.commit();
+        if (userId !== authorId) {
+            const notificationRef = doc(collection(db, `users/${authorId}/notifications`));
+            transaction.set(notificationRef, {
+                type: 'like',
+                fromUserId: userId,
+                postId: postId,
+                postContentSample: postContentSample?.substring(0, 50) || '',
+                createdAt: serverTimestamp(),
+                read: false,
+            });
+        }
+    });
 }
 
 export async function unlikePost(userId: string, postId: string) {

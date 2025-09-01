@@ -166,7 +166,7 @@ export default function ProfilePage() {
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
         const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
         
-        // Client-side sorting
+        // Client-side sorting to avoid composite index
         allPostsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
 
         const postsData = allPostsData.filter(p => p.type !== 'reel');
