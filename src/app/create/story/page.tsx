@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -24,15 +24,19 @@ export default function CreateStoryPage() {
     const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
     
     const [isPosting, setIsPosting] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [isHolding, setIsHolding] = useState(false);
     
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         const getCameraPermission = async () => {
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 setHasCameraPermission(true);
                 if (videoRef.current) {
                     videoRef.current.srcObject = stream;
@@ -50,7 +54,6 @@ export default function CreateStoryPage() {
 
         getCameraPermission();
 
-        // Cleanup function to stop camera stream when component unmounts
         return () => {
             if (videoRef.current && videoRef.current.srcObject) {
                 const stream = videoRef.current.srcObject as MediaStream;
@@ -58,8 +61,16 @@ export default function CreateStoryPage() {
             }
         }
     }, [toast]);
+
+    const handleCapture = () => {
+        if (isRecording) {
+            stopRecording();
+        } else {
+            capturePhoto();
+        }
+    };
     
-    const handleCapturePhoto = () => {
+    const capturePhoto = () => {
         if (!videoRef.current || !canvasRef.current) return;
         
         const video = videoRef.current;
@@ -78,6 +89,54 @@ export default function CreateStoryPage() {
             }
         }, 'image/jpeg');
     };
+
+    const startRecording = () => {
+        if (!videoRef.current || !videoRef.current.srcObject) return;
+        setIsRecording(true);
+        const stream = videoRef.current.srcObject as MediaStream;
+        mediaRecorderRef.current = new MediaRecorder(stream);
+        const chunks: Blob[] = [];
+
+        mediaRecorderRef.current.ondataavailable = (event) => {
+            chunks.push(event.data);
+        };
+
+        mediaRecorderRef.current.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            const file = new File([blob], 'story.webm', { type: 'video/webm' });
+            setMediaFile(file);
+            setPreviewUrl(URL.createObjectURL(file));
+            setMediaType('video');
+            setIsRecording(false);
+        };
+
+        mediaRecorderRef.current.start();
+        
+        setTimeout(stopRecording, 90000); // Max 90 seconds
+    };
+
+    const stopRecording = () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+            mediaRecorderRef.current.stop();
+        }
+    };
+    
+    const handlePointerDown = () => {
+        setIsHolding(true);
+        holdTimeoutRef.current = setTimeout(() => {
+            if (isHolding) { // Check if still holding after delay
+                startRecording();
+            }
+        }, 200); // 200ms delay to differentiate tap from hold
+    };
+
+    const handlePointerUp = () => {
+        setIsHolding(false);
+        if (holdTimeoutRef.current) {
+            clearTimeout(holdTimeoutRef.current);
+        }
+    };
+
 
     const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -165,8 +224,20 @@ export default function CreateStoryPage() {
                     <Button onClick={() => fileInputRef.current?.click()} size="icon" variant="secondary" className="rounded-full">
                         <ImageUp />
                     </Button>
-                     <Button onClick={handleCapturePhoto} className="w-20 h-20 rounded-full border-4 border-white bg-transparent hover:bg-white/20" />
-                     <div className="w-12 h-12" /> {/* Spacer */}
+                     <button
+                        onPointerDown={handlePointerDown}
+                        onPointerUp={handlePointerUp}
+                        onClick={handleCapture}
+                        onTouchStart={handlePointerDown}
+                        onTouchEnd={handlePointerUp}
+                        className={cn(
+                            "w-20 h-20 rounded-full border-4 border-white bg-transparent transition-all duration-200",
+                            isRecording && "scale-125 bg-red-500/50 animate-pulse"
+                        )}
+                     />
+                     <Button size="icon" variant="secondary" className="rounded-full" onClick={() => { /* TODO: Switch Camera */ }}>
+                        <RotateCw />
+                    </Button>
                 </div>
                 <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileSelect} />
             </div>

@@ -100,10 +100,13 @@ export interface UserData {
 export interface Chat {
     id: string;
     participants: string[];
+    isGroup?: boolean;
+    groupName?: string | null;
+    groupAvatar?: string | null;
     lastMessage?: string;
     lastMessageTimestamp?: Timestamp;
     lastMessageSenderId?: string;
-    otherUser?: UserData;
+    otherUser?: UserData; // Only for 1-on-1 chats
     productId?: string;
 }
 
@@ -205,5 +208,3 @@ export interface Product {
     createdAt: Timestamp;
     quantity?: number;
 }
-
-    

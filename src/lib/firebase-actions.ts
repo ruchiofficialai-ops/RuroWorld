@@ -262,15 +262,18 @@ export async function addComment(
 interface SendMessageParams {
     chatId: string;
     senderId: string;
-    receiverId: string;
+    receiverId?: string;
+    participantIds?: string[];
     text?: string;
     mediaUrl?: string;
     mediaType?: 'image' | 'video';
     sharedPost?: Post;
     isVault?: boolean;
+    isGroupChat?: boolean;
+    groupName?: string | null;
 }
 
-export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl, mediaType, sharedPost, isVault = false }: SendMessageParams) {
+export async function sendMessage({ chatId, senderId, receiverId, participantIds, text, mediaUrl, mediaType, sharedPost, isVault = false, isGroupChat = false, groupName = null }: SendMessageParams) {
   const batch = writeBatch(db);
 
   const getMessagePayload = () => ({
@@ -291,9 +294,11 @@ export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl
   });
 
   if (isVault) {
+      // Vault chats are always 1-on-1 for this implementation
+      if (!receiverId) throw new Error("ReceiverId is required for vault chat");
       const senderVaultChatRef = collection(db, `users/${senderId}/vault_chats/${receiverId}/messages`);
       const receiverVaultChatRef = collection(db, `users/${receiverId}/vault_chats/${senderId}/messages`);
-      const newMessageRef = doc(senderVaultChatRef); // Use one ref for ID consistency if needed
+      const newMessageRef = doc(senderVaultChatRef);
       batch.set(newMessageRef, getMessagePayload());
       batch.set(doc(receiverVaultChatRef, newMessageRef.id), getMessagePayload());
   } else {
@@ -307,19 +312,25 @@ export async function sendMessage({ chatId, senderId, receiverId, text, mediaUrl
       if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
     
       batch.set(chatRef, {
-          participants: [senderId, receiverId],
+          participants: isGroupChat ? participantIds : [senderId, receiverId],
           lastMessage: lastMessageText,
           lastMessageTimestamp: serverTimestamp(),
           lastMessageSenderId: senderId,
+          isGroup: isGroupChat,
+          groupName: groupName,
       }, { merge: true });
-
-      const notificationRef = doc(collection(db, `users/${receiverId}/notifications`));
-      batch.set(notificationRef, {
-        type: 'message',
-        fromUserId: senderId,
-        chatId: chatId,
-        read: false,
-        createdAt: serverTimestamp()
+      
+      const allParticipants = isGroupChat ? participantIds : [receiverId];
+      allParticipants?.forEach(participantId => {
+          if (participantId === senderId) return;
+          const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
+          batch.set(notificationRef, {
+            type: 'message',
+            fromUserId: senderId,
+            chatId: chatId,
+            read: false,
+            createdAt: serverTimestamp()
+          });
       });
   }
 

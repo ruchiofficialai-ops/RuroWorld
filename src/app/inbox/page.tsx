@@ -9,11 +9,12 @@ import type { UserData, Chat } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Search, MessageSquare, ArrowLeft } from 'lucide-react';
+import { Search, MessageSquare, ArrowLeft, Users } from 'lucide-react';
 import { UserCard } from '@/components/user-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
@@ -155,14 +156,21 @@ export default function InboxPage() {
                 <h1 className="text-3xl font-bold">Inbox</h1>
             </div>
 
-            <div className="relative mb-6">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search for people to message..."
-                className="pl-10"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+            <div className="flex items-center gap-2 mb-6">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search for people to message..."
+                        className="pl-10"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                <Button variant="outline" size="icon" asChild>
+                    <Link href="/inbox/create-group">
+                        <Users />
+                    </Link>
+                </Button>
             </div>
 
             <div className="space-y-3">

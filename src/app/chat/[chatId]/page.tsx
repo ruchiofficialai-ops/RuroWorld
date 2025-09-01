@@ -9,7 +9,7 @@ import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore"
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -495,10 +495,15 @@ export default function ChatPage() {
                     <div className="space-y-2">
                         {mediaFile && <MediaPreview file={mediaFile} onRemove={() => setMediaFile(null)} />}
                         <div className="flex items-center gap-2">
-                            <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
-                             <Button size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()}>
+                            <Button size="icon" variant="ghost" asChild>
+                                <Link href={`/chat/${chatId}/camera`}>
+                                    <Camera />
+                                </Link>
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => fileInputRef.current?.click()}>
                                 <Paperclip />
                             </Button>
+                             <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={handleFileChange} />
                             <Input 
                                 placeholder="Type a message..." 
                                 value={newMessage} 
