@@ -32,6 +32,7 @@ export interface Post {
   }
   isVerified?: boolean;
   isOwner?: boolean;
+  isPremium?: boolean;
   visibility?: 'public' | 'followers' | 'private';
 }
 

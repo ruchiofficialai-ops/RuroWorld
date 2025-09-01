@@ -1,10 +1,10 @@
 
 
-import { CheckCircle2, Heart, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Heart, ShieldAlert, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData, Post } from '@/types';
 
-type Verifiable = Pick<UserData, 'isOwner' | 'isVerified'> | Pick<Post, 'isOwner' | 'isVerified'>;
+type Verifiable = Pick<UserData, 'isOwner' | 'isVerified' | 'isPremium'> | Pick<Post, 'isOwner' | 'isVerified'>;
 
 interface VerifiedTickProps {
     user: Verifiable;
@@ -31,6 +31,16 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
             />
         );
     }
+    
+    if (user.isPremium) {
+        return (
+             <Star 
+                className={cn("h-4 w-4 text-pink-500 fill-pink-300", className)}
+                aria-label="Premium Member"
+             />
+        )
+    }
+
 
     return null;
 }
