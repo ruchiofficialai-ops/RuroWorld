@@ -186,4 +186,5 @@ export interface Product {
     sellerName: string;
     sellerPhotoURL: string;
     createdAt: Timestamp;
+    quantity?: number;
 }

@@ -20,11 +20,11 @@ const MARKETPLACE_WARNING_KEY = 'marketplace_warning_acknowledged';
 
 // Dummy data for products - replace with Firebase data
 const dummyProducts: Product[] = [
-  { id: '1', title: 'Vintage Leather Jacket', price: 4500, photoURL: 'https://picsum.photos/seed/jacket/400/400', location: 'Mumbai, MH', category: 'fashion', sellerId: 'seller1', sellerName: 'RetroWears', sellerPhotoURL: '', createdAt: new Date() as any },
-  { id: '2', title: 'Acoustic Guitar', price: 8000, photoURL: 'https://picsum.photos/seed/guitar/400/400', location: 'Delhi, DL', category: 'hobbies', sellerId: 'seller2', sellerName: 'MusicLover', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '1', title: 'Vintage Leather Jacket', price: 4500, photoURL: 'https://picsum.photos/seed/jacket/400/400', location: 'Mumbai, MH', category: 'fashion', sellerId: 'seller1', sellerName: 'RetroWears', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 1 },
+  { id: '2', title: 'Acoustic Guitar', price: 8000, photoURL: 'https://picsum.photos/seed/guitar/400/400', location: 'Delhi, DL', category: 'hobbies', sellerId: 'seller2', sellerName: 'MusicLover', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 5 },
   { id: '3', title: 'Hand-painted Vase', price: 1200, photoURL: 'https://picsum.photos/seed/vase/400/400', location: 'Jaipur, RJ', category: 'home', sellerId: 'seller3', sellerName: 'ArtisanAlley', sellerPhotoURL: '', createdAt: new Date() as any },
-  { id: '4', title: 'Gaming Mouse', price: 2500, photoURL: 'https://picsum.photos/seed/mouse/400/400', location: 'Bangalore, KA', category: 'electronics', sellerId: 'seller4', sellerName: 'TechGuru', sellerPhotoURL: '', createdAt: new Date() as any },
-  { id: '5', title: 'First Edition Novel', price: 1999, photoURL: 'https://picsum.photos/seed/book/400/400', location: 'Kolkata, WB', category: 'books', sellerId: 'seller5', sellerName: 'OldReads', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '4', title: 'Gaming Mouse', price: 2500, photoURL: 'https://picsum.photos/seed/mouse/400/400', location: 'Bangalore, KA', category: 'electronics', sellerId: 'seller4', sellerName: 'TechGuru', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 0 },
+  { id: '5', title: 'First Edition Novel', price: 1999, photoURL: 'https://picsum.photos/seed/book/400/400', location: 'Kolkata, WB', category: 'books', sellerId: 'seller5', sellerName: 'OldReads', sellerPhotoURL: '', createdAt: new Date() as any, quantity: 1 },
   { id: '6', title: 'Yoga Mat', price: 900, photoURL: 'https://picsum.photos/seed/mat/400/400', location: 'Pune, MH', category: 'fitness', sellerId: 'seller6', sellerName: 'FitLife', sellerPhotoURL: '', createdAt: new Date() as any },
 ];
 
@@ -50,6 +50,11 @@ const ProductCard = ({ product }: { product: Product }) => {
                 <CardContent className="p-0">
                     <div className="relative aspect-square w-full">
                         <Image src={product.photoURL} alt={product.title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                         {product.quantity === 0 && (
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                                <p className="text-white font-bold text-lg">OUT OF STOCK</p>
+                            </div>
+                        )}
                     </div>
                     <div className="p-3">
                         <h3 className="font-bold truncate">{product.title}</h3>
@@ -120,8 +125,9 @@ export default function MarketplacePage() {
 
 
     const filteredProducts = useMemo(() => {
-        if (!searchQuery) return products;
-        return products.filter(p =>
+        const availableProducts = products.filter(p => typeof p.quantity !== 'number' || p.quantity > 0);
+        if (!searchQuery) return availableProducts;
+        return availableProducts.filter(p =>
             p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
             p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
             p.location.toLowerCase().includes(searchQuery.toLowerCase())

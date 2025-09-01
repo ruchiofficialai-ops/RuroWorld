@@ -27,6 +27,10 @@ const productSchema = z.object({
   category: z.string().min(1, 'Please select a category.'),
   location: z.string().min(3, 'Location is required.'),
   contact: z.string().min(10, 'A valid contact number is required.'),
+  quantity: z.preprocess(
+    (a) => (a === '' ? undefined : parseInt(z.string().parse(a), 10)),
+    z.number().optional()
+  ),
 });
 
 const categories = ["Fashion", "Electronics", "Home & Garden", "Hobbies", "Books", "Sports & Fitness", "Vehicles", "Other"];
@@ -48,6 +52,7 @@ export default function AddProductPage() {
             category: '',
             location: '',
             contact: '',
+            quantity: undefined,
         }
     });
 
@@ -134,17 +139,22 @@ export default function AddProductPage() {
                                 <FormField name="price" control={form.control} render={({ field }) => (
                                     <FormItem><FormLabel>Price (INR)</FormLabel><FormControl><Input type="number" placeholder="e.g., 1500" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
-                                <FormField name="category" control={form.control} render={({ field }) => (
-                                    <FormItem><FormLabel>Category</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    <FormMessage /></FormItem>
+                                 <FormField name="quantity" control={form.control} render={({ field }) => (
+                                    <FormItem><FormLabel>Quantity (Stock)</FormLabel><FormControl><Input type="number" placeholder="Leave blank for unlimited" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                             </div>
+                            
+                            <FormField name="category" control={form.control} render={({ field }) => (
+                                <FormItem><FormLabel>Category</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                <FormMessage /></FormItem>
+                            )} />
+                           
 
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <FormField name="location" control={form.control} render={({ field }) => (
