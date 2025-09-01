@@ -15,7 +15,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
+import { Badge } from "@/components/ui/badge";
 
 
 const SettingsItem = ({
@@ -56,6 +57,12 @@ const coinPacks = [
   { amount: 990, price: 99, bonus: 50 },
   { amount: 1990, price: 199, bonus: 150 },
   { amount: 4990, price: 499, bonus: 500 },
+]
+
+const premiumPlans = [
+    { title: "1 Month", price: 199, popular: false, tag: "Basic" },
+    { title: "5 Months", price: 699, popular: false, tag: "Saver" },
+    { title: "12 Months", price: 999, popular: true, tag: "Best Value" },
 ]
 
 export default function SettingsPage() {
@@ -123,6 +130,36 @@ export default function SettingsPage() {
     return (
         <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
             <h1 className="text-3xl font-bold mb-6">Settings</h1>
+            
+            {!userData?.isPremium && (
+                 <Card className="mb-6 bg-gradient-to-br from-primary via-purple-600 to-secondary border-none text-primary-foreground shadow-lg">
+                    <CardHeader>
+                        <div className="flex items-center gap-3">
+                            <Star className="h-6 w-6 text-yellow-300"/>
+                            <CardTitle>Go Premium</CardTitle>
+                        </div>
+                        <CardDescription className="text-primary-foreground/80">Unlock exclusive features and an ad-free experience.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            {premiumPlans.map(plan => (
+                                <div key={plan.price} onClick={handleComingSoon} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
+                                     {plan.popular && <Badge variant="secondary" className="mb-2">Best Value</Badge>}
+                                    <p className="font-bold">{plan.title}</p>
+                                    <p className="text-2xl font-bold">₹{plan.price}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <ul className="text-xs space-y-1 text-primary-foreground/90 list-disc list-inside">
+                            <li>Ad-free experience</li>
+                            <li><Ghost className="inline-block h-4 w-4 mr-1"/> Ghost Mode (view stories anonymously, hide status)</li>
+                            <li>Download videos to your device</li>
+                            <li>Premium profile badge</li>
+                        </ul>
+                    </CardContent>
+                </Card>
+            )}
+
             <Card className="glass-card border-none shadow-lg">
                 <CardContent className="p-2 sm:p-4">
                     <Accordion type="single" collapsible className="w-full" defaultValue="profile">
