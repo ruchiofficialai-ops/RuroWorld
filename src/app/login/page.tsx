@@ -15,7 +15,7 @@ import { Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 export default function LoginPage() {
-  const { user, loading } = useUser();
+  const { user, userData, loading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -25,19 +25,19 @@ export default function LoginPage() {
   const [authLoading, setAuthLoading] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) {
-      router.push('/');
+    // If loading is finished and user is logged in (and has a username), redirect them.
+    if (!loading && user && userData?.username) {
+      router.replace('/');
     }
-  }, [user, loading, router]);
+  }, [user, userData, loading, router]);
   
   const handleAuthSuccess = async (firebaseUser: import("firebase/auth").User) => {
     if (firebaseUser) {
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userSnap = await getDoc(userRef);
 
-        if (!userSnap.exists()) {
-            // New user, direct to username selection
-            // We'll create the document shell here to handle Google Sign-In cases
+        if (!userSnap.exists() || !userSnap.data()?.username) {
+            // New user, or existing user without a username, direct to username selection
             await setDoc(userRef, {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
@@ -54,14 +54,14 @@ export default function LoginPage() {
             router.push('/choose-username');
         } else {
           // Existing user - just update status and go home
-          const userData = userSnap.data();
+          const existingUserData = userSnap.data();
           const updates: { [key: string]: any } = { 
             status: 'online', 
             lastSeen: serverTimestamp() 
           };
 
           // This ensures that if the user is 'ruroworld', their owner status is always set correctly on login.
-          if (userData.username === 'ruroworld' && !userData.isOwner) {
+          if (existingUserData.username === 'ruroworld' && !existingUserData.isOwner) {
             updates.isOwner = true;
           }
 
@@ -129,10 +129,12 @@ export default function LoginPage() {
 
   }
   
-  if (loading || user) {
+  if (loading) {
     return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
   }
-
+  
+  // If user is already logged in, this will be handled by the redirect in useEffect.
+  // We render the component to allow the useEffect to run.
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
        <div className="flex flex-col items-center justify-center w-full max-w-sm">

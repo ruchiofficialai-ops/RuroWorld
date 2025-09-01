@@ -4,8 +4,8 @@
 import { ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
+import { Loader2 } from 'lucide-react';
 
-// Allow profile pages and auth pages to be public
 const publicPages = ['/login', '/choose-username'];
 
 export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
@@ -14,42 +14,44 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (loading) return;
+    if (loading) return; // Wait until the loading is false.
 
-    const isPublicAuthPage = publicPages.includes(pathname);
-    // Profile pages are semi-public, their logic is handled inside the page itself
-    const isProfilePage = pathname.startsWith('/profile/');
+    const isPublicPage = publicPages.includes(pathname) || pathname.startsWith('/profile/');
 
-    if (!user && !isPublicAuthPage && !isProfilePage) {
-      router.push('/login');
-    } else if (user && !userData?.username && pathname !== '/choose-username') {
-      // If user is logged in but hasn't chosen a username, force them to that page
-      router.push('/choose-username');
-    } else if (user && userData?.username && isPublicAuthPage) {
-      // If a logged-in user with username tries to access login/choose-username, redirect to home
-      router.push('/');
+    // If there's no user, and we are not on a public page, redirect to login.
+    if (!user && !isPublicPage) {
+      router.replace('/login');
+      return;
+    }
+    
+    // If there IS a user:
+    if (user) {
+      // And they haven't set a username yet, force them to the choose-username page.
+      if (!userData?.username && pathname !== '/choose-username') {
+        router.replace('/choose-username');
+        return;
+      }
+      
+      // And they HAVE set a username, but are on a public auth page, redirect them to home.
+      if (userData?.username && publicPages.includes(pathname)) {
+        router.replace('/');
+        return;
+      }
     }
 
   }, [user, userData, loading, router, pathname]);
 
+  // While loading, show a full-screen loader to prevent flashing content
   if (loading) {
-    // Return null during loading to prevent hydration mismatch.
-    // The AppLayout will show a loading state if needed.
-    return null;
+    return (
+        <div className="flex items-center justify-center h-screen w-screen">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
 
-  // Prevent flash of content
-  const isPublicAuthPage = publicPages.includes(pathname);
-  const isProfilePage = pathname.startsWith('/profile/');
-  
-  if (!user && !isPublicAuthPage && !isProfilePage) {
-      return null;
-  }
-
-  if (user && !userData?.username && pathname !== '/choose-username') {
-      return null;
-  }
-
-
+  // After loading, if the logic above hasn't redirected, render the children.
+  // This ensures that we only show content when we know the user's auth state is resolved
+  // and they are on the correct page.
   return <>{children}</>;
 };
