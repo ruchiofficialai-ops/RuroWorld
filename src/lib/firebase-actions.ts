@@ -611,3 +611,21 @@ export async function saveStoryAndNotify(fromUserId: string, storyAuthorId: stri
         read: false
     });
 }
+
+
+export async function markNotificationsAsRead(userId: string) {
+    const notificationsRef = collection(db, 'users', userId, 'notifications');
+    const q = query(notificationsRef, where('read', '==', false));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return;
+    }
+
+    const batch = writeBatch(db);
+    querySnapshot.docs.forEach(doc => {
+        batch.update(doc.ref, { read: true });
+    });
+
+    await batch.commit();
+}

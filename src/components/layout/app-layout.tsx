@@ -21,7 +21,7 @@ import { db } from "@/lib/firebase";
 import { collection, onSnapshot, doc, query, orderBy, where, getDoc } from "firebase/firestore";
 import type { UserData, FollowRequest, AppNotification } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { acceptFollowRequest, declineFollowRequest } from "@/lib/firebase-actions";
+import { acceptFollowRequest, declineFollowRequest, markNotificationsAsRead } from "@/lib/firebase-actions";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { TermsOfServiceDialog } from "../terms-of-service-dialog";
@@ -58,8 +58,6 @@ const BottomNavBar = () => {
     if (href.startsWith('/profile')) return pathname.startsWith('/profile');
     
     if (href.startsWith('/watch')) return pathname.startsWith('/watch');
-
-    if (href.startsWith('/entertainment')) return pathname.startsWith('/entertainment');
 
     return pathname.startsWith(href);
   }
@@ -187,8 +185,7 @@ export const NotificationsPanel = () => {
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [open, setOpen] = useState(false);
     
-    const allNotifications = [...requests, ...notifications].sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
-    const unreadCount = allNotifications.length;
+    const unreadCount = notifications.filter(n => !n.read).length + requests.length;
 
     useEffect(() => {
         if (!user) return;
@@ -226,6 +223,12 @@ export const NotificationsPanel = () => {
             unsubNotifs();
         }
     }, [user, getUser]);
+    
+     useEffect(() => {
+        if (open && user) {
+            markNotificationsAsRead(user.uid);
+        }
+    }, [open, user]);
 
     const handleAction = () => {
         // onSnapshot will handle the UI update
@@ -251,6 +254,8 @@ export const NotificationsPanel = () => {
         }
     }
     
+    const allNotifications = [...requests, ...notifications].sort((a,b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
