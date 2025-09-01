@@ -197,6 +197,22 @@ export async function unlikePost(userId: string, postId: string) {
     });
 }
 
+export async function deletePost(postId: string, userId: string) {
+    const postRef = doc(db, 'posts', postId);
+    const userRef = doc(db, 'users', userId);
+
+    const batch = writeBatch(db);
+    
+    batch.delete(postRef);
+    batch.update(userRef, { postsCount: increment(-1) });
+
+    // In a real app, you'd also delete associated storage files (images/videos)
+    // and potentially all comments in a subcollection, which requires a more complex
+    // cloud function for full cleanup.
+
+    await batch.commit();
+}
+
 export async function addComment(
     postId: string,
     authorId: string,

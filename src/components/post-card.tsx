@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -11,13 +11,25 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
 import type { Post } from "@/types";
 import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost, downloadFileWithWatermark } from "@/lib/firebase-actions";
+import { likePost, unlikePost, downloadFileWithWatermark, deletePost } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -39,8 +51,10 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [commentsCount, setCommentsCount] = useState(post.commentsCount || 0);
   const [isVideoDownloaded, setIsVideoDownloaded] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
+  const isOwner = user?.uid === post.authorId;
 
   useEffect(() => {
     if (!post?.id || isDummyPost) {
@@ -127,6 +141,26 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   
   const handleShareClick = () => {
       setIsShareDialogOpen(true)
+  }
+
+  const handleDeletePost = async () => {
+    if (!isOwner || isDummyPost) return;
+    try {
+      await deletePost(post.id, user.uid);
+      toast({ title: "Post deleted successfully" });
+      setIsDeleteDialogOpen(false);
+      if (isDetailedView) {
+        router.push(`/profile/${user.uid}`);
+      }
+    } catch(error) {
+      console.error(error);
+      toast({ title: "Failed to delete post", variant: "destructive" });
+    }
+  }
+  
+  const handleArchivePost = () => {
+    if (!isOwner || isDummyPost) return;
+    toast({ title: "Coming soon!", description: "Archiving posts will be available in a future update."})
   }
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
@@ -221,7 +255,20 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={handleDownload}>
+            {isOwner && (
+                <>
+                    <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="text-destructive">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        <span>Delete Post</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleArchivePost}>
+                        <Archive className="mr-2 h-4 w-4" />
+                        <span>Archive</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                </>
+            )}
+            <DropdownMenuItem onSelect={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
               <span>{isVideoDownloaded ? 'Saved Offline' : (post.type === 'long-video' ? 'Save for Offline' : 'Download')}</span>
             </DropdownMenuItem>
@@ -274,6 +321,24 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         </div>
       </CardFooter>
     </Card>
+    
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will permanently delete your post from our servers.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleDeletePost} className="bg-destructive hover:bg-destructive/90">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
 
      {isShareDialogOpen && (
         <SharePostDialog
