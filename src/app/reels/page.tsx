@@ -1,17 +1,22 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Post } from '@/types';
-import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useUser } from '@/hooks/use-user';
+import { getFollowing } from '@/lib/firebase-actions';
+import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 const ReelSkeleton = () => (
     <div className="h-full w-full snap-center flex-shrink-0 relative bg-black">
@@ -37,7 +42,7 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
 
     useEffect(() => {
         if (isVisible) {
-            videoRef.current?.play();
+            videoRef.current?.play().catch(e => console.error("Autoplay failed", e));
             setIsPlaying(true);
         } else {
             videoRef.current?.pause();
@@ -126,7 +131,6 @@ const Reel = ({ post }: { post: Post }) => {
     )
 }
 
-// Fisher-Yates (aka Knuth) Shuffle algorithm
 const shuffleArray = (array: any[]) => {
   let currentIndex = array.length, randomIndex;
   while (currentIndex !== 0) {
@@ -138,48 +142,118 @@ const shuffleArray = (array: any[]) => {
   return array;
 };
 
+const ReelFeed = ({ reels }: { reels: Post[] }) => {
+    if (reels.length === 0) {
+        return (
+            <div className="h-full w-full flex flex-col items-center justify-center text-white text-center p-8">
+                <Video className="h-16 w-16 mb-4 text-muted-foreground" />
+                <h3 className="font-bold text-lg">No Reels Here</h3>
+                <p className="text-muted-foreground">This feed is empty. Try switching to the other tab!</p>
+            </div>
+        )
+    }
+    return (
+        <div className="h-full w-full snap-y snap-mandatory overflow-y-auto">
+             {reels.map(reel => (
+                <Reel key={reel.id} post={reel} />
+             ))}
+        </div>
+    );
+};
+
+
 export default function ReelsPage() {
-    const [reels, setReels] = useState<Post[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [lastVisible, setLastVisible] = useState<any>(null);
+    const { user } = useUser();
     const router = useRouter();
 
-    const fetchReels = async () => {
+    const [activeTab, setActiveTab] = useState('for-you');
+    const [allReels, setAllReels] = useState<Post[]>([]);
+    const [followingReels, setFollowingReels] = useState<Post[]>([]);
+    const [followingIds, setFollowingIds] = useState<string[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchFollowing = useCallback(async () => {
+        if (!user) return;
+        const followedUsers = await getFollowing(user.uid);
+        setFollowingIds(followedUsers.map(u => u.uid));
+    }, [user]);
+
+    const fetchReelsForYou = useCallback(async () => {
         setLoading(true);
         try {
             const q = query(
                 collection(db, 'posts'),
                 where('type', '==', 'reel'),
                 orderBy('createdAt', 'desc'),
-                limit(20) // Fetch more reels to shuffle
+                limit(30)
             );
-            const documentSnapshots = await getDocs(q);
-            const newReels = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            setReels(shuffleArray(newReels)); // Shuffle the fetched reels
-            setLastVisible(documentSnapshots.docs[documentSnapshots.docs.length-1]);
+            const snapshot = await getDocs(q);
+            const newReels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            setAllReels(shuffleArray(newReels));
         } catch (error) {
-            console.error("Error fetching reels: ", error);
+            console.error("Error fetching 'For You' reels:", error);
         }
         setLoading(false);
-    };
-
-    useEffect(() => {
-        fetchReels();
     }, []);
 
+    const fetchFollowingReels = useCallback(async () => {
+        if (followingIds.length === 0) {
+            setFollowingReels([]);
+            return;
+        }
+        setLoading(true);
+        try {
+            const q = query(
+                collection(db, 'posts'),
+                where('type', '==', 'reel'),
+                where('authorId', 'in', followingIds),
+                orderBy('createdAt', 'desc'),
+                limit(30)
+            );
+            const snapshot = await getDocs(q);
+            const newReels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            setFollowingReels(newReels);
+        } catch (error) {
+            console.error("Error fetching 'Following' reels:", error);
+        }
+        setLoading(false);
+    }, [followingIds]);
+
+
+    useEffect(() => {
+        fetchFollowing();
+        fetchReelsForYou();
+    }, [fetchFollowing, fetchReelsForYou]);
+
+    useEffect(() => {
+        if (activeTab === 'following' && followingIds.length > 0) {
+            fetchFollowingReels();
+        }
+    }, [activeTab, followingIds, fetchFollowingReels]);
+
+    const currentReels = useMemo(() => {
+        return activeTab === 'following' ? followingReels : allReels;
+    }, [activeTab, followingReels, allReels]);
+    
     return (
         <div className="h-screen w-screen bg-black overflow-hidden relative">
-           <header className="absolute top-0 left-0 z-20 p-4">
+           <header className="absolute top-0 left-0 z-20 p-2 sm:p-4 flex items-center justify-between w-full">
                 <Button variant="ghost" size="icon" onClick={() => router.back()} className="bg-black/30 hover:bg-black/50 text-white">
                     <ArrowLeft className="h-6 w-6" />
                 </Button>
+                
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-[200px] mx-auto">
+                    <TabsList className="grid w-full grid-cols-2 bg-black/30 text-white/80 border border-white/20">
+                        <TabsTrigger value="following" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">Following</TabsTrigger>
+                        <TabsTrigger value="for-you" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">For You</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+                
+                <div className="w-10 h-10"></div>
            </header>
-           <div className="h-full w-full snap-y snap-mandatory overflow-y-auto">
-             {reels.map(reel => (
-                <Reel key={reel.id} post={reel} />
-             ))}
-             {loading && <ReelSkeleton />}
-           </div>
+           
+           {loading && activeTab === 'for-you' && allReels.length === 0 ? <ReelSkeleton /> : <ReelFeed reels={currentReels} />}
+           
         </div>
     );
 }
