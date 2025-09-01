@@ -160,12 +160,15 @@ export default function ProfilePage() {
 
     const postsQuery = query(
         collection(db, "posts"), 
-        where("authorId", "==", userId),
-        orderBy("createdAt", "desc")
+        where("authorId", "==", userId)
     );
+
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
         const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
         
+        // Client-side sorting
+        allPostsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
         const postsData = allPostsData.filter(p => p.type !== 'reel');
         const reelsData = allPostsData.filter(p => p.type === 'reel');
         
