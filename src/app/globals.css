@@ -94,3 +94,25 @@
       );
     }
 }
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px #fde047);
+  }
+  70% {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 8px #fde047);
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px #fde047);
+  }
+}
+
+.golden-tick-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulse 2.5s infinite ease-in-out;
+}
