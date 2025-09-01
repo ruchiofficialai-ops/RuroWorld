@@ -9,19 +9,7 @@ export const Bubbles = () => {
             {Array.from({ length: 20 }).map((_, i) => (
                 <div 
                     key={i} 
-                    className={cn(
-                        "bubble",
-                        "animate-bubble"
-                    )}
-                    style={{
-                        left: `${Math.random() * 100}%`,
-                        width: `${Math.random() * 80 + 20}px`,
-                        height: `${Math.random() * 80 + 20}px`,
-                        animationDelay: `${Math.random() * 15}s`,
-                        animationDuration: `${Math.random() * 10 + 15}s`,
-                        // @ts-ignore
-                        '--x-end': `${(Math.random() - 0.5) * 200}px`,
-                    }}
+                    className="bubble animate-bubble"
                 />
             ))}
         </div>

@@ -83,7 +83,7 @@ const config: Config = {
                 borderRadius: '0',
             },
             '100%': {
-                transform: 'translateY(-1000px) rotate(720deg) translateX(var(--x-end))',
+                transform: 'translateY(-1080px) rotate(720deg)',
                 opacity: '0',
                 borderRadius: '50%',
             }
