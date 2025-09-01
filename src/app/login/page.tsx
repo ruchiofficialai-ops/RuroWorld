@@ -78,9 +78,12 @@ export default function LoginPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       await handleAuthSuccess(result.user);
-    } catch (error) {
-      console.error('Error during Google sign-in:', error);
-      toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+    } catch (error: any) {
+      // Don't show an error toast if the user simply closes the popup
+      if (error.code !== 'auth/popup-closed-by-user') {
+        console.error('Error during Google sign-in:', error);
+        toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+      }
     } finally {
         setAuthLoading(false);
     }
