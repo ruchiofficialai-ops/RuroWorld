@@ -31,15 +31,21 @@ const SettingsItem = ({
     title,
     description,
     control,
-    onClick
+    onClick,
+    disabled = false,
 }: {
     icon: React.ElementType,
     title: string,
     description?: string,
     control?: React.ReactNode,
     onClick?: () => void,
+    disabled?: boolean;
 }) => (
-    <div onClick={onClick} className={cn("flex items-center justify-between gap-4 py-3 px-2 rounded-lg", onClick && "hover:bg-muted/50 cursor-pointer")}>
+    <div onClick={!disabled ? onClick : undefined} className={cn(
+        "flex items-center justify-between gap-4 py-3 px-2 rounded-lg", 
+        onClick && !disabled && "hover:bg-muted/50 cursor-pointer",
+        disabled && "opacity-50 cursor-not-allowed"
+    )}>
         <div className="flex items-start gap-4">
             <Icon className="h-5 w-5 text-muted-foreground mt-1" />
             <div className="flex-1">
@@ -71,11 +77,13 @@ export default function SettingsPage() {
     const { toast } = useToast();
     
     const [isPrivate, setIsPrivate] = React.useState(userData?.isPrivate || false);
+    const [ghostModeEnabled, setGhostModeEnabled] = React.useState(userData?.ghostModeEnabled || false);
     const [isSaving, setIsSaving] = React.useState(false);
 
     React.useEffect(() => {
         if(userData) {
             setIsPrivate(userData.isPrivate || false);
+            setGhostModeEnabled(userData.ghostModeEnabled || false);
         }
     }, [userData]);
 
@@ -106,17 +114,28 @@ export default function SettingsPage() {
         toast({ title: "Logged out successfully" });
     };
     
-    const handleAccountPrivacyChange = async (checked: boolean) => {
+    const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled', value: boolean) => {
         if (!user) return;
         setIsSaving(true);
-        setIsPrivate(checked);
+
+        const originalState: { [key: string]: any } = {
+            isPrivate,
+            ghostModeEnabled,
+        };
+        
+        // Optimistically update UI
+        if(key === 'isPrivate') setIsPrivate(value);
+        if(key === 'ghostModeEnabled') setGhostModeEnabled(value);
+
         try {
             const userRef = doc(db, 'users', user.uid);
-            await updateDoc(userRef, { isPrivate: checked });
-            toast({ title: "Privacy settings updated!" });
+            await updateDoc(userRef, { [key]: value });
+            toast({ title: "Settings updated!" });
         } catch (error) {
             toast({ title: "Failed to update settings", variant: "destructive"});
-            setIsPrivate(!checked); // Revert on error
+            // Revert on error
+            if(key === 'isPrivate') setIsPrivate(originalState.isPrivate);
+            if(key === 'ghostModeEnabled') setGhostModeEnabled(originalState.ghostModeEnabled);
         } finally {
             setIsSaving(false);
         }
@@ -239,7 +258,14 @@ export default function SettingsPage() {
                                     icon={Lock}
                                     title="Private Account"
                                     description="Only followers can see your content."
-                                    control={<Switch checked={isPrivate} onCheckedChange={handleAccountPrivacyChange} disabled={isSaving} />}
+                                    control={<Switch checked={isPrivate} onCheckedChange={(checked) => handleToggleSetting('isPrivate', checked)} disabled={isSaving} />}
+                                />
+                                <SettingsItem 
+                                    icon={Ghost}
+                                    title="Ghost Mode 👻"
+                                    description="Hide your online status and view stories anonymously."
+                                    control={<Switch checked={ghostModeEnabled} onCheckedChange={(checked) => handleToggleSetting('ghostModeEnabled', checked)} disabled={isSaving || !userData?.isPremium} />}
+                                    disabled={!userData?.isPremium}
                                 />
                                 <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={handleComingSoon}/>
                                 <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={handleComingSoon}/>

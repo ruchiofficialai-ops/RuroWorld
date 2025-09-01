@@ -66,6 +66,7 @@ export interface UserData {
     usernameLastChangedAt?: Date | Timestamp | string;
     defaultPostVisibility?: 'public' | 'followers';
     pincode?: string;
+    ghostModeEnabled?: boolean;
 
     // Monetization fields
     coinsBalance?: number;
