@@ -263,20 +263,22 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 space-y-4 pt-4">
-                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your account's performance." onClick={handleComingSoon} />
+                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your ad views and performance." onClick={handleComingSoon} />
                                 <SettingsItem icon={Megaphone} title="Ad Preferences" description="Manage your ad experience." onClick={handleComingSoon} />
                                 <Card>
                                     <CardHeader>
                                         <CardTitle className="text-md">Monetization</CardTitle>
-                                        <CardDescription>Earn money from your content.</CardDescription>
+                                        <CardDescription>Earn money from ads shown on your videos.</CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <h5 className="font-semibold text-sm mb-2">Eligibility:</h5>
+                                        <h5 className="font-semibold text-sm mb-2">Earning Rules:</h5>
                                         <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1">
-                                            <li>10,000+ followers</li>
-                                            <li>4000+ watch hours OR 1M+ post views (last 12 months)</li>
+                                            <li>You earn 1 paisa for every full ad view on your videos.</li>
+                                            <li>Half-watched ads do not count towards earnings.</li>
+                                            <li>Minimum payout amount is ₹6,000.</li>
+                                            <li>Payouts are processed automatically on the 28th of the next month.</li>
                                         </ul>
-                                        <Button className="w-full mt-4" onClick={handleComingSoon}>Check Eligibility</Button>
+                                        <Button className="w-full mt-4" onClick={handleComingSoon}>Check Eligibility & Earnings</Button>
                                     </CardContent>
                                 </Card>
                             </AccordionContent>
