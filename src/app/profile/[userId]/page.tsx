@@ -14,7 +14,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
@@ -103,6 +103,7 @@ export default function ProfilePage() {
 
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   
   const [isFollowing, setIsFollowing] = useState(false);
@@ -155,11 +156,32 @@ export default function ProfilePage() {
       setLoadingPosts(false);
     });
     
+    // Fetch saved posts only if it's the current user's profile
+    let unsubSavedPosts: () => void = () => {};
+    if (isOwnProfile) {
+        const savedPostsRef = collection(db, `users/${userId}/savedPosts`);
+        unsubSavedPosts = onSnapshot(savedPostsRef, async (snapshot) => {
+            const postIds = snapshot.docs.map(doc => doc.id);
+            if (postIds.length > 0) {
+                 const postPromises = postIds.map(id => getDocs(query(collection(db, "posts"), where("__name__", "==", id))));
+                 const postDocsArray = await Promise.all(postPromises);
+                 const savedPostsData = postDocsArray.flatMap(snap => snap.docs)
+                    .filter(doc => doc.exists())
+                    .map(doc => ({ id: doc.id, ...doc.data() } as Post));
+                setSavedPosts(savedPostsData);
+            } else {
+                setSavedPosts([]);
+            }
+        });
+    }
+
+
     return () => {
         unsubUser();
         unsubPosts();
+        unsubSavedPosts();
     }
-  }, [userId, router]);
+  }, [userId, router, isOwnProfile]);
   
   useEffect(() => {
     if (!userId || !currentUser || isOwnProfile) {
@@ -291,7 +313,7 @@ export default function ProfilePage() {
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "downloads", icon: Download, label: "Downloads", content: null });
+    TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingPosts ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
   }
 
   const getFollowButton = () => {
@@ -399,13 +421,7 @@ export default function ProfilePage() {
                         key={tab.value} 
                         value={tab.value} 
                         className="h-full text-xs sm:text-sm" 
-                        onClick={() => {
-                            if (tab.value === 'downloads') {
-                                router.push('/downloads');
-                            } else {
-                                handleTabClick(tab.value);
-                            }
-                        }}
+                        onClick={() => handleTabClick(tab.value)}
                     >
                       <tab.icon className="sm:mr-2 h-5 w-5"/> 
                       <span className="hidden sm:inline">{tab.label}</span>
@@ -437,7 +453,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
-
-    

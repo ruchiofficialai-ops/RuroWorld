@@ -314,6 +314,7 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 divide-y">
+                                <SettingsItem icon={DownloadCloud} title="Offline Videos" description="View your downloaded videos" onClick={() => router.push('/downloads')} />
                                 <SettingsItem icon={Trash2} title="Manage Cache" description="Clear temporary files to free up space." onClick={handleComingSoon} />
                                 <SettingsItem icon={Wifi} title="Data Saver Mode" description="Reduces data usage on mobile networks." control={<Switch />} />
                                  <SettingsItem icon={PlayCircle} title="Auto-Play Videos" description="Control when videos start playing." onClick={handleComingSoon} />
