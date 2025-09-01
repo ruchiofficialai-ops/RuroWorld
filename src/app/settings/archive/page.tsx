@@ -40,12 +40,13 @@ export default function ArchivePage() {
         const postsQuery = query(
             collection(db, "posts"),
             where("authorId", "==", user.uid),
-            where("isArchived", "==", true),
-            orderBy("createdAt", "desc")
+            where("isArchived", "==", true)
         );
 
         const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
             const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            // Sort client-side to avoid composite index requirement
+            postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
             setArchivedPosts(postsData);
             setLoading(false);
         }, (error) => {
