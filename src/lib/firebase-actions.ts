@@ -327,7 +327,7 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
       
       
       allParticipants?.forEach(participantId => {
-          if (participantId === senderId) return;
+          if (!participantId || participantId === senderId) return;
           const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
           batch.set(notificationRef, {
             type: 'message',
