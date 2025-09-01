@@ -5,8 +5,9 @@ import { Card } from '@/components/ui/card';
 import type { UserData } from '@/types';
 import { cn } from '@/lib/utils';
 import { VerifiedTick } from './verified-tick';
+import React from 'react';
 
-export function UserCard({ user, className, onClick }: { user: UserData, className?: string, onClick?: () => void }) {
+const MemoizedUserCard = ({ user, className, onClick }: { user: UserData, className?: string, onClick?: () => void }) => {
   const content = (
       <Card className={cn("p-4 hover:bg-muted/50 transition-colors cursor-pointer", className)}>
         <div className="flex items-center gap-4">
@@ -35,3 +36,5 @@ export function UserCard({ user, className, onClick }: { user: UserData, classNa
     </Link>
   );
 }
+
+export const UserCard = React.memo(MemoizedUserCard);

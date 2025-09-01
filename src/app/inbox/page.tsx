@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { collection, query, where, onSnapshot, getDoc, doc, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -30,7 +31,7 @@ const UserListSkeleton = () => (
     </div>
 );
 
-const ChatListItem = ({ chat }: { chat: Chat }) => {
+const ChatListItem = memo(({ chat }: { chat: Chat }) => {
     const { user: currentUser } = useUser();
     const router = useRouter();
     if (!chat.otherUser) return null;
@@ -58,7 +59,9 @@ const ChatListItem = ({ chat }: { chat: Chat }) => {
             </div>
         </div>
     );
-}
+});
+ChatListItem.displayName = 'ChatListItem';
+
 
 export default function InboxPage() {
     const { user: currentUser, getUser } = useUser();
@@ -79,9 +82,6 @@ export default function InboxPage() {
         const chatsQuery = query(
             collection(db, `chats`), 
             where('participants', 'array-contains', currentUser.uid)
-            // Note: The orderBy clause was removed to prevent a Firestore index error.
-            // Sorting is now handled on the client-side after fetching.
-            // orderBy('lastMessageTimestamp', 'desc')
         );
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
@@ -97,12 +97,11 @@ export default function InboxPage() {
                 } as Chat;
             }));
             
-            // Sort chats client-side
             chatsData.sort((a, b) => 
                 (b.lastMessageTimestamp?.toMillis() || 0) - (a.lastMessageTimestamp?.toMillis() || 0)
             );
             
-            setChats(chatsData.filter(c => c.otherUser)); // Only show chats where other user was found
+            setChats(chatsData.filter(c => c.otherUser));
             setLoadingChats(false);
         });
 

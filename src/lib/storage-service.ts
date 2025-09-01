@@ -1,5 +1,5 @@
 
-'use client'; // This is now a client-side utility
+'use client'; 
 
 import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot } from 'firebase/storage';
@@ -25,7 +25,6 @@ export async function uploadFile(file: File, path: string): Promise<string> {
     // It allows the UI to be tested without actual Firebase uploads.
     // WARNING: This URL is temporary and will not work across sessions or for other users.
     // To enable real uploads, remove this block and re-enable the Firebase logic below.
-    console.warn("DEVELOPMENT MODE: File upload is using a temporary local blob URL. Files are not being saved to Firebase Storage.");
     return Promise.resolve(URL.createObjectURL(file));
     // --- END OF TEMPORARY LOGIC ---
 

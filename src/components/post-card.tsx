@@ -27,7 +27,7 @@ import {
 
 import type { Post, UserData } from "@/types";
 import { cn } from "@/lib/utils";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, memo } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
 import { 
@@ -56,7 +56,7 @@ import { cartoonPosts } from "@/lib/dummy-data";
 import { VerifiedTick } from "./verified-tick";
 
 
-export function PostCard({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) {
+const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) => {
   const { user, userData } = useUser();
   const { toast } = useToast();
   const router = useRouter();
@@ -487,3 +487,4 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   );
 }
 
+export const PostCard = memo(MemoizedPostCard);

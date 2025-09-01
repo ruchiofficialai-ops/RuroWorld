@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, memo } from "react";
 import {
   SidebarProvider,
   Sidebar,
@@ -38,7 +38,7 @@ const navItems = [
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
-const BottomNavBar = () => {
+const BottomNavBar = memo(() => {
   const pathname = usePathname();
   const { user } = useUser();
 
@@ -50,14 +50,9 @@ const BottomNavBar = () => {
   });
   
   const isActive = (href: string) => {
-    // Special case for root, otherwise it matches everything
     if (href === "/") return pathname === "/";
-    
-    // Special case for profile, to match /profile/[userId]
     if (href.startsWith('/profile')) return pathname.startsWith('/profile');
-    
     if (href.startsWith('/watch')) return pathname.startsWith('/watch');
-
     return pathname.startsWith(href);
   }
 
@@ -76,9 +71,11 @@ const BottomNavBar = () => {
       </div>
     </nav>
   );
-};
+});
+BottomNavBar.displayName = 'BottomNavBar';
 
-const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAction: () => void }) => {
+
+const FollowRequestItem = memo(({ request, onAction }: { request: FollowRequest, onAction: () => void }) => {
     const { user: currentUser } = useUser();
     const { toast } = useToast();
 
@@ -117,9 +114,10 @@ const FollowRequestItem = ({ request, onAction }: { request: FollowRequest, onAc
             </div>
         </div>
     )
-}
+});
+FollowRequestItem.displayName = 'FollowRequestItem';
 
-const GeneralNotificationItem = ({ notification, onNotificationClick }: { notification: AppNotification, onNotificationClick: (notif: AppNotification) => void }) => {
+const GeneralNotificationItem = memo(({ notification, onNotificationClick }: { notification: AppNotification, onNotificationClick: (notif: AppNotification) => void }) => {
     let Icon = Heart;
     let message = '';
     let iconClass = '';
@@ -174,7 +172,8 @@ const GeneralNotificationItem = ({ notification, onNotificationClick }: { notifi
          )}
       </div>
     );
-};
+});
+GeneralNotificationItem.displayName = 'GeneralNotificationItem';
 
 
 export const NotificationsPanel = () => {
@@ -298,13 +297,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile();
   const router = useRouter();
   
-  const finalNavItems = navItems.map(item => {
-      if (item.href === "/profile") {
-          return { ...item, href: user ? `/profile/${user.uid}` : '/login' };
-      }
-      return item;
-  });
-
   useEffect(() => {
     if (!loading && user && userData && userData.username && !userData.hasAcceptedTerms) {
         setShowTerms(true);
@@ -313,7 +305,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handleOnlineStatus = () => {
-        if (!navigator.onLine && pathname !== '/downloads') {
+        if (typeof window !== 'undefined' && !navigator.onLine && pathname !== '/downloads') {
             router.push('/downloads');
         }
     };
@@ -333,7 +325,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
   
-  // This prevents a flash of the layout on server render for pages that shouldn't have it.
   if (isMobile === undefined) {
     return null;
   }
