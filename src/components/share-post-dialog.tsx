@@ -11,7 +11,7 @@ import { UserCard } from './user-card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Send, Gift } from 'lucide-react';
+import { Loader2, Send, Gift, Share2 } from 'lucide-react';
 import { Input } from './ui/input';
 
 const UserListSkeleton = () => (
@@ -80,9 +80,27 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         }
     }
     
-    const handleSendGift = () => {
-        toast({ title: "Coming Soon!", description: "Gifting functionality will be available shortly."})
-    }
+    const handleNativeShare = async () => {
+        const postUrl = `${window.location.origin}/post/${post.id}`;
+        const shareData = {
+            title: `Check out this post from @${post.authorUsername}`,
+            text: post.textContent?.substring(0, 100) || `A post from RuroWorld`,
+            url: postUrl,
+        };
+
+        if (navigator.share) {
+            try {
+                await navigator.share(shareData);
+            } catch (err) {
+                console.error("Share failed:", err);
+            }
+        } else {
+            // Fallback for browsers that don't support navigator.share
+            navigator.clipboard.writeText(postUrl);
+            toast({ title: "Link copied to clipboard!"});
+        }
+    };
+
 
     const filteredFollowers = followers.filter(f => 
         f.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -93,12 +111,12 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
             <DialogContent className="max-w-md glass-card border-none">
                 <DialogHeader>
-                    <DialogTitle>Share & Gift</DialogTitle>
-                    <DialogDescription>Send this post to followers or surprise the creator with a gift.</DialogDescription>
+                    <DialogTitle>Share Post</DialogTitle>
+                    <DialogDescription>Send this post to your followers or share it anywhere.</DialogDescription>
                 </DialogHeader>
 
-                <Button onClick={handleSendGift} size="lg" className="w-full bg-accent hover:bg-accent/90">
-                    <Gift className="mr-2 h-5 w-5" /> Send a Gift to @{post.authorUsername}
+                 <Button onClick={handleNativeShare} size="lg" className="w-full">
+                    <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
                 </Button>
                 
                 <div className="relative my-2">
@@ -106,7 +124,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                         <span className="w-full border-t" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or Share with</span>
+                        <span className="bg-card px-2 text-muted-foreground">Or send to</span>
                     </div>
                 </div>
 
