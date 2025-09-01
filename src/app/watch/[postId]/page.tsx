@@ -205,7 +205,7 @@ export default function WatchPage() {
     const getFollowButton = () => {
         if (!user || !authorData || user.uid === authorData.uid) return null;
         if (isDummyPost) {
-            return <Button variant="outline" disabled><UserPlus className="mr-2 h-4 w-4"/> Subscribe</Button>;
+            return <Button variant="outline" disabled><UserPlus className="mr-2 h-4 w-4"/> Follow</Button>;
         }
         if (isFollowing) {
             return (
