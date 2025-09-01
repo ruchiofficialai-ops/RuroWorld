@@ -115,19 +115,6 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                     <DialogDescription>Send this post to your followers or share it anywhere.</DialogDescription>
                 </DialogHeader>
 
-                 <Button onClick={handleNativeShare} size="lg" className="w-full">
-                    <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
-                </Button>
-                
-                <div className="relative my-2">
-                    <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">Or send to</span>
-                    </div>
-                </div>
-
                 <Input 
                     placeholder="Search followers..."
                     value={searchTerm}
@@ -152,12 +139,17 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                     </div>
                 </ScrollArea>
 
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>Cancel</Button>
-                    <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending}>
-                        {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                        Send ({selectedUsers.length})
+                <DialogFooter className="flex-col gap-2">
+                    <Button onClick={handleNativeShare} size="lg" variant="secondary" className="w-full">
+                        <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
                     </Button>
+                    <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={onClose}>Cancel</Button>
+                        <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending}>
+                            {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                            Send ({selectedUsers.length})
+                        </Button>
+                    </div>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
