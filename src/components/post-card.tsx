@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost, downloadFileWithWatermark, deletePost } from "@/lib/firebase-actions";
+import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -77,7 +77,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         }
     });
 
-    if (post.type === 'long-video' || post.type === 'reel') {
+    if (post.type === 'long-video') { // Only long-videos are saved for offline now
         isVideoOffline(post.id).then(setIsVideoDownloaded);
     }
 
@@ -100,9 +100,11 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (post.type === 'long-video' || post.type === 'reel') {
+    toast({ title: 'Preparing download...' });
+
+    // Long videos are saved for offline, not downloaded directly
+    if (post.type === 'long-video') {
         if (post.videoUrl) {
-            toast({ title: 'Saving for Offline...' });
             try {
                 await saveVideoForOffline(post);
                 setIsVideoDownloaded(true);
@@ -115,19 +117,34 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         return;
     }
 
-    if (post.type === 'image' && post.imageUrl) {
-        toast({ title: 'Preparing download...' });
-        await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`);
-        return;
-    }
-    
-    if (post.type === 'text' && post.textContent) {
-        navigator.clipboard.writeText(post.textContent);
-        toast({ title: 'Shayari Copied!'});
+    // Reels are downloaded directly with watermark
+    if (post.type === 'reel') {
+        if (post.videoUrl) {
+             // For reels, we can treat the video as the "image" URL for the watermarking function
+            await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
+        }
         return;
     }
 
-    toast({ title: 'Download not available', variant: 'destructive' });
+    // Images are downloaded directly with watermark
+    if (post.type === 'image' && post.imageUrl) {
+        await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
+        return;
+    }
+    
+    // Text posts are converted to an image and then downloaded with watermark
+    if (post.type === 'text' && post.textContent) {
+        try {
+            const dataUrl = await convertTextPostToImage(post);
+            await downloadFileWithWatermark(dataUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
+        } catch(error) {
+            console.error("Failed to convert text post to image:", error);
+            toast({ title: 'Failed to download Shayari as image', variant: 'destructive'});
+        }
+        return;
+    }
+
+    toast({ title: 'Download not available for this post type', variant: 'destructive' });
   };
 
   const handleCommentClick = () => {
@@ -204,8 +221,13 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
        {post.type === 'reel' && (
          <Link href={`/reels`}>
           <div className="relative aspect-square w-full">
-            {post.imageUrl && <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />}
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+            {/* For reels, the video is the main content, not just a thumbnail */}
+            {post.videoUrl ? (
+                <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
+            ) : post.imageUrl ? (
+              <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />
+            ) : null}
+            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
               <Play className="h-12 w-12 text-white/80" />
             </div>
           </div>
@@ -270,7 +292,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             )}
             <DropdownMenuItem onSelect={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
-              <span>{isVideoDownloaded ? 'Saved Offline' : (post.type === 'long-video' ? 'Save for Offline' : 'Download')}</span>
+              <span>{post.type === 'long-video' ? (isVideoDownloaded ? 'Saved Offline' : 'Save for Offline') : 'Download'}</span>
             </DropdownMenuItem>
             <DropdownMenuItem disabled={isDummyPost}>
               <Flag className="mr-2 h-4 w-4" />

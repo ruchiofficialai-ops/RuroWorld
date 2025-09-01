@@ -421,7 +421,7 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     return users.slice(0, 10);
 }
 
-export async function downloadFileWithWatermark(imageUrl: string, filename: string) {
+export async function downloadFileWithWatermark(imageUrl: string, filename: string, username: string) {
   try {
     const image = new Image();
     image.crossOrigin = "Anonymous"; // Important for cross-origin images
@@ -438,22 +438,30 @@ export async function downloadFileWithWatermark(imageUrl: string, filename: stri
       ctx.drawImage(image, 0, 0);
 
       // --- Add watermark ---
-      // Style
-      const fontSize = Math.max(20, Math.min(image.width / 20, image.height / 20));
-      ctx.font = `bold ${fontSize}px "PT Sans", sans-serif`;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+      const padding = Math.max(20, image.width * 0.02);
+      const watermarkHeight = Math.max(40, image.height * 0.08);
+      const logoFontSize = watermarkHeight * 0.4;
+      const usernameFontSize = watermarkHeight * 0.25;
+
+      // Draw semi-transparent background for watermark
+      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+      ctx.fillRect(0, canvas.height - watermarkHeight - padding, canvas.width, watermarkHeight + padding);
+
+      // Style for RuroWorld logo
+      ctx.font = `bold ${logoFontSize}px "Poppins", sans-serif`;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
-      
-      // Shadow for better visibility
       ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
       ctx.shadowBlur = 5;
-      ctx.shadowOffsetX = 2;
-      ctx.shadowOffsetY = 2;
 
-      // Draw text
-      const padding = fontSize;
-      ctx.fillText("RuroWorld", canvas.width - padding, canvas.height - padding);
+      // Draw "RuroWorld"
+      ctx.fillText("RuroWorld", canvas.width - padding, canvas.height - padding - (usernameFontSize * 1.2));
+      
+      // Style for username
+      ctx.font = `500 ${usernameFontSize}px "Poppins", sans-serif`;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.fillText(`@${username}`, canvas.width - padding, canvas.height - padding);
 
       // --- Trigger download ---
       const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
@@ -468,19 +476,63 @@ export async function downloadFileWithWatermark(imageUrl: string, filename: stri
 
     image.onerror = (err) => {
         console.error("Failed to load image for watermarking:", err);
-        // Fallback to direct download if canvas fails
         downloadOriginalFile(imageUrl, filename);
     };
 
-    // Fetch the image through a proxy if needed, or directly
-    // A proxy can help with CORS issues. For Firebase Storage, this should be fine.
     image.src = imageUrl;
 
   } catch (error) {
     console.error("Download failed:", error);
-    // Fallback in case of any other error
     downloadOriginalFile(imageUrl, filename);
   }
+}
+
+export async function convertTextPostToImage(post: Post): Promise<string> {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error("Could not get canvas context");
+
+    const width = 800;
+    const height = 800;
+    canvas.width = width;
+    canvas.height = height;
+
+    const { backgroundColor = '#0d0c22', textColor = '#FFFFFF' } = post.style || {};
+
+    // Background
+    ctx.fillStyle = backgroundColor;
+    ctx.fillRect(0, 0, width, height);
+
+    // Text properties
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    // Auto-adjust font size
+    let fontSize = 60;
+    ctx.font = `bold ${fontSize}px "Poppins", sans-serif`;
+    
+    const lines = post.textContent!.split('\n');
+    let textWidth = Math.max(...lines.map(line => ctx.measureText(line).width));
+    const padding = 60;
+
+    // Reduce font size if text is too wide
+    while(textWidth > width - (padding * 2) && fontSize > 20) {
+        fontSize -= 2;
+        ctx.font = `bold ${fontSize}px "Poppins", sans-serif`;
+        textWidth = Math.max(...lines.map(line => ctx.measureText(line).width));
+    }
+
+    // Draw text line by line
+    const totalTextHeight = lines.length * (fontSize * 1.2);
+    let y = (height - totalTextHeight) / 2 + (fontSize * 0.6);
+    
+    for (const line of lines) {
+        ctx.fillText(line, width / 2, y);
+        y += fontSize * 1.2;
+    }
+    
+    return canvas.toDataURL('image/jpeg', 0.9);
 }
 
 // Fallback function to download without watermark if canvas fails
