@@ -188,7 +188,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     }
   }
 
-  const handleFollowToggle = async () => {
+  const handleFollowToggle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!user || !userData || isOwner || isDummyPost) return;
     if (isFollowing) {
         await unfollowUser(user.uid, post.authorId);
@@ -402,5 +403,3 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
-
-    

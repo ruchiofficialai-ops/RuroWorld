@@ -46,10 +46,9 @@ const AllFeed = ({ posts }: { posts: Post[] }) => (
 
 
 const PhotoFeed = ({ posts }: { posts: Post[] }) => {
-    const photoPosts = posts.filter(p => p.type === 'image');
     return (
          <div className="grid grid-cols-3 gap-1">
-            {photoPosts.map(post => (
+            {posts.map(post => (
                 <Link href={`/post/${post.id}`} key={post.id}>
                     <div className="relative aspect-square w-full h-full overflow-hidden rounded-md group cursor-pointer">
                         <Image
@@ -66,10 +65,9 @@ const PhotoFeed = ({ posts }: { posts: Post[] }) => {
 }
 
 const TextFeed = ({ posts }: { posts: Post[] }) => {
-    const textPosts = posts.filter(p => p.type === 'text');
     return (
          <div className="space-y-2">
-            {textPosts.map(post => (
+            {posts.map(post => (
                 <Link href={`/post/${post.id}`} key={post.id}>
                     <div
                         className="w-full rounded-lg p-4 h-32 flex items-center justify-center text-center transition-colors group-hover:brightness-110"
@@ -84,10 +82,9 @@ const TextFeed = ({ posts }: { posts: Post[] }) => {
 }
 
 const VideoFeed = ({ posts }: { posts: Post[] }) => {
-    const videoPosts = posts.filter(p => p.type === 'long-video');
     return (
         <div className="space-y-2">
-             {videoPosts.map(post => (
+             {posts.map(post => (
                 <Link href={`/watch/${post.id}`} key={post.id} className="flex gap-3 hover:bg-muted/50 p-2 rounded-lg">
                     <div className="w-32 aspect-video rounded-lg overflow-hidden flex-shrink-0 relative bg-muted">
                         {post.imageUrl && <Image src={post.imageUrl} alt={post.title || ''} fill className="object-cover"/>}
@@ -103,10 +100,8 @@ const VideoFeed = ({ posts }: { posts: Post[] }) => {
 }
 
 const ReelsFeed = ({ posts }: { posts: Post[] }) => {
-    const reels = posts.filter(p => p.type === 'reel');
-    const router = useRouter();
-    if (reels.length > 0) {
-        return <PhotoFeed posts={reels} />;
+    if (posts.length > 0) {
+        return <PhotoFeed posts={posts} />;
     }
     return <p className="text-center text-muted-foreground p-8">No reels to show.</p>;
 }
@@ -173,14 +168,14 @@ export default function Home() {
   
   const [activeTab, setActiveTab] = useState('all');
 
-  const filteredPosts = useMemo(() => {
-      if (activeTab === 'all') return feedPosts;
-      if (activeTab === 'photos') return feedPosts.filter(p => p.type === 'image');
-      if (activeTab === 'shayari') return feedPosts.filter(p => p.type === 'text');
-      if (activeTab === 'long-videos') return feedPosts.filter(p => p.type === 'long-video');
-      if (activeTab === 'reels') return feedPosts.filter(p => p.type === 'reel');
-      return [];
-  }, [activeTab, feedPosts]);
+  const { photoPosts, textPosts, videoPosts, reelPosts } = useMemo(() => {
+    return {
+        photoPosts: feedPosts.filter(p => p.type === 'image'),
+        textPosts: feedPosts.filter(p => p.type === 'text'),
+        videoPosts: feedPosts.filter(p => p.type === 'long-video'),
+        reelPosts: feedPosts.filter(p => p.type === 'reel'),
+    }
+  }, [feedPosts]);
 
   return (
     <div className="w-full max-w-2xl mx-auto">
@@ -212,11 +207,11 @@ export default function Home() {
           <div className="mt-4">
             {loading ? <PostFeedSkeleton /> : (
                 <>
-                  <TabsContent value="all"><AllFeed posts={filteredPosts} /></TabsContent>
-                  <TabsContent value="photos"><PhotoFeed posts={filteredPosts} /></TabsContent>
-                  <TabsContent value="shayari"><TextFeed posts={filteredPosts} /></TabsContent>
-                  <TabsContent value="long-videos"><VideoFeed posts={filteredPosts} /></TabsContent>
-                  <TabsContent value="reels"><ReelsFeed posts={filteredPosts} /></TabsContent>
+                  <TabsContent value="all"><AllFeed posts={feedPosts} /></TabsContent>
+                  <TabsContent value="photos"><PhotoFeed posts={photoPosts} /></TabsContent>
+                  <TabsContent value="shayari"><TextFeed posts={textPosts} /></TabsContent>
+                  <TabsContent value="long-videos"><VideoFeed posts={videoPosts} /></TabsContent>
+                  <TabsContent value="reels"><ReelsFeed posts={reelPosts} /></TabsContent>
                 </>
             )}
            </div>
