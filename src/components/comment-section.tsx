@@ -14,6 +14,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { addComment } from '@/lib/firebase-actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
+import { ScrollArea } from './ui/scroll-area';
 
 const Comment = ({ comment, postId }: { comment: CommentType, postId: string }) => {
     const [showReplyInput, setShowReplyInput] = useState(false);
@@ -141,23 +142,23 @@ export const CommentSection = ({ postId }: { postId: string }) => {
     }, [postId, getUser]);
 
     return (
-        <div className="space-y-4 pt-4 border-t">
-            <h3 className="font-bold">Comments</h3>
-            <div className="space-y-4">
-                {loading && (
-                    <>
-                        <CommentSkeleton />
-                        <CommentSkeleton />
-                    </>
-                )}
-                {!loading && comments.length === 0 && <p className="text-sm text-muted-foreground">No comments yet. Be the first to comment!</p>}
-                {!loading && comments.map(comment => <Comment key={comment.id} comment={comment} postId={postId} />)}
-            </div>
-            <div className="pt-4 border-t sticky bottom-0 bg-background py-2">
+        <div className="flex flex-col h-full pt-4">
+            <h3 className="font-bold px-4">Comments</h3>
+            <ScrollArea className="flex-1 my-4 px-4">
+                <div className="space-y-4">
+                    {loading && (
+                        <>
+                            <CommentSkeleton />
+                            <CommentSkeleton />
+                        </>
+                    )}
+                    {!loading && comments.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No comments yet. Be the first to comment!</p>}
+                    {!loading && comments.map(comment => <Comment key={comment.id} comment={comment} postId={postId} />)}
+                </div>
+            </ScrollArea>
+            <div className="px-4 py-2 border-t bg-background">
                 <CommentInput postId={postId} />
             </div>
         </div>
     );
 };
-
-    

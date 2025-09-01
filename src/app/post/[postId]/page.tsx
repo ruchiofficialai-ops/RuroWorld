@@ -13,6 +13,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Heart, MessageCircle, PlayCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 const PostPageSkeleton = () => (
     <div className="container mx-auto max-w-4xl p-4 grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -144,12 +145,12 @@ export default function PostPage() {
 
     return (
         <main className="container mx-auto max-w-6xl p-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="md:col-span-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+                <div className="md:col-span-2 flex flex-col gap-4">
                     <PostCard post={post} isDetailedView />
-                    <div className="mt-4">
+                     <Card className="h-[500px] flex flex-col">
                          <CommentSection postId={postId} />
-                    </div>
+                    </Card>
                 </div>
 
                 <div className="space-y-4">
