@@ -22,6 +22,7 @@ import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carouse
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { useUser } from "@/hooks/use-user";
 
 const PostFeedSkeleton = () => (
     <div className="space-y-4">
@@ -155,7 +156,7 @@ export default function Home() {
   }, [activeTab, feedPosts]);
 
   return (
-    <div className="w-full">
+    <div className="w-full max-w-2xl mx-auto">
       <header className="sticky top-0 z-10 flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm">
         <Logo className="h-8" />
         <div className="flex items-center gap-2">
