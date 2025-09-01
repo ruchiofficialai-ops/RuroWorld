@@ -13,7 +13,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
@@ -158,15 +158,16 @@ export default function ProfilePage() {
       setLoadingProfile(false);
     });
 
-    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
+    const postsQuery = query(
+        collection(db, "posts"), 
+        where("authorId", "==", userId),
+        orderBy("createdAt", "desc")
+    );
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
         const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
         
         const postsData = allPostsData.filter(p => p.type !== 'reel');
         const reelsData = allPostsData.filter(p => p.type === 'reel');
-
-        postsData.sort((a, b) => (b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0) - (a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0));
-        reelsData.sort((a, b) => (b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0) - (a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0));
         
         setUserPosts(postsData);
         setUserReels(reelsData);
