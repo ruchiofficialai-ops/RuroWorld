@@ -130,7 +130,7 @@ export default function AddProductPage() {
                             </div>
 
                             <FormField name="title" control={form.control} render={({ field }) => (
-                                <FormItem><FormLabel>Product Title</FormLabel><FormControl><Input placeholder="e.g., Vintage Denim Jacket" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Product Title *</FormLabel><FormControl><Input placeholder="e.g., Vintage Denim Jacket" {...field} required /></FormControl><FormMessage /></FormItem>
                             )} />
 
                             <FormField name="description" control={form.control} render={({ field }) => (
@@ -139,7 +139,7 @@ export default function AddProductPage() {
                             
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <FormField name="price" control={form.control} render={({ field }) => (
-                                    <FormItem><FormLabel>Price (INR)</FormLabel><FormControl><Input type="number" placeholder="e.g., 1500" {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Price (INR) *</FormLabel><FormControl><Input type="number" placeholder="e.g., 1500" {...field} required /></FormControl><FormMessage /></FormItem>
                                 )} />
                                  <FormField name="quantity" control={form.control} render={({ field }) => (
                                     <FormItem><FormLabel>Quantity (Stock)</FormLabel><FormControl><Input type="number" placeholder="Leave blank for unlimited" {...field} /></FormControl><FormMessage /></FormItem>
@@ -147,7 +147,7 @@ export default function AddProductPage() {
                             </div>
                             
                             <FormField name="category" control={form.control} render={({ field }) => (
-                                <FormItem><FormLabel>Category</FormLabel>
+                                <FormItem><FormLabel>Category *</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
                                         <SelectContent>
@@ -159,7 +159,7 @@ export default function AddProductPage() {
                            
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <FormField name="location" control={form.control} render={({ field }) => (
-                                    <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Andheri, Mumbai" {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Location *</FormLabel><FormControl><Input placeholder="e.g., Andheri, Mumbai" {...field} required /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField name="pincode" control={form.control} render={({ field }) => (
                                     <FormItem><FormLabel>Pincode</FormLabel><FormControl><Input type="number" placeholder="e.g., 400053" {...field} /></FormControl><FormMessage /></FormItem>
@@ -168,7 +168,7 @@ export default function AddProductPage() {
 
 
                              <FormField name="contact" control={form.control} render={({ field }) => (
-                                <FormItem><FormLabel>Contact Info (Phone/Email)</FormLabel><FormControl><Input placeholder="Your contact details" {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Contact Info (Phone/Email) *</FormLabel><FormControl><Input placeholder="Your contact details" {...field} required /></FormControl><FormMessage /></FormItem>
                             )} />
 
                             <Button type="submit" disabled={isSubmitting} size="lg" className="w-full bg-accent hover:bg-accent/90">
