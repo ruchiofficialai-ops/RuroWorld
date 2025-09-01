@@ -411,15 +411,22 @@ export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos
 
 export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const usersRef = collection(db, 'users');
-    const q = query(usersRef, orderBy('createdAt', 'desc'), limit(11));
+    const q = query(usersRef, orderBy('createdAt', 'desc'), limit(20)); // Fetch more initially
     const snapshot = await getDocs(q);
+
+    if (snapshot.empty) return [];
+
+    const followingSnapshot = await getDocs(collection(db, `users/${currentUserId}/following`));
+    const followingIds = new Set(followingSnapshot.docs.map(doc => doc.id));
+    followingIds.add(currentUserId);
 
     const users = snapshot.docs
         .map(doc => toSerializableObject(doc.data()) as UserData)
-        .filter(user => user.uid !== currentUserId);
+        .filter(user => !followingIds.has(user.uid));
 
     return users.slice(0, 10);
 }
+
 
 export async function downloadFileWithWatermark(imageUrl: string, filename: string, username: string) {
   try {
