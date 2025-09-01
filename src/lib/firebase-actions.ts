@@ -650,4 +650,16 @@ export async function markNotificationsAsRead(userId: string) {
     await batch.commit();
 }
 
-    
+export async function savePost(userId: string, postId: string) {
+    if (!userId || !postId) return;
+    const savedPostRef = doc(db, `users/${userId}/savedPosts`, postId);
+    await setDoc(savedPostRef, {
+        savedAt: serverTimestamp()
+    });
+}
+
+export async function unsavePost(userId: string, postId: string) {
+    if (!userId || !postId) return;
+    const savedPostRef = doc(db, `users/${userId}/savedPosts`, postId);
+    await deleteDoc(savedPostRef);
+}

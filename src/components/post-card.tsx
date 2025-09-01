@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage, followUser, unfollowUser } from "@/lib/firebase-actions";
+import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage, followUser, unfollowUser, savePost, unsavePost } from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -53,6 +53,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isFollowing, setIsFollowing] = useState<boolean | null>(null);
+  const [isSaved, setIsSaved] = useState(false);
+
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
   const isOwner = user?.uid === post.authorId;
@@ -89,12 +91,23 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
             }
         }
     });
+    
+    let unsubscribeSaved: () => void = () => {};
+    if (user) {
+      const savedPostRef = doc(db, `users/${user.uid}/savedPosts`, post.id);
+      unsubscribeSaved = onSnapshot(savedPostRef, (doc) => {
+        setIsSaved(doc.exists());
+      });
+    }
 
     if (post.type === 'long-video') { // Only long-videos are saved for offline now
         isVideoOffline(post.id).then(setIsVideoDownloaded);
     }
 
-    return () => unsubscribe();
+    return () => {
+        unsubscribe();
+        unsubscribeSaved();
+    }
   }, [post?.id, user, isDummyPost]);
   
 
@@ -163,9 +176,9 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
   const handleCommentClick = () => {
     if(isDummyPost) return;
     if (post.type === 'long-video') {
-         router.push(`/watch/${post.id}#comments`);
+         router.push(`/watch/${post.id}`);
     } else {
-         router.push(`/post/${post.id}#comments`);
+         router.push(`/post/${post.id}`);
     }
   };
   
@@ -205,6 +218,23 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     if (!isOwner || isDummyPost) return;
     toast({ title: "Coming soon!", description: "Archiving posts will be available in a future update."})
   }
+
+    const handleSaveClick = async () => {
+        if (!user || isDummyPost) return;
+        try {
+            if (isSaved) {
+                await unsavePost(user.uid, post.id);
+                toast({ title: "Post removed from saved" });
+            } else {
+                await savePost(user.uid, post.id);
+                toast({ title: "Post saved!" });
+            }
+        } catch (error) {
+            console.error("Failed to save/unsave post:", error);
+            toast({ title: "Action failed", variant: "destructive" });
+        }
+    };
+
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
   
@@ -348,8 +378,8 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
               <Send className="h-6 w-6" />
             </Button>
             <div className="flex-1"></div>
-            <Button variant="ghost" size="icon" aria-label="Save post" disabled={isDummyPost}>
-                <Bookmark className="h-6 w-6" />
+            <Button variant="ghost" size="icon" aria-label="Save post" onClick={handleSaveClick} disabled={isDummyPost}>
+                <Bookmark className={cn("h-6 w-6", isSaved && "fill-foreground text-foreground")} />
             </Button>
         </div>
         

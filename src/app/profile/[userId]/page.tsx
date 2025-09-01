@@ -13,7 +13,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
@@ -94,8 +94,10 @@ export default function ProfilePage() {
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [userReels, setUserReels] = useState<Post[]>([]);
+  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingPosts, setLoadingPosts] = useState(true);
+  const [loadingSavedPosts, setLoadingSavedPosts] = useState(true);
   
   const [isFollowing, setIsFollowing] = useState(false);
   const [followRequestSent, setFollowRequestSent] = useState(false);
@@ -158,15 +160,11 @@ export default function ProfilePage() {
       setLoadingProfile(false);
     });
 
-    const postsQuery = query(
-        collection(db, "posts"), 
-        where("authorId", "==", userId)
-    );
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId));
 
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
         const allPostsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
         
-        // Client-side sorting to avoid composite index
         allPostsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
 
         const postsData = allPostsData.filter(p => p.type !== 'reel');
@@ -176,12 +174,36 @@ export default function ProfilePage() {
         setUserReels(reelsData);
         setLoadingPosts(false);
     });
+    
+    let unsubSaved: () => void = () => {};
+    if (isOwnProfile) {
+        setLoadingSavedPosts(true);
+        const savedPostsQuery = collection(db, `users/${userId}/savedPosts`);
+        unsubSaved = onSnapshot(savedPostsQuery, async (snapshot) => {
+            const postIds = snapshot.docs.map(doc => doc.id);
+            if (postIds.length === 0) {
+                setSavedPosts([]);
+                setLoadingSavedPosts(false);
+                return;
+            }
+            
+            const postPromises = postIds.map(id => getDoc(doc(db, 'posts', id)));
+            const postDocs = await Promise.all(postPromises);
+            const savedPostsData = postDocs
+                .filter(doc => doc.exists())
+                .map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            
+            setSavedPosts(savedPostsData);
+            setLoadingSavedPosts(false);
+        });
+    }
 
     return () => {
         unsubUser();
         unsubPosts();
+        unsubSaved();
     }
-  }, [userId, router]);
+  }, [userId, router, isOwnProfile]);
   
   useEffect(() => {
     if (!userId || !currentUser || isOwnProfile) {
@@ -304,15 +326,13 @@ export default function ProfilePage() {
     )
   }
 
-  const savedPosts: Post[] = [];
-
   const baseTabs = [
     { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : userPosts.length > 0 ? <PostGrid items={userPosts} type="post" /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
     { value: "reels", icon: VideoIcon, label: "Reels", content: loadingPosts ? <PostGridSkeleton /> : userReels.length > 0 ? <PostGrid items={userReels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
   ];
 
   if (isOwnProfile) {
-    baseTabs.push({ value: "saved", icon: Bookmark, label: "Saved", content: savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> });
+    baseTabs.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingSavedPosts ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">No saved posts.</p> });
     baseTabs.push({ value: "downloads", icon: Download, label: "Downloads", content: <Link href="/downloads"><p className="text-center p-8 text-muted-foreground hover:underline">View Downloads</p></Link> });
   }
 
