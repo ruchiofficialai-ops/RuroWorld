@@ -34,6 +34,8 @@ export interface Post {
   isOwner?: boolean;
   isPremium?: boolean;
   visibility?: 'public' | 'followers' | 'private';
+  isArchived?: boolean;
+  editedAt?: Timestamp;
 }
 
 export interface Story {
@@ -77,6 +79,7 @@ export interface UserData {
     pincode?: string;
     ghostModeEnabled?: boolean;
     hasActiveStory?: boolean;
+    pinnedPostId?: string | null;
 
     // Monetization fields
     coinsBalance?: number;

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage } from './firebase';
@@ -210,10 +211,11 @@ export async function deletePost(postId: string, userId: string) {
     
     batch.delete(postRef);
     batch.update(userRef, { postsCount: increment(-1) });
-
-    // In a real app, you'd also delete associated storage files (images/videos)
-    // and potentially all comments in a subcollection, which requires a more complex
-    // cloud function for full cleanup.
+    
+    const userSnap = await getDoc(userRef);
+    if(userSnap.exists() && userSnap.data().pinnedPostId === postId) {
+        batch.update(userRef, { pinnedPostId: null });
+    }
 
     await batch.commit();
 }
@@ -707,4 +709,40 @@ export async function addStory({ userId, username, userAvatarUrl, file, type }: 
     await batch.commit();
 }
 
+export async function pinPost(userId: string, postId: string) {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        pinnedPostId: postId,
+    });
+}
+
+export async function unpinPost(userId: string) {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        pinnedPostId: null,
+    });
+}
+
+export async function archivePost(postId: string) {
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+        isArchived: true,
+    });
+}
+
+export async function unarchivePost(postId: string) {
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+        isArchived: false,
+    });
+}
+
+export async function updatePost(postId: string, textContent: string, tags: string[]) {
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+        textContent: textContent,
+        tags: tags,
+        editedAt: serverTimestamp(),
+    });
+}
     

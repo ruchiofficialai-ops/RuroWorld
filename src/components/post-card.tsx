@@ -1,8 +1,9 @@
 
+
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck, Pin, Edit, ArchiveRestore } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -29,7 +30,21 @@ import { cn } from "@/lib/utils";
 import React, { useState, useEffect, useRef } from "react";
 import { formatDistanceToNow } from 'date-fns';
 import { useUser } from "@/hooks/use-user";
-import { likePost, unlikePost, downloadFileWithWatermark, deletePost, convertTextPostToImage, followUser, unfollowUser, savePost, unsavePost } from "@/lib/firebase-actions";
+import { 
+    likePost, 
+    unlikePost, 
+    downloadFileWithWatermark, 
+    deletePost, 
+    convertTextPostToImage, 
+    followUser, 
+    unfollowUser, 
+    savePost, 
+    unsavePost,
+    pinPost,
+    unpinPost,
+    archivePost,
+    unarchivePost
+} from "@/lib/firebase-actions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Link from "next/link";
@@ -58,6 +73,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
   const isOwner = user?.uid === post.authorId;
+  const isPinned = userData?.pinnedPostId === post.id;
 
   useEffect(() => {
     if (!user || isDummyPost || isOwner) {
@@ -128,7 +144,6 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     e.stopPropagation();
     toast({ title: 'Preparing download...' });
 
-    // Long videos are saved for offline, not downloaded directly
     if (post.type === 'long-video') {
         if (post.videoUrl) {
             try {
@@ -143,22 +158,18 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         return;
     }
 
-    // Reels are downloaded directly with watermark
     if (post.type === 'reel') {
         if (post.videoUrl) {
-             // For reels, we can treat the video as the "image" URL for the watermarking function
             await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
         }
         return;
     }
 
-    // Images are downloaded directly with watermark
     if (post.type === 'image' && post.imageUrl) {
         await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
         return;
     }
     
-    // Text posts are converted to an image and then downloaded with watermark
     if (post.type === 'text' && post.textContent) {
         try {
             const dataUrl = await convertTextPostToImage(post);
@@ -208,16 +219,46 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
         await unfollowUser(user.uid, post.authorId);
         toast({ title: `Unfollowed @${post.authorUsername}`});
     } else {
-        // Assume author is not private for simplicity here. A real app would check `author.isPrivate`
         await followUser(user.uid, post.authorId, false);
         toast({ title: `Followed @${post.authorUsername}`});
     }
   };
   
-  const handleArchivePost = () => {
-    if (!isOwner || isDummyPost) return;
-    toast({ title: "Coming soon!", description: "Archiving posts will be available in a future update."})
+  const handleTogglePin = async () => {
+    if (!isOwner || !user) return;
+    try {
+        if(isPinned) {
+            await unpinPost(user.uid);
+            toast({ title: "Post unpinned from profile" });
+        } else {
+            await pinPost(user.uid, post.id);
+            toast({ title: "Post pinned to profile!" });
+        }
+    } catch(error) {
+      toast({ title: "Failed to pin post", variant: "destructive" });
+    }
   }
+  
+  const handleToggleArchive = async () => {
+    if(!isOwner) return;
+    try {
+        if(post.isArchived) {
+            await unarchivePost(post.id);
+            toast({ title: "Post restored to profile" });
+        } else {
+            await archivePost(post.id);
+            toast({ title: "Post archived" });
+        }
+    } catch (error) {
+        toast({ title: "Failed to archive post", variant: "destructive" });
+    }
+  }
+
+  const handleEdit = () => {
+      if(!isOwner) return;
+      router.push(`/post/${post.id}/edit`);
+  }
+
 
     const handleSaveClick = async () => {
         if (!user || isDummyPost) return;
@@ -251,6 +292,7 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
 
   const PostContent = () => (
      <CardContent className="p-0 relative">
+      {isPinned && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
       {post.type === "image" && post.imageUrl && (
          <Link href={`/post/${post.id}`}>
           <div className="relative aspect-square w-full">
@@ -334,13 +376,22 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
           <DropdownMenuContent align="end">
             {isOwner ? (
                 <>
+                    <DropdownMenuItem onSelect={handleTogglePin}>
+                        <Pin className="mr-2 h-4 w-4" />
+                        <span>{isPinned ? "Unpin from profile" : "Pin to profile"}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleEdit}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        <span>Edit</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleToggleArchive}>
+                        {post.isArchived ? <ArchiveRestore className="mr-2 h-4 w-4" /> : <Archive className="mr-2 h-4 w-4" />}
+                        <span>{post.isArchived ? "Show on profile" : "Archive"}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="text-destructive">
                         <Trash2 className="mr-2 h-4 w-4" />
                         <span>Delete Post</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleArchivePost}>
-                        <Archive className="mr-2 h-4 w-4" />
-                        <span>Archive</span>
                     </DropdownMenuItem>
                 </>
             ) : (
@@ -351,7 +402,9 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
                     </DropdownMenuItem>
                  )
             )}
-            <DropdownMenuSeparator />
+            
+            {!isOwner && <DropdownMenuSeparator />}
+            
             <DropdownMenuItem onSelect={handleDownload}>
               <Download className="mr-2 h-4 w-4" />
               <span>{post.type === 'long-video' ? (isVideoDownloaded ? 'Saved Offline' : 'Save for Offline') : 'Download'}</span>
@@ -433,3 +486,4 @@ export function PostCard({ post, className, isDetailedView = false }: { post: Po
     </>
   );
 }
+
