@@ -296,7 +296,6 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
   });
 
   if (isVault) {
-      // Vault chats are always 1-on-1 for this implementation
       if (!receiverId) throw new Error("ReceiverId is required for vault chat");
       const senderVaultChatRef = collection(db, `users/${senderId}/vault_chats/${receiverId}/messages`);
       const receiverVaultChatRef = collection(db, `users/${receiverId}/vault_chats/${senderId}/messages`);
@@ -315,8 +314,10 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
       if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
       if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
     
+      const allParticipants = isGroupChat ? participantIds : [senderId, receiverId];
+
       batch.set(chatRef, {
-          participants: isGroupChat ? participantIds : [senderId, receiverId],
+          participants: allParticipants,
           lastMessage: lastMessageText,
           lastMessageTimestamp: serverTimestamp(),
           lastMessageSenderId: senderId,
@@ -324,7 +325,7 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
           groupName: groupName,
       }, { merge: true });
       
-      const allParticipants = isGroupChat ? participantIds : [receiverId];
+      
       allParticipants?.forEach(participantId => {
           if (participantId === senderId) return;
           const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
