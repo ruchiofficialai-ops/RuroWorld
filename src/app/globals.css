@@ -20,8 +20,8 @@
     --secondary: 35 100% 50%; /* Warm Orange: #FF9800 */
     --secondary-foreground: 264 60% 10%;
 
-    --accent: 122 39% 49%; /* Green: #4CAF50 */
-    --accent-foreground: 0 0% 100%;
+    --accent: 35 100% 50%; /* Using secondary as accent */
+    --accent-foreground: 264 60% 10%; /* Using secondary-foreground */
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -52,8 +52,8 @@
     --secondary: 35 100% 60%;
     --secondary-foreground: 264 60% 10%;
 
-    --accent: 122 49% 59%;
-    --accent-foreground: 264 60% 10%;
+    --accent: 35 100% 60%; /* Using secondary as accent */
+    --accent-foreground: 264 60% 10%; /* Using secondary-foreground */
 
     --destructive: 0 63% 51%;
     --destructive-foreground: 0 0% 100%;
