@@ -28,6 +28,7 @@ import { TermsOfServiceDialog } from "../terms-of-service-dialog";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { ScrollArea } from "../ui/scroll-area";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -259,22 +260,24 @@ export const NotificationsPanel = () => {
                     <span className="sr-only">Notifications</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent className="glass-card">
+            <SheetContent className="glass-card flex flex-col">
                 <SheetHeader>
                     <SheetTitle>Notifications</SheetTitle>
                 </SheetHeader>
-                <div className="py-4 space-y-4">
-                    {allNotifications.length > 0 ? (
-                        allNotifications.map(item => {
-                            if (item.type === 'follow_request') {
-                                return <FollowRequestItem key={item.id} request={item as FollowRequest} onAction={handleAction} />;
-                            }
-                            return <GeneralNotificationItem key={item.id} notification={item as AppNotification} onNotificationClick={handleNotificationClick} />;
-                        })
-                    ) : (
-                        <p className="text-center text-muted-foreground">No new notifications.</p>
-                    )}
-                </div>
+                <ScrollArea className="flex-1 -mr-6 pr-6">
+                    <div className="py-4 space-y-4">
+                        {allNotifications.length > 0 ? (
+                            allNotifications.map(item => {
+                                if (item.type === 'follow_request') {
+                                    return <FollowRequestItem key={item.id} request={item as FollowRequest} onAction={handleAction} />;
+                                }
+                                return <GeneralNotificationItem key={item.id} notification={item as AppNotification} onNotificationClick={handleNotificationClick} />;
+                            })
+                        ) : (
+                            <p className="text-center text-muted-foreground pt-10">No new notifications.</p>
+                        )}
+                    </div>
+                </ScrollArea>
             </SheetContent>
         </Sheet>
     )
