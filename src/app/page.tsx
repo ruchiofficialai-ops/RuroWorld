@@ -3,7 +3,7 @@
 
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { dummyUser, posts as dummyPosts, stories as dummyStories } from "@/lib/dummy-data";
+import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
 import { Search, Bell, Send } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
@@ -67,8 +67,8 @@ export default function Home() {
 
   useEffect(() => {
     // In a real app, you would fetch stories from Firebase
-    // For now, we'll use dummy data
-    setStories(dummyStories);
+    // For now, we'll use an empty array
+    setStories([]);
 
     const q = query(
       collection(db, "posts"),

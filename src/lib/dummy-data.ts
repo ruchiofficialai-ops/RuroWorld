@@ -198,10 +198,3 @@ export const cartoonPosts: Post[] = [
         createdAt: Timestamp.fromDate(new Date("2012-09-26")),
     }
 ];
-
-export const stories: Story[] = [
-  { id: 'story1', user: users[2], imageUrl: 'https://picsum.photos/seed/story1/400/700', createdAt: '3h'},
-  { id: 'story2', user: users[3], imageUrl: 'https://picsum.photos/seed/story2/400/700', createdAt: '5h'},
-  { id: 'story3', user: users[1], imageUrl: 'https://picsum.photos/seed/story3/400/700', createdAt: '1d'},
-  { id: 'story4', user: users[0], imageUrl: 'https://picsum.photos/seed/story4/400/700', createdAt: '2d'},
-];
