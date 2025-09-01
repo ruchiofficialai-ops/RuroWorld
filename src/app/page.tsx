@@ -4,7 +4,7 @@
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
-import { Search, Bell, Send, Mic, ListFilter, VideoIcon } from "lucide-react";
+import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
@@ -118,6 +118,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { user: currentUser } = useUser();
+  const [logoClickCount, setLogoClickCount] = useState(0);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 
   useEffect(() => {
@@ -143,6 +145,31 @@ export default function Home() {
 
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (logoClickCount > 0) {
+        if (clickTimeoutRef.current) {
+            clearTimeout(clickTimeoutRef.current);
+        }
+        clickTimeoutRef.current = setTimeout(() => {
+            setLogoClickCount(0);
+        }, 1000); // Reset after 1 second
+    }
+    return () => {
+        if (clickTimeoutRef.current) {
+            clearTimeout(clickTimeoutRef.current);
+        }
+    };
+  }, [logoClickCount]);
+  
+  const handleLogoClick = () => {
+    const newCount = logoClickCount + 1;
+    setLogoClickCount(newCount);
+    if (newCount === 3) {
+        router.push('/ai-friend');
+        setLogoClickCount(0);
+    }
+  };
   
   const [activeTab, setActiveTab] = useState('all');
 
@@ -158,7 +185,9 @@ export default function Home() {
   return (
     <div className="w-full max-w-2xl mx-auto">
       <header className="sticky top-0 z-10 flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm">
-        <Logo className="h-8" />
+        <div onClick={handleLogoClick} className="cursor-pointer">
+            <Logo className="h-8" />
+        </div>
         <div className="flex items-center gap-2">
             <NotificationsPanel />
             <Button variant="ghost" size="icon" onClick={() => router.push('/inbox')}>
