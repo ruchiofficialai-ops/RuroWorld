@@ -1,6 +1,6 @@
 
 
-import { CheckCircle2, Heart, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData, Post } from '@/types';
 
@@ -14,11 +14,19 @@ interface VerifiedTickProps {
 export function VerifiedTick({ user, className }: VerifiedTickProps) {
     if (user.isOwner) {
         return (
-            <span className="golden-tick-container">
-                <Heart
-                    className={cn("h-5 w-5 text-yellow-500 fill-yellow-400", className)}
-                    aria-label="Owner"
-                />
+            <span className={cn("golden-tick-container", className)}>
+                 <div className="relative flex items-center justify-center w-5 h-5">
+                    <Heart
+                        className="h-[14px] w-[14px] text-yellow-500 fill-yellow-400 absolute heart-icon"
+                        style={{ transform: 'rotate(-15deg) translateX(-2px)' }}
+                        aria-label="Owner"
+                    />
+                     <Heart
+                        className="h-[14px] w-[14px] text-yellow-500 fill-yellow-400 absolute heart-icon"
+                        style={{ transform: 'rotate(15deg) translateX(2px)' }}
+                        aria-label="Owner"
+                    />
+                </div>
             </span>
         );
     }
@@ -36,7 +44,7 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
 }
 
 export function GoldenTickGrantIcon({className}: {className?: string}) {
-    return <ShieldCheck className={cn("mr-2 h-4 w-4", className)} aria-label="Grant Golden Tick" />;
+    return <Heart className={cn("mr-2 h-4 w-4 text-yellow-500", className)} aria-label="Grant Golden Tick" />;
 }
 
 export function GoldenTickRevokeIcon({className}: {className?: string}) {
