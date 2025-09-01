@@ -93,6 +93,9 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                 await navigator.share(shareData);
             } catch (err) {
                 console.error("Share failed:", err);
+                // Fallback to copying link if sharing fails (e.g., permission denied)
+                navigator.clipboard.writeText(postUrl);
+                toast({ title: "Sharing failed. Link copied to clipboard!"});
             }
         } else {
             // Fallback for browsers that don't support navigator.share
@@ -139,11 +142,11 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                     </div>
                 </ScrollArea>
 
-                <DialogFooter className="flex-col gap-2">
+                <DialogFooter className="flex-col gap-2 sm:gap-2">
                     <Button onClick={handleNativeShare} size="lg" variant="secondary" className="w-full">
                         <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
                     </Button>
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 w-full">
                         <Button variant="outline" onClick={onClose}>Cancel</Button>
                         <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending}>
                             {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
