@@ -321,7 +321,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [pathname, router]);
   
   const noLayoutPages = ['/login', '/choose-username', '/ai-friend'];
-  if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
+  if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/') || pathname.startsWith('/create/story')) {
     return <>{children}</>;
   }
   
