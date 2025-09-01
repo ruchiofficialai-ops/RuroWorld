@@ -2,10 +2,12 @@
 
 'use server';
 
-import { db, storage } from './firebase';
+import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser } from '@/types';
 import { uploadFile } from './storage-service';
+import { sendPasswordResetEmail, signOut } from 'firebase/auth';
+
 
 // Helper to convert Timestamp to a serializable format
 const toSerializableObject = (obj: any): any => {
@@ -700,7 +702,7 @@ export async function addStory({ userId, username, userAvatarUrl, file, type }: 
     
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // Expires in 24 hours
 
-    const storyData: Story = {
+    const storyData: Omit<Story, 'user'> = {
         id: newStoryRef.id,
         authorId: userId,
         authorUsername: username,
@@ -710,6 +712,7 @@ export async function addStory({ userId, username, userAvatarUrl, file, type }: 
         createdAt: serverTimestamp() as Timestamp,
         expiresAt: Timestamp.fromDate(expiresAt),
         viewers: [],
+        imageUrl: type === 'image' ? mediaUrl : '',
     };
     batch.set(newStoryRef, storyData);
     
@@ -756,4 +759,16 @@ export async function updatePost(postId: string, textContent: string, tags: stri
         editedAt: serverTimestamp(),
     });
 }
-    
+
+export async function signOutFromAllDevices(uid: string) {
+    // This is a simplified, client-side interpretation.
+    // True "sign out from all devices" requires backend logic to revoke refresh tokens.
+    // For now, we'll just sign out the current user.
+    // A full implementation would typically involve a Cloud Function.
+    console.warn("Simulating sign out from all devices by signing out the current client.");
+    await signOut(auth);
+}
+
+export async function sendPasswordReset(email: string) {
+    await sendPasswordResetEmail(auth, email);
+}

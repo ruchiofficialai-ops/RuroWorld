@@ -97,6 +97,11 @@ export interface UserData {
     contact?: string;
 }
 
+export interface BlockedUser extends UserData {
+    blockedAt: Timestamp;
+}
+
+
 export interface Chat {
     id: string;
     participants: string[];

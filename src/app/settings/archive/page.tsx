@@ -10,16 +10,21 @@ import type { Post } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Archive, VideoIcon } from 'lucide-react';
+import { ArrowLeft, Archive } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import { PostCard } from '@/components/post-card';
 
 const ArchiveGridSkeleton = () => (
-  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-    {[...Array(9)].map((_, i) => <Skeleton key={i} className="w-full aspect-square rounded-lg" />)}
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {[...Array(4)].map((_, i) => (
+         <div key={i} className="space-y-3">
+            <div className="flex items-center gap-3">
+                <Skeleton className="w-10 h-10 rounded-full"/>
+                <Skeleton className="h-4 w-32"/>
+            </div>
+            <Skeleton className="w-full aspect-square rounded-lg"/>
+         </div>
+    ))}
   </div>
 );
 

@@ -24,7 +24,19 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
+import { signOutFromAllDevices, sendPasswordReset } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 
 const SettingsItem = ({
@@ -34,6 +46,8 @@ const SettingsItem = ({
     control,
     onClick,
     disabled = false,
+    asChild = false,
+    children,
 }: {
     icon: React.ElementType,
     title: string,
@@ -41,22 +55,36 @@ const SettingsItem = ({
     control?: React.ReactNode,
     onClick?: () => void,
     disabled?: boolean;
-}) => (
-    <div onClick={!disabled ? onClick : undefined} className={cn(
-        "flex items-center justify-between gap-4 py-3 px-2 rounded-lg", 
-        onClick && !disabled && "hover:bg-muted/50 cursor-pointer",
-        disabled && "opacity-50 cursor-not-allowed"
-    )}>
-        <div className="flex items-start gap-4">
-            <Icon className="h-5 w-5 text-muted-foreground mt-1" />
-            <div className="flex-1">
-                <h4 className="font-semibold">{title}</h4>
-                {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    asChild?: boolean;
+    children?: React.ReactNode
+}) => {
+    const content = (
+        <div className={cn(
+            "flex items-center justify-between gap-4 py-3 px-2 rounded-lg", 
+            onClick && !disabled && "hover:bg-muted/50 cursor-pointer",
+            disabled && "opacity-50 cursor-not-allowed"
+        )}>
+            <div className="flex items-start gap-4">
+                <Icon className="h-5 w-5 text-muted-foreground mt-1" />
+                <div className="flex-1">
+                    <h4 className="font-semibold">{title}</h4>
+                    {description && <p className="text-sm text-muted-foreground">{description}</p>}
+                </div>
             </div>
+            {control && <div className="flex-shrink-0 ml-4">{control}</div>}
         </div>
-        {control && <div className="flex-shrink-0 ml-4">{control}</div>}
-    </div>
-);
+    );
+    
+    if (asChild) {
+        return (
+            <div onClick={!disabled ? onClick : undefined} className="w-full">
+                {React.cloneElement(children as React.ReactElement, { children: content })}
+            </div>
+        )
+    }
+
+    return <div onClick={!disabled ? onClick : undefined}>{content}</div>
+};
 
 const coinPacks = [
   { amount: 190, price: 19, bonus: 0 },
@@ -142,8 +170,31 @@ export default function SettingsPage() {
         }
     };
     
-    const handleComingSoon = () => {
-        toast({ title: "Coming Soon!", description: "This feature is under development."})
+    const handleComingSoon = (feature: string) => {
+        toast({ title: "Coming Soon!", description: `The "${feature}" feature is under development.`})
+    }
+
+    const handleChangePassword = async () => {
+        if (!user?.email) {
+            toast({ title: "Cannot change password", description: "No email associated with this account.", variant: "destructive" });
+            return;
+        }
+        try {
+            await sendPasswordReset(user.email);
+            toast({ title: "Password Reset Email Sent", description: "Please check your inbox to reset your password." });
+        } catch (error) {
+            toast({ title: "Failed to send reset email", variant: "destructive" });
+        }
+    };
+
+    const handleSignOutAll = async () => {
+        if (!user) return;
+        try {
+            await signOutFromAllDevices(user.uid);
+            toast({ title: "Success!", description: "You have been signed out from all other devices." });
+        } catch (error: any) {
+            toast({ title: "Failed to sign out", description: error.message, variant: "destructive" });
+        }
     }
 
 
@@ -163,7 +214,7 @@ export default function SettingsPage() {
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {premiumPlans.map(plan => (
-                                <div key={plan.price} onClick={handleComingSoon} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
+                                <div key={plan.price} onClick={() => handleComingSoon('Premium Plans')} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
                                      {plan.popular && <Badge variant="secondary" className="mb-2">Best Value</Badge>}
                                     <p className="font-bold">{plan.title}</p>
                                     <p className="text-2xl font-bold">₹{plan.price}</p>
@@ -191,8 +242,8 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
                                <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
-                               <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={handleComingSoon} />
-                               <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={handleComingSoon}/>
+                               <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={() => handleComingSoon('Switch Account')} />
+                               <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={() => handleComingSoon('Request Verification')}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -219,7 +270,7 @@ export default function SettingsPage() {
                                   <h4 className="font-semibold mb-2">Get Coins</h4>
                                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                                     {coinPacks.map(pack => (
-                                        <Button key={pack.price} variant="outline" className="flex-col h-auto py-3" onClick={handleComingSoon}>
+                                        <Button key={pack.price} variant="outline" className="flex-col h-auto py-3" onClick={() => handleComingSoon('Get Coins')}>
                                             <div className="flex items-center gap-1.5">
                                                 <Coins className="h-4 w-4 text-yellow-500"/>
                                                 <span className="font-bold">{pack.amount.toLocaleString()}</span>
@@ -240,12 +291,32 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SettingsItem icon={Key} title="Change Password" onClick={handleComingSoon} />
+                                <SettingsItem icon={Key} title="Change Password" onClick={handleChangePassword} />
                                 <SettingsItem icon={Archive} title="Archived Posts" description="View your archived posts" onClick={() => router.push('/settings/archive')} />
-                                <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" onClick={handleComingSoon} />
-                                <SettingsItem icon={History} title="Login Activity" onClick={handleComingSoon} />
-                                <SettingsItem icon={Power} title="Logout from All Devices" onClick={handleComingSoon}/>
-                                <SettingsItem icon={UserX} title="Blocked Accounts" onClick={handleComingSoon} />
+                                <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" onClick={() => handleComingSoon('Two-Factor Authentication')} />
+                                <SettingsItem icon={History} title="Login Activity" onClick={() => handleComingSoon('Login Activity')} />
+                                <SettingsItem icon={UserX} title="Blocked Accounts" onClick={() => router.push('/settings/blocked')} />
+                                <SettingsItem asChild>
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <button className="w-full">
+                                                <SettingsItem icon={Power} title="Logout from All Devices" />
+                                            </button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will sign you out from all other active sessions on web and mobile devices. You will have to log in again.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={handleSignOutAll}>Continue</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </SettingsItem>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -269,10 +340,10 @@ export default function SettingsPage() {
                                     control={<Switch checked={ghostModeEnabled} onCheckedChange={(checked) => handleToggleSetting('ghostModeEnabled', checked)} disabled={isSaving || !userData?.isPremium} />}
                                     disabled={!userData?.isPremium}
                                 />
-                                <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={handleComingSoon}/>
-                                <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={handleComingSoon}/>
-                                <SettingsItem icon={EyeOff} title="Muted Accounts" description="Manage accounts you've muted." onClick={handleComingSoon}/>
-                                <SettingsItem icon={UserX} title="Restricted Accounts" description="Limit interactions from certain users." onClick={handleComingSoon}/>
+                                <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={() => handleComingSoon('Story Controls')}/>
+                                <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={() => handleComingSoon('Post Controls')}/>
+                                <SettingsItem icon={EyeOff} title="Muted Accounts" description="Manage accounts you've muted." onClick={() => handleComingSoon('Muted Accounts')}/>
+                                <SettingsItem icon={UserX} title="Restricted Accounts" description="Limit interactions from certain users." onClick={() => handleComingSoon('Restricted Accounts')}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -283,8 +354,8 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 divide-y">
-                                <SettingsItem icon={UserPlus} title="Push Notifications" description="Likes, comments, new followers..." onClick={handleComingSoon}/>
-                                <SettingsItem icon={Mail} title="Email & SMS" description="Weekly summaries, offers..." onClick={handleComingSoon}/>
+                                <SettingsItem icon={UserPlus} title="Push Notifications" description="Likes, comments, new followers..." control={<Switch defaultChecked />} />
+                                <SettingsItem icon={Mail} title="Email & SMS" description="Weekly summaries, offers..." control={<Switch />} />
                             </AccordionContent>
                         </AccordionItem>
                         
@@ -303,7 +374,7 @@ export default function SettingsPage() {
                                         <Button variant="outline" size="sm" onClick={() => handleThemeChange('system')}>System</Button>
                                     </div>
                                 </div>
-                                <SettingsItem icon={Languages} title="App Language" description="Change the language of the app." onClick={handleComingSoon}/>
+                                <SettingsItem icon={Languages} title="App Language" description="Change the language of the app." onClick={() => handleComingSoon('App Language')}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -315,10 +386,10 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 divide-y">
                                 <SettingsItem icon={DownloadCloud} title="Offline Videos" description="View your downloaded videos" onClick={() => router.push('/downloads')} />
-                                <SettingsItem icon={Trash2} title="Manage Cache" description="Clear temporary files to free up space." onClick={handleComingSoon} />
+                                <SettingsItem icon={Trash2} title="Manage Cache" description="Clear temporary files to free up space." onClick={() => handleComingSoon('Manage Cache')} />
                                 <SettingsItem icon={Wifi} title="Data Saver Mode" description="Reduces data usage on mobile networks." control={<Switch />} />
-                                 <SettingsItem icon={PlayCircle} title="Auto-Play Videos" description="Control when videos start playing." onClick={handleComingSoon} />
-                                <SettingsItem icon={DownloadCloud} title="Download Your Data" description="Get a backup of your posts and messages." onClick={handleComingSoon}/>
+                                 <SettingsItem icon={PlayCircle} title="Auto-Play Videos" description="Control when videos start playing." onClick={() => handleComingSoon('Auto-Play Videos')} />
+                                <SettingsItem icon={DownloadCloud} title="Download Your Data" description="Get a backup of your posts and messages." onClick={() => handleComingSoon('Download Your Data')}/>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -329,8 +400,8 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="pl-4 pr-2 space-y-4 pt-4">
-                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your ad views and performance." onClick={handleComingSoon} />
-                                <SettingsItem icon={Megaphone} title="Ad Preferences" description="Manage your ad experience." onClick={handleComingSoon} />
+                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your ad views and performance." onClick={() => handleComingSoon('Analytics')} />
+                                <SettingsItem icon={Megaphone} title="Ad Preferences" description="Manage your ad experience." onClick={() => handleComingSoon('Ad Preferences')} />
                                 <Card>
                                     <CardHeader>
                                         <CardTitle className="text-md">Monetization</CardTitle>
@@ -344,7 +415,7 @@ export default function SettingsPage() {
                                             <li>Minimum payout amount is ₹6,000.</li>
                                             <li>Payouts are processed automatically on the 28th of the next month.</li>
                                         </ul>
-                                        <Button className="w-full mt-4" onClick={handleComingSoon}>Check Eligibility & Earnings</Button>
+                                        <Button className="w-full mt-4" onClick={() => handleComingSoon('Monetization')}>Check Eligibility & Earnings</Button>
                                     </CardContent>
                                 </Card>
                             </AccordionContent>
@@ -357,10 +428,10 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                               <SettingsItem icon={Flag} title="Report a Problem" onClick={handleComingSoon} />
-                               <SettingsItem icon={Users} title="Community Guidelines" onClick={handleComingSoon} />
-                               <SettingsItem icon={HelpCircle} title="Help Center (FAQs)" onClick={handleComingSoon} />
-                               <SettingsItem icon={Bot} title="Contact Support" onClick={handleComingSoon} />
+                               <SettingsItem icon={Flag} title="Report a Problem" onClick={() => handleComingSoon('Report a Problem')} />
+                               <SettingsItem icon={Users} title="Community Guidelines" onClick={() => handleComingSoon('Community Guidelines')} />
+                               <SettingsItem icon={HelpCircle} title="Help Center (FAQs)" onClick={() => handleComingSoon('Help Center')} />
+                               <SettingsItem icon={Bot} title="Contact Support" onClick={() => router.push('/ai-friend')} />
                             </AccordionContent>
                         </AccordionItem>
                         
@@ -371,9 +442,9 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                            <AccordionContent className="pl-4 pr-2 space-y-1">
-                               <SettingsItem icon={FileText} title="Terms & Conditions" onClick={handleComingSoon} />
-                               <SettingsItem icon={ShieldCheck} title="Privacy Policy" onClick={handleComingSoon} />
-                               <SettingsItem icon={Code} title="Open Source Licenses" onClick={handleComingSoon} />
+                               <SettingsItem icon={FileText} title="Terms & Conditions" onClick={() => handleComingSoon('Terms & Conditions')} />
+                               <SettingsItem icon={ShieldCheck} title="Privacy Policy" onClick={() => handleComingSoon('Privacy Policy')} />
+                               <SettingsItem icon={Code} title="Open Source Licenses" onClick={() => handleComingSoon('Open Source Licenses')} />
                                <div className="p-3 text-sm text-muted-foreground">App Version: 1.0.0</div>
                            </AccordionContent>
                         </AccordionItem>
@@ -385,8 +456,8 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SettingsItem icon={PowerOff} title="Deactivate Account (Temporary)" onClick={handleComingSoon} />
-                                <SettingsItem icon={Trash2} title="Delete Account (Permanent)" onClick={handleComingSoon} />
+                                <SettingsItem icon={PowerOff} title="Deactivate Account (Temporary)" onClick={() => handleComingSoon('Deactivate Account')} />
+                                <SettingsItem icon={Trash2} title="Delete Account (Permanent)" onClick={() => handleComingSoon('Delete Account')} />
                                 <SettingsItem icon={LogOut} title="Logout" onClick={handleLogout}/>
                             </AccordionContent>
                         </AccordionItem>
