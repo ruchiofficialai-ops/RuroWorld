@@ -1,7 +1,8 @@
 
 'use client';
 
-import type { Story, User } from '@/types';
+import type { Story } from '@/types';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlusCircle, X } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
@@ -100,7 +101,7 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
 interface StoryCircleProps {
   story?: Story;
   isCurrentUser?: boolean;
-  currentUser?: User;
+  currentUser?: FirebaseUser | null;
   onClick?: () => void;
 }
 
@@ -111,27 +112,27 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
   const hasStory = !isCurrentUser && story;
 
   return (
-    <div className="flex flex-col items-center space-y-2 cursor-pointer group w-24 sm:w-28" onClick={onClick}>
+    <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-20" onClick={onClick}>
       <div 
         className={`
-          relative rounded-full p-1
-          ${hasStory ? 'bg-gradient-to-tr from-primary to-accent' : ''}
+          relative rounded-full p-0.5
+          ${hasStory ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500' : ''}
         `}
       >
         <div className="p-0.5 bg-background rounded-full">
-            <Avatar className="h-18 w-18 sm:h-20 sm:w-20 transition-transform group-hover:scale-95 duration-300">
-                <AvatarImage src={user.avatarUrl} alt={user.username} data-ai-hint="portrait person" />
-                <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+            <Avatar className="h-16 w-16">
+                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'User'} data-ai-hint="portrait person" />
+                <AvatarFallback>{user.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
         </div>
         {isCurrentUser && (
-            <div className="absolute bottom-1 right-1 bg-background rounded-full p-0.5">
-                <PlusCircle className="h-6 w-6 text-primary" />
+            <div className="absolute bottom-0 right-0 bg-background rounded-full p-0.5">
+                <PlusCircle className="h-5 w-5 text-primary" />
             </div>
         )}
       </div>
-      <p className="text-sm font-medium truncate w-full text-center">
-        {isCurrentUser ? 'Your Story' : user.username}
+      <p className="text-xs font-medium truncate w-full text-center">
+        {isCurrentUser ? 'Your Story' : user.displayName}
       </p>
     </div>
   );
@@ -140,7 +141,7 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
 
 interface StoriesBarProps {
   stories: Story[];
-  currentUser: User;
+  currentUser: FirebaseUser | null;
 }
 
 export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
@@ -156,7 +157,7 @@ export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
 
   return (
     <>
-      <div className="w-full py-2 sm:py-4 border-b border-border/50 bg-background/50 sm:rounded-lg">
+      <div className="w-full">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex w-max space-x-4 px-4">
             <StoryCircle isCurrentUser currentUser={currentUser} onClick={() => alert('Add to your story')} />

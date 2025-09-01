@@ -4,7 +4,7 @@
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
-import { Search, Bell, Send, Mic, ListFilter } from "lucide-react";
+import { Search, Bell, Send, Mic, ListFilter, VideoIcon } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
@@ -24,70 +24,100 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const PostFeedSkeleton = () => (
-    <div className="grid grid-cols-3 gap-2 md:gap-4 mt-4">
-        <Skeleton className="w-full aspect-square rounded-lg" />
-        <Skeleton className="w-full aspect-[9/16] rounded-lg col-span-1 row-span-2" />
-        <Skeleton className="w-full aspect-square rounded-lg" />
-        <Skeleton className="w-full aspect-square rounded-lg" />
-        <Skeleton className="w-full aspect-square rounded-lg" />
+    <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+             <div key={i} className="space-y-3">
+                <div className="flex items-center gap-3">
+                    <Skeleton className="w-10 h-10 rounded-full"/>
+                    <Skeleton className="h-4 w-32"/>
+                </div>
+                <Skeleton className="w-full aspect-square rounded-lg"/>
+             </div>
+        ))}
     </div>
 );
 
-const HomeGridItem = ({ post, className }: { post: Post; className?: string }) => {
+const AllFeed = ({ posts }: { posts: Post[] }) => (
+    <div className="space-y-4">
+        {posts.map(post => <PostCard key={post.id} post={post} />)}
+    </div>
+);
+
+
+const PhotoFeed = ({ posts }: { posts: Post[] }) => {
+    const photoPosts = posts.filter(p => p.type === 'image');
     return (
-        <Link href={`/post/${post.id}`} className={cn("relative block w-full h-full overflow-hidden rounded-lg group cursor-pointer", className)}>
-             {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
-                <Image
-                    src={post.imageUrl}
-                    alt={post.textContent || `Post by ${post.authorUsername}`}
-                    fill
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-            )}
-             {post.type === 'text' && (
-                <div
-                    className="flex h-full w-full items-center justify-center p-4 transition-colors group-hover:brightness-110"
-                    style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
-                >
-                    <p className="text-center font-bold text-lg line-clamp-4">{post.textContent}</p>
-                </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-            <div className="absolute bottom-2 left-2 text-white">
-                <div className="flex items-center gap-1.5">
-                    <Image src={post.authorAvatarUrl || "https://picsum.photos/32"} width={24} height={24} className="rounded-full border-2 border-white" alt={post.authorUsername} />
-                    <span className="text-xs font-bold">{post.authorUsername}</span>
-                </div>
-            </div>
-        </Link>
-    );
-};
+         <div className="grid grid-cols-3 gap-1">
+            {photoPosts.map(post => (
+                <Link href={`/post/${post.id}`} key={post.id}>
+                    <div className="relative aspect-square w-full h-full overflow-hidden rounded-md group cursor-pointer">
+                        <Image
+                            src={post.imageUrl!}
+                            alt={post.textContent || `Post by ${post.authorUsername}`}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                    </div>
+                </Link>
+            ))}
+        </div>
+    )
+}
 
+const TextFeed = ({ posts }: { posts: Post[] }) => {
+    const textPosts = posts.filter(p => p.type === 'text');
+    return (
+         <div className="space-y-2">
+            {textPosts.map(post => (
+                <Link href={`/post/${post.id}`} key={post.id}>
+                    <div
+                        className="w-full rounded-lg p-4 h-32 flex items-center justify-center text-center transition-colors group-hover:brightness-110"
+                        style={{ backgroundColor: post.style?.backgroundColor, color: post.style?.textColor }}
+                    >
+                        <p className="font-bold text-sm line-clamp-4">{post.textContent}</p>
+                    </div>
+                </Link>
+            ))}
+        </div>
+    )
+}
 
-const MasonryLayout = ({ posts }: { posts: Post[] }) => {
-    const renderColumns = () => {
-        const columns: Post[][] = [[], [], []];
-        posts.forEach((post, i) => {
-            columns[i % 3].push(post);
-        });
+const VideoFeed = ({ posts }: { posts: Post[] }) => {
+    const videoPosts = posts.filter(p => p.type === 'long-video');
+    return (
+        <div className="space-y-2">
+             {videoPosts.map(post => (
+                <Link href={`/watch/${post.id}`} key={post.id} className="flex gap-3 hover:bg-muted/50 p-2 rounded-lg">
+                    <div className="w-32 aspect-video rounded-lg overflow-hidden flex-shrink-0 relative bg-muted">
+                        {post.imageUrl && <Image src={post.imageUrl} alt={post.title || ''} fill className="object-cover"/>}
+                    </div>
+                    <div className="flex-1">
+                        <h3 className="font-bold text-sm line-clamp-2">{post.title}</h3>
+                        <p className="text-xs text-muted-foreground">{post.authorUsername}</p>
+                    </div>
+                </Link>
+             ))}
+        </div>
+    )
+}
 
-        return columns.map((column, i) => (
-            <div key={i} className="flex flex-col gap-2">
-                {column.map(post => (
-                    <HomeGridItem key={post.id} post={post} />
-                ))}
-            </div>
-        ));
-    };
-
-    return <div className="grid grid-cols-3 gap-2">{renderColumns()}</div>;
+const ReelsFeed = ({ posts }: { posts: Post[] }) => {
+    const reels = posts.filter(p => p.type === 'reel');
+    const router = useRouter();
+    if (reels.length > 0) {
+        return <PhotoFeed posts={reels} />;
+    }
+    return <p className="text-center text-muted-foreground p-8">No reels to show.</p>;
 }
 
 
 export default function Home() {
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
+  const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const { user: currentUser } = useUser();
+
 
   useEffect(() => {
     const q = query(
@@ -97,77 +127,70 @@ export default function Home() {
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
         const data = doc.data();
-        return { 
+        return {
           id: doc.id,
           ...data,
-          author: {
-            id: data.authorId,
-            username: data.authorUsername,
-            avatarUrl: data.authorAvatarUrl
-          }
         } as Post
       });
       
       setFeedPosts(postsData);
       setLoading(false);
     });
+    
+    // For now, stories are empty until the feature is fully built
+    setStories([]);
 
     return () => unsubscribe();
   }, []);
+  
+  const [activeTab, setActiveTab] = useState('all');
 
-  const carouselBanners = [
-    { src: 'https://picsum.photos/seed/festival/800/400', alt: 'Festival Banner', dataAiHint: 'festival banner' },
-    { src: 'https://picsum.photos/seed/trending/800/400', alt: 'Trending Banner', dataAiHint: 'trending banner' },
-    { src: 'https://picsum.photos/seed/offer/800/400', alt: 'Offer Banner', dataAiHint: 'special offer' },
-  ];
+  const filteredPosts = useMemo(() => {
+      if (activeTab === 'all') return feedPosts;
+      if (activeTab === 'photos') return feedPosts.filter(p => p.type === 'image');
+      if (activeTab === 'shayari') return feedPosts.filter(p => p.type === 'text');
+      if (activeTab === 'long-videos') return feedPosts.filter(p => p.type === 'long-video');
+      if (activeTab === 'reels') return feedPosts.filter(p => p.type === 'reel');
+      return [];
+  }, [activeTab, feedPosts]);
 
   return (
     <div className="w-full">
-      <main className="p-4 space-y-6">
-        {/* Top Search Bar */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input 
-            placeholder="Search RuroWorld..." 
-            className="pl-10 h-12 rounded-full shadow-sm"
-          />
-           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                <Mic className="h-5 w-5 text-muted-foreground cursor-pointer hover:text-primary" />
-                <ListFilter className="h-5 w-5 text-muted-foreground cursor-pointer hover:text-primary" />
-            </div>
+      <header className="sticky top-0 z-10 flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm">
+        <Logo className="h-8" />
+        <div className="flex items-center gap-2">
+            <NotificationsPanel />
+            <Button variant="ghost" size="icon" onClick={() => router.push('/inbox')}>
+                <Send className="h-6 w-6"/>
+                <span className="sr-only">Messages</span>
+            </Button>
         </div>
+      </header>
 
-        {/* Carousel Banner */}
-        <Carousel opts={{ loop: true }} className="w-full">
-          <CarouselContent>
-            {carouselBanners.map((banner, index) => (
-              <CarouselItem key={index}>
-                <Card className="overflow-hidden rounded-2xl shadow-lg">
-                  <CardContent className="p-0 aspect-video relative">
-                    <Image src={banner.src} alt={banner.alt} fill className="object-cover" data-ai-hint={banner.dataAiHint} />
-                  </CardContent>
-                </Card>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
+      <main className="p-4 space-y-6">
+        <StoriesBar stories={stories} currentUser={currentUser} />
 
-        {/* Category Tabs */}
-        <Tabs defaultValue="explore" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 bg-muted/60 rounded-full">
-            <TabsTrigger value="explore" className="rounded-full">Explore</TabsTrigger>
-            <TabsTrigger value="trending" className="rounded-full">Trending</TabsTrigger>
-            <TabsTrigger value="indian" className="rounded-full">Indian Apps</TabsTrigger>
-            <TabsTrigger value="games" className="rounded-full">Games</TabsTrigger>
-            <TabsTrigger value="offers" className="rounded-full">Offers</TabsTrigger>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="photos">Photos</TabsTrigger>
+            <TabsTrigger value="shayari">Shayari</TabsTrigger>
+            <TabsTrigger value="long-videos">Videos</TabsTrigger>
+            <TabsTrigger value="reels">Reels</TabsTrigger>
           </TabsList>
-          <TabsContent value="explore" className="mt-4">
-             {loading ? <PostFeedSkeleton /> : <MasonryLayout posts={feedPosts} />}
-          </TabsContent>
-          <TabsContent value="trending" className="mt-4 text-center text-muted-foreground p-8">Trending content coming soon!</TabsContent>
-          <TabsContent value="indian" className="mt-4 text-center text-muted-foreground p-8">Indian apps content coming soon!</TabsContent>
-          <TabsContent value="games" className="mt-4 text-center text-muted-foreground p-8">Games content coming soon!</TabsContent>
-          <TabsContent value="offers" className="mt-4 text-center text-muted-foreground p-8">Offers content coming soon!</TabsContent>
+          
+          <div className="mt-4">
+            {loading ? <PostFeedSkeleton /> : (
+                <>
+                  <TabsContent value="all"><AllFeed posts={filteredPosts} /></TabsContent>
+                  <TabsContent value="photos"><PhotoFeed posts={filteredPosts} /></TabsContent>
+                  <TabsContent value="shayari"><TextFeed posts={filteredPosts} /></TabsContent>
+                  <TabsContent value="long-videos"><VideoFeed posts={filteredPosts} /></TabsContent>
+                  <TabsContent value="reels"><ReelsFeed posts={filteredPosts} /></TabsContent>
+                </>
+            )}
+           </div>
+
         </Tabs>
       </main>
     </div>

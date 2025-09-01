@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import {
   SidebarProvider,
@@ -32,8 +32,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
-  { href: "/create", icon: PlusSquare, label: "Add Post" },
-  { href: "/notifications", icon: Bell, label: "Notifications" },
+  { href: "/create", icon: PlusSquare, label: "Add" },
+  { href: "/reels", icon: Clapperboard, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -49,11 +49,13 @@ const BottomNavBar = () => {
   });
   
   const isActive = (href: string) => {
-    if (href === "/create") return pathname.startsWith(href);
+    // Special case for root, otherwise it matches everything
     if (href === "/") return pathname === "/";
-    // Check for profile page specifically
-    if (href.startsWith('/profile/')) return pathname.startsWith('/profile/');
-    return pathname.startsWith(href) && href !== "/";
+    
+    // Special case for profile, to match /profile/[userId]
+    if (href.startsWith('/profile')) return pathname.startsWith('/profile');
+
+    return pathname.startsWith(href);
   }
 
   return (
@@ -66,7 +68,6 @@ const BottomNavBar = () => {
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
             <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-foreground/70')} />
-            <span className={cn("text-xs", isActive(item.href) ? "text-primary font-bold" : "text-foreground/70")}>{item.label}</span>
           </Link>
         ))}
       </div>
