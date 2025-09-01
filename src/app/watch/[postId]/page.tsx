@@ -78,7 +78,15 @@ export default function WatchPage() {
 
         setLoading(true);
 
-        const unsubPost = onSnapshot(doc(db, 'posts', postId), async (docSnap) => {
+        // Reset state when postId changes
+        setPost(null);
+        setAuthorData(null);
+        setRelatedPosts([]);
+
+        const fetchPost = async () => {
+            const docRef = doc(db, 'posts', postId);
+            const docSnap = await getDoc(docRef);
+
             if (docSnap.exists()) {
                 const postData = { id: docSnap.id, ...docSnap.data() } as Post;
                 setPost(postData);
@@ -104,7 +112,8 @@ export default function WatchPage() {
                 }
             }
 
-            const relatedQuery = query(
+            // Fetch related posts
+             const relatedQuery = query(
                 collection(db, 'posts'),
                 where('type', '==', 'long-video'),
                 where('__name__', '!=', postId),
@@ -113,14 +122,19 @@ export default function WatchPage() {
             );
             const relatedSnapshot = await getDocs(relatedQuery);
             const fetchedRelatedPosts = relatedSnapshot.docs.map(d => ({ id: d.id, ...d.data() } as Post));
-            setRelatedPosts([...fetchedRelatedPosts, ...cartoonPosts.filter(p => p.id !== postId)]);
+
+            // Combine and remove duplicates
+            const combined = [...fetchedRelatedPosts, ...cartoonPosts.filter(p => p.id !== postId)];
+            const uniqueRelated = Array.from(new Map(combined.map(p => [p.id, p])).values());
+            setRelatedPosts(uniqueRelated.slice(0, 10)); // Limit to 10
             
             setLoading(false);
-        });
+        }
+
+        fetchPost();
 
         isVideoOffline(postId).then(setIsVideoDownloaded);
 
-        return () => unsubPost();
     }, [postId, user]);
 
     useEffect(() => {
@@ -304,5 +318,3 @@ export default function WatchPage() {
         </main>
     )
 }
-
-    
