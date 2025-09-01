@@ -141,21 +141,22 @@ export default function MarketplacePage() {
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
                 <h1 className="text-3xl font-bold font-headline text-primary">Marketplace</h1>
                 <div className="flex w-full sm:w-auto items-center gap-2">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search items..."
-                            className="pl-10"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    <Button variant="outline" size="icon"><ListFilter className="h-4 w-4"/></Button>
-                     <Button onClick={() => router.push('/marketplace/add')}>
+                    <Button onClick={() => router.push('/marketplace/add')}>
                         <Plus className="mr-2 h-4 w-4" /> Sell
                     </Button>
                 </div>
             </div>
+
+             <div className="relative mb-6">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Search by product name, category, or location..."
+                    className="pl-12 h-12 text-lg"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
+            </div>
+
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {filteredProducts.map(product => (

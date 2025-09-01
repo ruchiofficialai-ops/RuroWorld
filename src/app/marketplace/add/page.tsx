@@ -158,7 +158,7 @@ export default function AddProductPage() {
 
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <FormField name="location" control={form.control} render={({ field }) => (
-                                    <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Mumbai, Maharashtra" {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Andheri, Mumbai" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField name="contact" control={form.control} render={({ field }) => (
                                     <FormItem><FormLabel>Contact Info (Phone/Email)</FormLabel><FormControl><Input placeholder="Your contact details" {...field} /></FormControl><FormMessage /></FormItem>
