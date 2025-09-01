@@ -15,7 +15,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -260,7 +260,7 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                            <AccordionContent className="pl-4 pr-2 space-y-1">
                                <SettingsItem icon={FileText} title="Terms & Conditions" onClick={handleComingSoon} />
-                               <SettingsItem icon={Shield} title="Privacy Policy" onClick={handleComingSoon} />
+                               <SettingsItem icon={ShieldCheck} title="Privacy Policy" onClick={handleComingSoon} />
                                <SettingsItem icon={Code} title="Open Source Licenses" onClick={handleComingSoon} />
                                <div className="p-3 text-sm text-muted-foreground">App Version: 1.0.0</div>
                            </AccordionContent>
