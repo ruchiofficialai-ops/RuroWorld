@@ -76,6 +76,9 @@ export interface UserData {
         ifsc: string;
         name: string;
     };
+    // Marketplace fields
+    rating?: number;
+    contact?: string;
 }
 
 export interface Chat {
@@ -85,6 +88,7 @@ export interface Chat {
     lastMessageTimestamp?: Timestamp;
     lastMessageSenderId?: string;
     otherUser?: UserData;
+    productId?: string;
 }
 
 
@@ -167,4 +171,19 @@ export interface Payout {
     note?: string;
     createdAt: Timestamp;
     paidAt?: Timestamp;
+}
+
+// Marketplace Types
+export interface Product {
+    id: string;
+    title: string;
+    description: string;
+    price: number;
+    photoURL: string;
+    category: string;
+    location: string;
+    sellerId: string;
+    sellerName: string;
+    sellerPhotoURL: string;
+    createdAt: Timestamp;
 }

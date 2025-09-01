@@ -10,6 +10,7 @@ import React from "react";
 export const metadata: Metadata = {
   title: 'RuroWorld',
   description: 'Creative social media for Shayari lovers.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

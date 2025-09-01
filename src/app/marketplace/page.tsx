@@ -1,0 +1,107 @@
+
+'use client';
+
+import { useState, useMemo } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Search, ListFilter, Plus, MessageSquare } from 'lucide-react';
+import type { Product } from '@/types';
+import { useUser } from '@/hooks/use-user';
+import { useRouter } from 'next/navigation';
+
+// Dummy data for products - replace with Firebase data
+const dummyProducts: Product[] = [
+  { id: '1', title: 'Vintage Leather Jacket', price: 4500, photoURL: 'https://picsum.photos/seed/jacket/400/400', location: 'Mumbai, MH', category: 'fashion', sellerId: 'seller1', sellerName: 'RetroWears', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '2', title: 'Acoustic Guitar', price: 8000, photoURL: 'https://picsum.photos/seed/guitar/400/400', location: 'Delhi, DL', category: 'hobbies', sellerId: 'seller2', sellerName: 'MusicLover', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '3', title: 'Hand-painted Vase', price: 1200, photoURL: 'https://picsum.photos/seed/vase/400/400', location: 'Jaipur, RJ', category: 'home', sellerId: 'seller3', sellerName: 'ArtisanAlley', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '4', title: 'Gaming Mouse', price: 2500, photoURL: 'https://picsum.photos/seed/mouse/400/400', location: 'Bangalore, KA', category: 'electronics', sellerId: 'seller4', sellerName: 'TechGuru', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '5', title: 'First Edition Novel', price: 1999, photoURL: 'https://picsum.photos/seed/book/400/400', location: 'Kolkata, WB', category: 'books', sellerId: 'seller5', sellerName: 'OldReads', sellerPhotoURL: '', createdAt: new Date() as any },
+  { id: '6', title: 'Yoga Mat', price: 900, photoURL: 'https://picsum.photos/seed/mat/400/400', location: 'Pune, MH', category: 'fitness', sellerId: 'seller6', sellerName: 'FitLife', sellerPhotoURL: '', createdAt: new Date() as any },
+];
+
+
+const ProductCard = ({ product }: { product: Product }) => {
+    const { user } = useUser();
+    const router = useRouter();
+
+    const handleChat = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!user) {
+            router.push('/login');
+            return;
+        }
+        // In a real app, this would create/open a chat with the seller
+        router.push(`/chat/${product.sellerId}?productId=${product.id}`);
+    }
+
+    return (
+        <Link href={`/marketplace/product/${product.id}`} className="block">
+            <Card className="overflow-hidden group glass-card border-none shadow-lg">
+                <CardContent className="p-0">
+                    <div className="relative aspect-square w-full">
+                        <Image src={product.photoURL} alt={product.title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                    </div>
+                    <div className="p-3">
+                        <h3 className="font-bold truncate">{product.title}</h3>
+                        <p className="text-primary font-semibold">₹{product.price.toLocaleString('en-IN')}</p>
+                        <p className="text-xs text-muted-foreground truncate">{product.location}</p>
+                        <div className="flex gap-2 mt-2">
+                             <Button size="sm" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">Buy</Button>
+                             <Button size="sm" variant="outline" className="w-full" onClick={handleChat}>
+                                <MessageSquare className="mr-2 h-4 w-4" /> Chat
+                             </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </Link>
+    )
+}
+
+export default function MarketplacePage() {
+    const [products, setProducts] = useState<Product[]>(dummyProducts);
+    const [searchQuery, setSearchQuery] = useState('');
+    const router = useRouter();
+
+    const filteredProducts = useMemo(() => {
+        if (!searchQuery) return products;
+        return products.filter(p =>
+            p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.location.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+    }, [products, searchQuery]);
+
+    return (
+        <main className="container mx-auto p-4">
+            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                <h1 className="text-3xl font-bold font-headline text-primary">Marketplace</h1>
+                <div className="flex w-full sm:w-auto items-center gap-2">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search items..."
+                            className="pl-10"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <Button variant="outline" size="icon"><ListFilter className="h-4 w-4"/></Button>
+                     <Button onClick={() => router.push('/marketplace/add')}>
+                        <Plus className="mr-2 h-4 w-4" /> Sell
+                    </Button>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {filteredProducts.map(product => (
+                    <ProductCard key={product.id} product={product} />
+                ))}
+            </div>
+        </main>
+    );
+}

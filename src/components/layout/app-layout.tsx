@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Sparkles, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import {
   SidebarProvider,
@@ -34,6 +34,7 @@ const navItems = [
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/create", icon: PlusSquare, label: "Add" },
   { href: "/reels", icon: Clapperboard, label: "Reels" },
+  { href: "/marketplace", icon: Store, label: "Market" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -258,7 +259,7 @@ export const NotificationsPanel = () => {
                     <span className="sr-only">Notifications</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent>
+            <SheetContent className="glass-card">
                 <SheetHeader>
                     <SheetTitle>Notifications</SheetTitle>
                 </SheetHeader>
