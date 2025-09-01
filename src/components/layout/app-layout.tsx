@@ -296,6 +296,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, userData, loading } = useUser();
   const [showTerms, setShowTerms] = useState(false);
   const isMobile = useIsMobile();
+  const router = useRouter();
   
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -309,6 +310,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         setShowTerms(true);
     }
   }, [loading, user, userData]);
+
+  useEffect(() => {
+    const handleOnlineStatus = () => {
+        if (!navigator.onLine && pathname !== '/downloads') {
+            router.push('/downloads');
+        }
+    };
+    
+    // Initial check
+    handleOnlineStatus();
+
+    window.addEventListener('offline', handleOnlineStatus);
+
+    return () => {
+        window.removeEventListener('offline', handleOnlineStatus);
+    };
+  }, [pathname, router]);
   
   const noLayoutPages = ['/login', '/choose-username', '/ai-friend'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/')) {
