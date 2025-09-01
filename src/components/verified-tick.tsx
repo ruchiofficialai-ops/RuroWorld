@@ -1,6 +1,6 @@
 
 
-import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Heart, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData, Post } from '@/types';
 
@@ -15,8 +15,8 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
     if (user.isOwner) {
         return (
             <span className="golden-tick-container">
-                <CheckCircle2 
-                    className={cn("h-5 w-5 text-yellow-400 fill-yellow-200", className)} 
+                <Heart
+                    className={cn("h-5 w-5 text-yellow-500 fill-yellow-400", className)}
                     aria-label="Owner"
                 />
             </span>
