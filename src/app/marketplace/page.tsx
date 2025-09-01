@@ -1,16 +1,22 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Search, ListFilter, Plus, MessageSquare } from 'lucide-react';
+import { Search, ListFilter, Plus, MessageSquare, ShieldAlert } from 'lucide-react';
 import type { Product } from '@/types';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+
+const MARKETPLACE_WARNING_KEY = 'marketplace_warning_acknowledged';
+
 
 // Dummy data for products - replace with Firebase data
 const dummyProducts: Product[] = [
@@ -62,10 +68,56 @@ const ProductCard = ({ product }: { product: Product }) => {
     )
 }
 
+const WarningDialog = ({ open, onAcknowledge }: { open: boolean, onAcknowledge: () => void }) => {
+  return (
+    <Dialog open={open}>
+      <DialogContent className="glass-card" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <div className="flex justify-center mb-4">
+            <ShieldAlert className="h-16 w-16 text-destructive" />
+          </div>
+          <DialogTitle className="text-center text-2xl">Be Safe, Be Smart!</DialogTitle>
+          <DialogDescription className="text-center">
+            सतर्क रहें! धोखाधड़ी से बचना आपकी ज़िम्मेदारी है।
+          </DialogDescription>
+        </DialogHeader>
+        <Alert variant="destructive" className="mt-4">
+          <AlertTitle className="font-bold">Safety Tips:</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc list-inside mt-2 space-y-1 text-xs">
+              <li>Deal locally and meet in person if possible.</li>
+              <li>Never pay with wire transfers or gift cards.</li>
+              <li>Do not share personal financial information.</li>
+              <li>RuroWorld is not responsible for any transactions.</li>
+            </ul>
+          </AlertDescription>
+        </Alert>
+        <DialogFooter className="mt-4">
+          <Button className="w-full" onClick={onAcknowledge}>I Understand</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function MarketplacePage() {
     const [products, setProducts] = useState<Product[]>(dummyProducts);
     const [searchQuery, setSearchQuery] = useState('');
     const router = useRouter();
+    const [showWarning, setShowWarning] = useState(false);
+
+    useEffect(() => {
+        const hasSeenWarning = sessionStorage.getItem(MARKETPLACE_WARNING_KEY);
+        if (!hasSeenWarning) {
+            setShowWarning(true);
+        }
+    }, []);
+
+    const handleAcknowledgeWarning = () => {
+        sessionStorage.setItem(MARKETPLACE_WARNING_KEY, 'true');
+        setShowWarning(false);
+    }
+
 
     const filteredProducts = useMemo(() => {
         if (!searchQuery) return products;
@@ -77,6 +129,8 @@ export default function MarketplacePage() {
     }, [products, searchQuery]);
 
     return (
+        <>
+        <WarningDialog open={showWarning} onAcknowledge={handleAcknowledgeWarning} />
         <main className="container mx-auto p-4">
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
                 <h1 className="text-3xl font-bold font-headline text-primary">Marketplace</h1>
@@ -103,5 +157,6 @@ export default function MarketplacePage() {
                 ))}
             </div>
         </main>
+        </>
     );
 }
