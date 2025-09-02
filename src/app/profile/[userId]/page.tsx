@@ -79,6 +79,30 @@ const PostGrid = ({ items, type = 'post', pinnedPostId }: { items: Post[], type?
     );
 }
 
+const ProductGrid = ({ products }: { products: Product[] }) => {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4 p-2">
+      {products.map((product) => (
+        <Card key={product.id} className="overflow-hidden group">
+          <div className="aspect-square relative w-full">
+            <Image
+              src={product.photoURL}
+              alt={product.title}
+              fill
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+          <CardContent className="p-3">
+            <h3 className="font-bold truncate">{product.title}</h3>
+            <p className="text-primary font-semibold">₹{product.price.toLocaleString()}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+};
+
+
 const PrivateProfileView = () => (
   <div className="flex flex-col items-center justify-center p-8 sm:p-16 text-center">
     <Lock className="h-12 w-12 text-muted-foreground mb-4" />
@@ -107,7 +131,8 @@ export default function ProfilePage() {
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [savedPosts, setSavedPosts] = useState<Post[]>([]);
-  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [userProducts, setUserProducts] = useState<Product[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
   
   const [isFollowing, setIsFollowing] = useState(false);
   const [followRequestSent, setFollowRequestSent] = useState(false);
@@ -139,6 +164,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!userId) return;
 
+    setLoadingData(true);
     const userRef = doc(db, "users", userId);
     const unsubUser = onSnapshot(userRef, async (docSnap) => {
       if (docSnap.exists()) {
@@ -156,10 +182,15 @@ export default function ProfilePage() {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
       postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
       setUserPosts(postsData);
-      setLoadingPosts(false);
+      setLoadingData(false);
     });
     
-    // Fetch saved posts only if it's the current user's profile
+    const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
+    const unsubProducts = onSnapshot(productsQuery, (snapshot) => {
+        const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+        setUserProducts(productsData);
+    });
+
     let unsubSavedPosts: () => void = () => {};
     if (isOwnProfile) {
         const savedPostsRef = collection(db, `users/${userId}/savedPosts`);
@@ -178,11 +209,11 @@ export default function ProfilePage() {
         });
     }
 
-
     return () => {
         unsubUser();
         unsubPosts();
         unsubSavedPosts();
+        unsubProducts();
     }
   }, [userId, router, isOwnProfile]);
   
@@ -352,12 +383,17 @@ export default function ProfilePage() {
   }
 
   const TABS = [
-    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingPosts ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
-    { value: "reels", icon: VideoIcon, label: "Reels", content: loadingPosts ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
+    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
+    { value: "reels", icon: VideoIcon, label: "Reels", content: loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingPosts ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
+    TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p> });
+    TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
+  } else {
+    if (userProducts.length > 0) {
+        TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : <ProductGrid products={userProducts} /> });
+    }
   }
 
   const getFollowButton = () => {
