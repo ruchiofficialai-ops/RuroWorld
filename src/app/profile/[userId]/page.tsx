@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { ProductCard } from "@/components/product-card";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -415,11 +416,17 @@ export default function ProfilePage() {
       <Card className="glass-card border-none shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <div className="p-4 flex flex-col items-center">
-            
-            <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg">
-                <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
-                <AvatarFallback>{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg cursor-pointer">
+                        <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
+                        <AvatarFallback>{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                </DialogTrigger>
+                <DialogContent className="p-0 max-w-md">
+                   {profileUser.photoURL && <Image src={profileUser.photoURL} alt="Profile picture" width={500} height={500} className="rounded-lg w-full h-auto" />}
+                </DialogContent>
+            </Dialog>
 
              <h1 className="text-xl sm:text-2xl font-light mt-4 flex items-center gap-2">
                 <span>@{profileUser.username}</span>
