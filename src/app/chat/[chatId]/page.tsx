@@ -288,6 +288,8 @@ export default function ChatPage() {
                         autoReplyText = `नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।`;
                     } else if (source === 'premium') {
                         autoReplyText = `नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।`;
+                    } else if (source === 'product_inquiry' && otherUser) {
+                        autoReplyText = `Hi ${otherUser.displayName}, I'm interested in one of your products.`;
                     }
 
                     if (autoReplyText) {
@@ -323,8 +325,19 @@ export default function ChatPage() {
         
         const text = newMessage;
         const file = mediaFile;
-        const currentChatId = isVaultChat ? (otherUser?.uid || '') : (chatData?.id || [currentUser.uid, otherUser!.uid].sort().join('_'));
+        
+        let determinedChatId: string | null = null;
+        if (isVaultChat) {
+            determinedChatId = otherUser?.uid || null;
+        } else {
+            determinedChatId = chatData?.id || (otherUser ? [currentUser.uid, otherUser.uid].sort().join('_') : null);
+        }
 
+        if (!determinedChatId) {
+             toast({ title: "Could not send message", description: "Chat information is missing.", variant: 'destructive'});
+             return;
+        }
+        const currentChatId = determinedChatId;
 
         setNewMessage('');
         setMediaFile(null);
