@@ -2,11 +2,17 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { shayariData, type ShayariCategory } from '@/lib/shayari-data';
+import { shayariData } from '@/lib/shayari-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Copy } from 'lucide-react';
+import { ArrowLeft, Copy, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
+import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Post } from '@/types';
+import { PostCard } from '@/components/post-card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ShayariCategoryPage() {
   const params = useParams();
@@ -15,6 +21,34 @@ export default function ShayariCategoryPage() {
   const { category: categorySlug } = params;
 
   const category = shayariData.find((cat) => cat.slug === categorySlug);
+  
+  const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+
+  useEffect(() => {
+    if (!categorySlug) return;
+    
+    setLoadingPosts(true);
+    const fetchUserPosts = async () => {
+        try {
+            const postsQuery = query(
+                collection(db, "posts"), 
+                where("shayariCategory", "==", categorySlug),
+                orderBy("createdAt", "desc")
+            );
+            const querySnapshot = await getDocs(postsQuery);
+            const posts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            setUserPosts(posts);
+        } catch (error) {
+            console.error("Error fetching user posts for category:", error);
+            toast({ title: "Could not load user posts", variant: "destructive" });
+        } finally {
+            setLoadingPosts(false);
+        }
+    }
+
+    fetchUserPosts();
+  }, [categorySlug, toast]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -47,23 +81,47 @@ export default function ShayariCategoryPage() {
         </div>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {category.shayaris.map((shayari, index) => (
-          <Card key={index} className="glass-card flex flex-col relative group">
-            <CardContent className="p-6 flex-1 flex items-center justify-center">
-              <p className="whitespace-pre-wrap text-center font-medium">{shayari}</p>
-            </CardContent>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={() => handleCopy(shayari)}
-              aria-label="Copy Shayari"
-            >
-              <Copy className="h-4 w-4" />
-            </Button>
-          </Card>
-        ))}
+      <div className="space-y-8">
+        <div>
+          <h2 className="text-2xl font-bold mb-4">Community Posts</h2>
+           {loadingPosts ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Skeleton className="h-48 w-full" />
+                  <Skeleton className="h-48 w-full" />
+                </div>
+            ) : userPosts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {userPosts.map(post => <PostCard key={post.id} post={post} />)}
+                </div>
+            ) : (
+                <div className="text-center py-10 border border-dashed rounded-lg">
+                    <p className="text-muted-foreground">No community posts in this category yet.</p>
+                    <p className="text-sm text-muted-foreground">Be the first to post!</p>
+                </div>
+            )}
+        </div>
+
+        <div>
+            <h2 className="text-2xl font-bold mb-4">Classic Shayari</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {category.shayaris.map((shayari, index) => (
+              <Card key={index} className="glass-card flex flex-col relative group">
+                <CardContent className="p-6 flex-1 flex items-center justify-center">
+                  <p className="whitespace-pre-wrap text-center font-medium">{shayari}</p>
+                </CardContent>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleCopy(shayari)}
+                  aria-label="Copy Shayari"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     </main>
   );

@@ -12,7 +12,9 @@ import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
-import { uploadFile } from '@/lib/storage-service';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { shayariCategories } from '@/lib/shayari-data';
+import { Label } from '@/components/ui/label';
 
 
 const extractHashtags = (text: string): string[] => {
@@ -32,6 +34,7 @@ export default function CreateTextPostPage() {
   const [isPosting, setIsPosting] = useState(false);
   const [backgroundColor, setBackgroundColor] = useState(colorOptions.background[0]);
   const [textColor, setTextColor] = useState(colorOptions.text[0]);
+  const [shayariCategory, setShayariCategory] = useState<string | undefined>(undefined);
   const { toast } = useToast();
   const { user, userData } = useUser();
   const router = useRouter();
@@ -59,6 +62,7 @@ export default function CreateTextPostPage() {
         textContent: text,
         imageUrl: null,
         tags: tags,
+        shayariCategory: shayariCategory,
         likes: {},
         likesCount: 0,
         commentsCount: 0,
@@ -116,21 +120,42 @@ export default function CreateTextPostPage() {
                   onChange={(e) => setText(e.target.value)}
                   style={{ backgroundColor, color: textColor, textShadow: `0 0 5px ${textColor}` }}
                 />
-                <div className="space-y-2">
-                    <label className="text-sm font-medium">Background Color</label>
-                    <div className="flex gap-2 flex-wrap">
-                        {colorOptions.background.map((bg, index) => (
-                            <button
-                                key={bg}
-                                onClick={() => handleColorSelect(bg, colorOptions.text[index])}
-                                className={cn(
-                                    "h-8 w-8 rounded-full border-2 transition-transform",
-                                    backgroundColor === bg ? 'border-ring scale-110' : 'border-transparent'
-                                )}
-                                style={{ backgroundColor: bg }}
-                                aria-label={`Select color ${bg}`}
-                            />
-                        ))}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Background Style</Label>
+                        <div className="flex gap-2 flex-wrap">
+                            {colorOptions.background.map((bg, index) => (
+                                <button
+                                    key={bg}
+                                    onClick={() => handleColorSelect(bg, colorOptions.text[index])}
+                                    className={cn(
+                                        "h-8 w-8 rounded-full border-2 transition-transform",
+                                        backgroundColor === bg ? 'border-ring scale-110' : 'border-transparent'
+                                    )}
+                                    style={{ backgroundColor: bg }}
+                                    aria-label={`Select color ${bg}`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="category">Shayari Category</Label>
+                         <Select onValueChange={setShayariCategory} value={shayariCategory}>
+                            <SelectTrigger id="category">
+                                <SelectValue placeholder="Select a category (optional)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {shayariCategories.map((cat) => (
+                                    <SelectItem key={cat.slug} value={cat.slug}>
+                                        <div className="flex items-center gap-2">
+                                            <cat.icon className="h-4 w-4" />
+                                            {cat.name}
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
             </div>

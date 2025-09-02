@@ -22,6 +22,7 @@ export interface Post {
   videoUrl?: string;
   aiHint?: string;
   tags?: string[];
+  shayariCategory?: string; // For text posts that are shayari
   likes: { [key: string]: boolean }; // Map of user UIDs to true
   likesCount: number;
   commentsCount: number;
