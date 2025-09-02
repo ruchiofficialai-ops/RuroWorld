@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import Image from "next/image";
@@ -292,7 +291,8 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 
   const PostContent = () => (
      <CardContent className="p-0 relative">
-      {isPinned && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
+      {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
+      {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
       {post.type === "image" && post.imageUrl && (
          <Link href={`/post/${post.id}`}>
           <div className="relative aspect-square w-full">
@@ -376,7 +376,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
           <DropdownMenuContent align="end">
             {isOwner ? (
                 <>
-                    <DropdownMenuItem onSelect={handleTogglePin}>
+                    <DropdownMenuItem onSelect={handleTogglePin} disabled={post.isArchived}>
                         <Pin className="mr-2 h-4 w-4" />
                         <span>{isPinned ? "Unpin from profile" : "Pin to profile"}</span>
                     </DropdownMenuItem>

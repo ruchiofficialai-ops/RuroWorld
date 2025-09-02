@@ -11,7 +11,7 @@ import { UserCard } from './user-card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Send, Gift, Share2 } from 'lucide-react';
+import { Loader2, Send, Gift, Share2, Copy } from 'lucide-react';
 import { Input } from './ui/input';
 
 const UserListSkeleton = () => (
@@ -80,8 +80,19 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         }
     }
     
+    const getPostUrl = () => {
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        let path = '';
+        switch(post.type) {
+            case 'long-video': path = `/watch/${post.id}`; break;
+            case 'reel': path = `/reels`; break; // A specific reel link might be better in the future
+            default: path = `/post/${post.id}`; break;
+        }
+        return `${origin}${path}`;
+    };
+
     const handleNativeShare = async () => {
-        const postUrl = `${window.location.origin}/post/${post.id}`;
+        const postUrl = getPostUrl();
         const shareData = {
             title: `Check out this post from @${post.authorUsername}`,
             text: post.textContent?.substring(0, 100) || `A post from RuroWorld`,
@@ -93,16 +104,20 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                 await navigator.share(shareData);
             } catch (err) {
                 console.error("Share failed:", err);
-                // Fallback to copying link if sharing fails (e.g., permission denied)
                 navigator.clipboard.writeText(postUrl);
-                toast({ title: "Sharing failed. Link copied to clipboard!"});
+                toast({ title: "Link copied to clipboard!"});
             }
         } else {
-            // Fallback for browsers that don't support navigator.share
             navigator.clipboard.writeText(postUrl);
             toast({ title: "Link copied to clipboard!"});
         }
     };
+    
+    const handleCopyLink = () => {
+        const postUrl = getPostUrl();
+        navigator.clipboard.writeText(postUrl);
+        toast({ title: "Link copied to clipboard!"});
+    }
 
 
     const filteredFollowers = followers.filter(f => 
@@ -150,9 +165,14 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                             Send ({selectedUsers.length})
                         </Button>
                     </div>
-                    <Button onClick={handleNativeShare} size="lg" variant="secondary" className="w-full">
-                        <Share2 className="mr-2 h-5 w-5" /> Share link via other apps
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button onClick={handleNativeShare} size="lg" variant="secondary" className="flex-1">
+                            <Share2 className="mr-2 h-5 w-5" /> Share via...
+                        </Button>
+                        <Button onClick={handleCopyLink} size="lg" variant="outline" className="flex-1">
+                             <Copy className="mr-2 h-5 w-5" /> Copy Link
+                        </Button>
+                    </div>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

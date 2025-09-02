@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import Image from "next/image";
@@ -11,7 +10,7 @@ import type { Post, UserData, Product } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
@@ -35,11 +34,14 @@ const PostGridSkeleton = () => (
 
 const PostGrid = ({ items, type = 'post', pinnedPostId }: { items: Post[], type?: 'post' | 'reel', pinnedPostId?: string | null }) => {
     
-    const sortedItems = items.sort((a, b) => {
-        if (a.id === pinnedPostId) return -1;
-        if (b.id === pinnedPostId) return 1;
-        return 0;
-    });
+    const sortedItems = useMemo(() => {
+        return [...items].sort((a, b) => {
+            if (a.id === pinnedPostId) return -1;
+            if (b.id === pinnedPostId) return 1;
+            // Fallback to sorting by date if not pinned
+            return (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0);
+        });
+    }, [items, pinnedPostId]);
 
     return (
         <div className={cn("grid grid-cols-3 gap-0.5 sm:gap-1", type === 'reel' && 'sm:gap-0.5')}>
@@ -168,7 +170,6 @@ export default function ProfilePage() {
     const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), where("isArchived", "==", false));
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-      postsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
       setUserPosts(postsData);
       setLoadingData(false);
     });
@@ -230,8 +231,8 @@ export default function ProfilePage() {
 
   const canViewProfile = profileUser && (!profileUser.isPrivate || isFollowing || isOwnProfile);
   
-  const publicPosts = userPosts.filter(p => p.type !== 'reel');
-  const reels = userPosts.filter(p => p.type === 'reel');
+  const publicPosts = useMemo(() => userPosts.filter(p => p.type !== 'reel'), [userPosts]);
+  const reels = useMemo(() => userPosts.filter(p => p.type === 'reel'), [userPosts]);
   const postsCount = publicPosts.length;
 
   const handleLogout = async () => {

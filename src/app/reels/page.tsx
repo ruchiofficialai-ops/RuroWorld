@@ -306,72 +306,56 @@ export default function ReelsPage() {
     const [followingState, setFollowingState] = useState<Map<string, boolean>>(new Map());
     const [loading, setLoading] = useState(true);
 
-    const fetchFollowing = useCallback(async () => {
-        if (!user) return;
-        const followedUsers = await getFollowing(user.uid);
-        const followingMap = new Map<string, boolean>();
-        followedUsers.forEach(u => followingMap.set(u.uid, true));
-        setFollowingState(followingMap);
-    }, [user]);
-
-    const fetchReelsForYou = useCallback(async () => {
-        setLoading(true);
-        try {
-            const q = query(
-                collection(db, 'posts'),
-                where('type', '==', 'reel'),
-                orderBy('createdAt', 'desc'),
-                limit(30)
-            );
-            const snapshot = await getDocs(q);
-            const newReels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            setAllReels(shuffleArray(newReels));
-        } catch (error) {
-            console.error("Error fetching 'For You' reels:", error);
-        }
-        setLoading(false);
+    const handleFollowToggle = useCallback((authorId: string, isFollowing: boolean) => {
+        setFollowingState(prev => new Map(prev).set(authorId, isFollowing));
     }, []);
 
-    const fetchFollowingReels = useCallback(async () => {
-        const followingIds = Array.from(followingState.keys()).filter(id => followingState.get(id));
-        if (followingIds.length === 0) {
-             setFollowingReels([]);
-             setLoading(false);
-            return;
-        }
+    useEffect(() => {
+        if (!user) return;
         setLoading(true);
-        try {
-            const q = query(
-                collection(db, 'posts'),
-                where('type', '==', 'reel'),
-                where('authorId', 'in', followingIds),
-                orderBy('createdAt', 'desc'),
-                limit(30)
-            );
-            const snapshot = await getDocs(q);
-            const newReels = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            setFollowingReels(newReels);
-        } catch (error) {
-            console.error("Error fetching 'Following' reels:", error);
-        }
-        setLoading(false);
-    }, [followingState]);
+        const fetchInitialData = async () => {
+            try {
+                // Fetch following status first
+                const followedUsers = await getFollowing(user.uid);
+                const followingMap = new Map<string, boolean>();
+                followedUsers.forEach(u => followingMap.set(u.uid, true));
+                setFollowingState(followingMap);
+    
+                // Fetch 'For You' reels
+                const forYouQuery = query(
+                    collection(db, 'posts'),
+                    where('type', '==', 'reel'),
+                    orderBy('createdAt', 'desc'),
+                    limit(30)
+                );
+                const forYouSnapshot = await getDocs(forYouQuery);
+                const newForYouReels = forYouSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+                setAllReels(shuffleArray(newForYouReels));
 
-
-    useEffect(() => {
-        fetchFollowing();
-        fetchReelsForYou();
-    }, [fetchFollowing, fetchReelsForYou]);
-
-    useEffect(() => {
-        if (activeTab === 'following') {
-            fetchFollowingReels();
-        }
-    }, [activeTab, fetchFollowingReels]);
-
-    const handleFollowToggle = (authorId: string, isFollowing: boolean) => {
-        setFollowingState(prev => new Map(prev).set(authorId, isFollowing));
-    };
+                // Fetch 'Following' reels if there are followed users
+                if (followedUsers.length > 0) {
+                    const followingIds = followedUsers.map(u => u.uid);
+                    const followingQuery = query(
+                        collection(db, 'posts'),
+                        where('type', '==', 'reel'),
+                        where('authorId', 'in', followingIds),
+                        orderBy('createdAt', 'desc'),
+                        limit(30)
+                    );
+                    const followingSnapshot = await getDocs(followingQuery);
+                    const newFollowingReels = followingSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+                    setFollowingReels(newFollowingReels);
+                } else {
+                    setFollowingReels([]);
+                }
+            } catch (error) {
+                console.error("Error fetching reels data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchInitialData();
+    }, [user]);
 
     const currentReels = useMemo(() => {
         return activeTab === 'following' ? followingReels : allReels;
@@ -404,5 +388,3 @@ export default function ReelsPage() {
         </div>
     );
 }
-
-    
