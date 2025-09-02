@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithRedirect, getRedirectResult } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithRedirect, getRedirectResult, type User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { addAccount, getAccounts } from '@/lib/account-switcher';
 import type { UserData } from '@/types';
 
 export default function LoginPage() {
-  const { user, userData, loading } = useUser();
+  const { user, userData, loading: userLoading } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
@@ -25,48 +25,22 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
-  const [authLoading, setAuthLoading] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true); // Start as true to handle redirect check
 
   const isSwitching = searchParams.get('switch') === 'true';
-
-  // This effect handles the result from Google's redirect sign-in
-  useEffect(() => {
-    const handleRedirectResult = async () => {
-        setAuthLoading(true);
-        try {
-            const result = await getRedirectResult(auth);
-            if (result) {
-                 if(isSwitching) {
-                    const existingAccounts = getAccounts();
-                    if(existingAccounts.some(acc => acc.uid === result.user.uid)) {
-                        toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
-                        await auth.signOut();
-                        return;
-                    }
-                }
-                await handleAuthSuccess(result.user);
-            }
-        } catch (error: any) {
-            if (error.code !== 'auth/popup-closed-by-user') {
-                console.error('Error during Google sign-in:', error);
-                toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-            }
-        } finally {
-            setAuthLoading(false);
-        }
-    };
-    handleRedirectResult();
-  }, [isSwitching]);
-
-
-  useEffect(() => {
-    if (!loading && user && userData?.username && !isSwitching) {
-      router.replace('/');
-    }
-  }, [user, userData, loading, router, isSwitching]);
   
-  const handleAuthSuccess = async (firebaseUser: import("firebase/auth").User) => {
+  const handleAuthSuccess = useCallback(async (firebaseUser: FirebaseUser) => {
     if (firebaseUser) {
+        if(isSwitching) {
+            const existingAccounts = getAccounts();
+            if(existingAccounts.some(acc => acc.uid === firebaseUser.uid)) {
+                toast({ title: 'Account Already Added', description: 'This account is already in your list.', variant: 'destructive'});
+                await auth.signOut(); // Sign out the newly added user
+                router.push('/settings'); // Go back to settings
+                return;
+            }
+        }
+
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userSnap = await getDoc(userRef);
 
@@ -112,14 +86,39 @@ export default function LoginPage() {
         } else {
             router.push('/');
         }
-      }
-  }
+    }
+  }, [isSwitching, router, toast]);
+
+  // This effect handles the result from Google's redirect sign-in
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+        try {
+            const result = await getRedirectResult(auth);
+            if (result) {
+                await handleAuthSuccess(result.user);
+            }
+        } catch (error: any) {
+            if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+                console.error('Error during Google sign-in redirect:', error);
+                toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+            }
+        } finally {
+            setAuthLoading(false); // Stop loading AFTER redirect check is complete
+        }
+    };
+    handleRedirectResult();
+  }, [handleAuthSuccess]);
 
 
+  useEffect(() => {
+    if (!userLoading && user && userData?.username && !isSwitching) {
+      router.replace('/');
+    }
+  }, [user, userData, userLoading, router, isSwitching]);
+  
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    // Use signInWithRedirect for better compatibility with full-screen and other browser environments
     await signInWithRedirect(auth, provider);
   };
 
@@ -138,17 +137,6 @@ export default function LoginPage() {
           } else {
               userCredential = await signInWithEmailAndPassword(auth, email, password);
           }
-          
-          if(isSwitching) {
-              const existingAccounts = getAccounts();
-              if(existingAccounts.some(acc => acc.uid === userCredential.user.uid)) {
-                  toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
-                  await auth.signOut();
-                  setAuthLoading(false);
-                  return;
-              }
-          }
-          
           await handleAuthSuccess(userCredential.user);
 
       } catch (error: any) {
@@ -175,13 +163,20 @@ export default function LoginPage() {
       }
   }
   
-  if (user && userData?.username && !isSwitching) {
-    return <div className="flex items-center justify-center h-screen"><p>Redirecting...</p></div>;
+  if (authLoading || (userLoading && !isSwitching)) {
+    return (
+        <div className="flex items-center justify-center h-screen">
+            <Loader2 className="animate-spin h-8 w-8" />
+        </div>
+    );
   }
-  
-  // Show a loader if auth is in progress OR if initial user state is loading
-  if (authLoading || (loading && !isSwitching)) {
-    return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
+
+  if (user && userData?.username && !isSwitching) {
+    return (
+        <div className="flex items-center justify-center h-screen">
+            <p>Redirecting...</p>
+        </div>
+    );
   }
 
   return (
