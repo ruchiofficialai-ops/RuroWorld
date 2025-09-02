@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -29,8 +29,37 @@ export default function LoginPage() {
 
   const isSwitching = searchParams.get('switch') === 'true';
 
+  // This effect handles the result from Google's redirect sign-in
   useEffect(() => {
-    // If loading is finished and user is logged in (and has a username), redirect them.
+    const handleRedirectResult = async () => {
+        setAuthLoading(true);
+        try {
+            const result = await getRedirectResult(auth);
+            if (result) {
+                 if(isSwitching) {
+                    const existingAccounts = getAccounts();
+                    if(existingAccounts.some(acc => acc.uid === result.user.uid)) {
+                        toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
+                        await auth.signOut();
+                        return;
+                    }
+                }
+                await handleAuthSuccess(result.user);
+            }
+        } catch (error: any) {
+            if (error.code !== 'auth/popup-closed-by-user') {
+                console.error('Error during Google sign-in:', error);
+                toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+            }
+        } finally {
+            setAuthLoading(false);
+        }
+    };
+    handleRedirectResult();
+  }, [isSwitching]);
+
+
+  useEffect(() => {
     if (!loading && user && userData?.username && !isSwitching) {
       router.replace('/');
     }
@@ -44,7 +73,6 @@ export default function LoginPage() {
         let finalUserData: UserData;
 
         if (!userSnap.exists() || !userSnap.data()?.username) {
-            // New user, or existing user without a username, direct to username selection
             const initialData = {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
@@ -56,7 +84,6 @@ export default function LoginPage() {
             router.push('/choose-username');
             return;
         } else {
-          // Existing user - just update status
           finalUserData = userSnap.data() as UserData;
           const updates: { [key: string]: any } = { 
             status: 'online', 
@@ -74,7 +101,6 @@ export default function LoginPage() {
           await updateDoc(userRef, updates);
         }
         
-        // Add to account switcher list
         addAccount({
             uid: finalUserData.uid,
             displayName: finalUserData.displayName || finalUserData.username,
@@ -93,26 +119,8 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      
-      const existingAccounts = getAccounts();
-      if(isSwitching && existingAccounts.some(acc => acc.uid === result.user.uid)) {
-          toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
-          await auth.signOut(); // Sign out the newly signed-in user to avoid confusion
-          setAuthLoading(false);
-          return;
-      }
-      
-      await handleAuthSuccess(result.user);
-    } catch (error: any) {
-      if (error.code !== 'auth/popup-closed-by-user') {
-        console.error('Error during Google sign-in:', error);
-        toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-      }
-    } finally {
-        setAuthLoading(false);
-    }
+    // Use signInWithRedirect for better compatibility with full-screen and other browser environments
+    await signInWithRedirect(auth, provider);
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
@@ -135,7 +143,7 @@ export default function LoginPage() {
               const existingAccounts = getAccounts();
               if(existingAccounts.some(acc => acc.uid === userCredential.user.uid)) {
                   toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
-                  await auth.signOut(); // Sign out the newly signed-in user
+                  await auth.signOut();
                   setAuthLoading(false);
                   return;
               }
@@ -171,7 +179,8 @@ export default function LoginPage() {
     return <div className="flex items-center justify-center h-screen"><p>Redirecting...</p></div>;
   }
   
-  if (loading && !isSwitching) {
+  // Show a loader if auth is in progress OR if initial user state is loading
+  if (authLoading || (loading && !isSwitching)) {
     return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
   }
 
