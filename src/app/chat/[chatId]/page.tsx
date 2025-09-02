@@ -206,6 +206,7 @@ export default function ChatPage() {
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const autoReplySentRef = useRef(false);
 
     const isVaultChat = searchParams.get('vault') === 'true';
 
@@ -251,6 +252,29 @@ export default function ChatPage() {
             const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
             setMessages(msgs);
             setLoading(false);
+
+            // Auto-reply logic
+            if (!autoReplySentRef.current && msgs.length === 0 && otherUser) {
+                const source = searchParams.get('source');
+                let autoReplyText = '';
+
+                if (source === 'verification') {
+                    autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स हैं।";
+                } else if (source === 'premium') {
+                    autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। हमारी योजनाएं जल्द ही यहां उपलब्ध होंगी।";
+                }
+
+                if (autoReplyText) {
+                    autoReplySentRef.current = true; // Prevent multiple auto-replies
+                    sendMessage({
+                        chatId: chatDocId,
+                        senderId: otherUser.uid, // Sent FROM the admin
+                        receiverId: currentUser.uid, // Sent TO the current user
+                        text: autoReplyText,
+                    });
+                }
+            }
+
         });
 
         const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
@@ -266,7 +290,7 @@ export default function ChatPage() {
             unsubOtherBlock();
         }
         
-    }, [chatId, currentUser, router, isVaultChat]);
+    }, [chatId, currentUser, router, isVaultChat, searchParams, otherUser]);
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;

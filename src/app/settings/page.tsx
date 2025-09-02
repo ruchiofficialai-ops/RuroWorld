@@ -16,7 +16,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive, Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +24,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
-import { signOutFromAllDevices, sendPasswordReset } from "@/lib/firebase-actions";
+import { signOutFromAllDevices, sendPasswordReset, getUserByUsername } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -108,6 +108,7 @@ export default function SettingsPage() {
     const [isPrivate, setIsPrivate] = React.useState(userData?.isPrivate || false);
     const [ghostModeEnabled, setGhostModeEnabled] = React.useState(userData?.ghostModeEnabled || false);
     const [isSaving, setIsSaving] = React.useState(false);
+    const [isRedirecting, setIsRedirecting] = React.useState(false);
 
     React.useEffect(() => {
         if(userData) {
@@ -169,6 +170,22 @@ export default function SettingsPage() {
             setIsSaving(false);
         }
     };
+
+    const handleContactAdmin = async (source: 'premium' | 'verification') => {
+        setIsRedirecting(true);
+        try {
+            const adminUser = await getUserByUsername('ruroworld');
+            if (adminUser) {
+                router.push(`/chat/${adminUser.uid}?source=${source}`);
+            } else {
+                toast({ title: "Admin user not found", description: "Please try again later.", variant: "destructive" });
+            }
+        } catch (error) {
+            toast({ title: "Could not open chat", variant: "destructive" });
+        } finally {
+            setIsRedirecting(false);
+        }
+    };
     
     const handleComingSoon = (feature: string) => {
         toast({ title: "Coming Soon!", description: `The "${feature}" feature is under development.`})
@@ -214,7 +231,7 @@ export default function SettingsPage() {
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {premiumPlans.map(plan => (
-                                <div key={plan.price} onClick={() => handleComingSoon('Premium Plans')} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
+                                <div key={plan.price} onClick={() => handleContactAdmin('premium')} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
                                      {plan.popular && <Badge variant="secondary" className="mb-2">Best Value</Badge>}
                                     <p className="font-bold">{plan.title}</p>
                                     <p className="text-2xl font-bold">₹{plan.price}</p>
@@ -243,7 +260,7 @@ export default function SettingsPage() {
                             <AccordionContent className="pl-4 pr-2 space-y-1">
                                <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
                                <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={() => handleComingSoon('Switch Account')} />
-                               <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={() => handleComingSoon('Request Verification')}/>
+                               <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={() => handleContactAdmin('verification')} disabled={isRedirecting} />
                             </AccordionContent>
                         </AccordionItem>
 
@@ -456,6 +473,7 @@ export default function SettingsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
+                                {isRedirecting && <div className="flex items-center justify-center p-2"><Loader2 className="animate-spin" /></div>}
                                 <SettingsItem icon={PowerOff} title="Deactivate Account (Temporary)" onClick={() => handleComingSoon('Deactivate Account')} />
                                 <SettingsItem icon={Trash2} title="Delete Account (Permanent)" onClick={() => handleComingSoon('Delete Account')} />
                                 <SettingsItem icon={LogOut} title="Logout" onClick={handleLogout}/>

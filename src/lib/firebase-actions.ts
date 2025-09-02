@@ -777,3 +777,15 @@ export async function signOutFromAllDevices(uid: string) {
 export async function sendPasswordReset(email: string) {
     await sendPasswordResetEmail(auth, email);
 }
+
+export async function getUserByUsername(username: string): Promise<UserData | null> {
+    const q = query(collection(db, 'users'), where('username', '==', username), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+
+    const userDoc = querySnapshot.docs[0];
+    return toSerializableObject(userDoc.data()) as UserData;
+}
