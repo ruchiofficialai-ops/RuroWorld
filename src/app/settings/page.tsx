@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -389,42 +388,6 @@ export default function SettingsPage() {
                                     ))}
                                   </div>
                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
-                        
-                        <AccordionItem value="security">
-                            <AccordionTrigger className="text-lg font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3">
-                                    <ShieldCheck className="h-5 w-5 text-primary"/> Account & Security
-                                </div>
-                            </AccordionTrigger>
-                             <AccordionContent className="pl-4 pr-2 space-y-1">
-                                <SettingsItem icon={Key} title="Change Password" onClick={handleChangePassword} />
-                                <SettingsItem icon={Archive} title="Archived Posts" description="View your archived posts" onClick={() => router.push('/settings/archive')} />
-                                <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" onClick={() => handleComingSoon('Two-Factor Authentication')} />
-                                <SettingsItem icon={History} title="Login Activity" onClick={() => handleComingSoon('Login Activity')} />
-                                <SettingsItem icon={UserX} title="Blocked Accounts" onClick={() => router.push('/settings/blocked')} />
-                                <SettingsItem asChild>
-                                    <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <button className="w-full">
-                                                <SettingsItem icon={Power} title="Logout from All Devices" />
-                                            </button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    This will sign you out from all other active sessions on web and mobile devices. You will have to log in again.
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={handleSignOutAll}>Continue</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                </SettingsItem>
                             </AccordionContent>
                         </AccordionItem>
 
