@@ -230,7 +230,32 @@ export default function ChatPage() {
         const userRef = doc(db, 'users', otherUserId);
         const unsubUser = onSnapshot(userRef, (docSnap) => {
              if (docSnap.exists()) {
-                setOtherUser(docSnap.data() as UserData);
+                const userData = docSnap.data() as UserData;
+                setOtherUser(userData);
+
+                 // Auto-reply logic moved inside here to access latest user data
+                 if (!autoReplySentRef.current && messages.length === 0) {
+                    const source = searchParams.get('source');
+                    let autoReplyText = '';
+
+                    if (source === 'verification') {
+                        autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स हैं।";
+                    } else if (source === 'premium') {
+                        autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। हमारी योजनाएं जल्द ही यहां उपलब्ध होंगी।";
+                    }
+
+                    if (autoReplyText) {
+                        const chatDocIdForReply = [currentUser.uid, userData.uid].sort().join('_');
+                        autoReplySentRef.current = true; // Prevent multiple auto-replies
+                        sendMessage({
+                            chatId: chatDocIdForReply,
+                            senderId: userData.uid, // Sent FROM the admin
+                            receiverId: currentUser.uid, // Sent TO the current user
+                            text: autoReplyText,
+                        });
+                    }
+                }
+
             } else {
                  router.push('/inbox');
             }
@@ -252,29 +277,6 @@ export default function ChatPage() {
             const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
             setMessages(msgs);
             setLoading(false);
-
-            // Auto-reply logic
-            if (!autoReplySentRef.current && msgs.length === 0 && otherUser) {
-                const source = searchParams.get('source');
-                let autoReplyText = '';
-
-                if (source === 'verification') {
-                    autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स हैं।";
-                } else if (source === 'premium') {
-                    autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। हमारी योजनाएं जल्द ही यहां उपलब्ध होंगी।";
-                }
-
-                if (autoReplyText) {
-                    autoReplySentRef.current = true; // Prevent multiple auto-replies
-                    sendMessage({
-                        chatId: chatDocId,
-                        senderId: otherUser.uid, // Sent FROM the admin
-                        receiverId: currentUser.uid, // Sent TO the current user
-                        text: autoReplyText,
-                    });
-                }
-            }
-
         });
 
         const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
@@ -290,7 +292,7 @@ export default function ChatPage() {
             unsubOtherBlock();
         }
         
-    }, [chatId, currentUser, router, isVaultChat, searchParams, otherUser]);
+    }, [chatId, currentUser, router, isVaultChat, searchParams]);
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
@@ -604,3 +606,5 @@ export default function ChatPage() {
         </div>
     );
 }
+
+    
