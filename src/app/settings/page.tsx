@@ -16,7 +16,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive, Loader2
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive, Loader2, Eye
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 const SettingsItem = ({
@@ -107,6 +108,7 @@ export default function SettingsPage() {
     
     const [isPrivate, setIsPrivate] = React.useState(userData?.isPrivate || false);
     const [ghostModeEnabled, setGhostModeEnabled] = React.useState(userData?.ghostModeEnabled || false);
+    const [defaultPostVisibility, setDefaultPostVisibility] = React.useState(userData?.defaultPostVisibility || 'public');
     const [isSaving, setIsSaving] = React.useState(false);
     const [isRedirecting, setIsRedirecting] = React.useState(false);
 
@@ -114,6 +116,7 @@ export default function SettingsPage() {
         if(userData) {
             setIsPrivate(userData.isPrivate || false);
             setGhostModeEnabled(userData.ghostModeEnabled || false);
+            setDefaultPostVisibility(userData.defaultPostVisibility || 'public');
         }
     }, [userData]);
 
@@ -144,18 +147,20 @@ export default function SettingsPage() {
         toast({ title: "Logged out successfully" });
     };
     
-    const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled', value: boolean) => {
+    const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled' | 'defaultPostVisibility', value: boolean | string) => {
         if (!user) return;
         setIsSaving(true);
 
         const originalState: { [key: string]: any } = {
             isPrivate,
             ghostModeEnabled,
+            defaultPostVisibility,
         };
         
         // Optimistically update UI
-        if(key === 'isPrivate') setIsPrivate(value);
-        if(key === 'ghostModeEnabled') setGhostModeEnabled(value);
+        if(key === 'isPrivate') setIsPrivate(value as boolean);
+        if(key === 'ghostModeEnabled') setGhostModeEnabled(value as boolean);
+        if(key === 'defaultPostVisibility') setDefaultPostVisibility(value as string);
 
         try {
             const userRef = doc(db, 'users', user.uid);
@@ -166,6 +171,7 @@ export default function SettingsPage() {
             // Revert on error
             if(key === 'isPrivate') setIsPrivate(originalState.isPrivate);
             if(key === 'ghostModeEnabled') setGhostModeEnabled(originalState.ghostModeEnabled);
+            if(key === 'defaultPostVisibility') setDefaultPostVisibility(originalState.defaultPostVisibility);
         } finally {
             setIsSaving(false);
         }
@@ -360,6 +366,27 @@ export default function SettingsPage() {
                                     description="Hide your online status and view stories anonymously."
                                     control={<Switch checked={ghostModeEnabled} onCheckedChange={(checked) => handleToggleSetting('ghostModeEnabled', checked)} disabled={isSaving || !userData?.isPremium} />}
                                     disabled={!userData?.isPremium}
+                                />
+                                 <SettingsItem 
+                                    icon={Eye} 
+                                    title="Default Post Visibility"
+                                    description="Choose who can see your new posts by default."
+                                    control={
+                                        <Select 
+                                            value={defaultPostVisibility} 
+                                            onValueChange={(value) => handleToggleSetting('defaultPostVisibility', value)}
+                                            disabled={isSaving}
+                                        >
+                                            <SelectTrigger className="w-[180px]">
+                                                <SelectValue placeholder="Select visibility" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="public">Everyone</SelectItem>
+                                                <SelectItem value="followers">Followers</SelectItem>
+                                                <SelectItem value="close_friends">Close Friends</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    }
                                 />
                                 <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={() => handleComingSoon('Story Controls')}/>
                                 <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={() => handleComingSoon('Post Controls')}/>
