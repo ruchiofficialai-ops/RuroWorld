@@ -314,7 +314,7 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
       if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
       if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
     
-      const allParticipants = isGroupChat ? participantIds : [senderId, receiverId];
+      const allParticipants = isGroupChat && participantIds ? participantIds : [senderId, receiverId];
 
       batch.set(chatRef, {
           participants: allParticipants,
@@ -626,6 +626,55 @@ export async function toggleOwnerStatus(adminUserId: string, targetUserId: strin
         });
     });
 }
+
+export async function toggleVerifiedStatus(adminUserId: string, targetUserId: string) {
+    return runTransaction(db, async (transaction) => {
+        const adminUserRef = doc(db, 'users', adminUserId);
+        const adminUserSnap = await transaction.get(adminUserRef);
+
+        if (!adminUserSnap.exists() || !adminUserSnap.data().isOwner) {
+            throw new Error("You do not have permission to perform this action.");
+        }
+        
+        const targetUserRef = doc(db, 'users', targetUserId);
+        const targetUserSnap = await transaction.get(targetUserRef);
+
+        if (!targetUserSnap.exists()) {
+            throw new Error("Target user not found.");
+        }
+
+        const isCurrentlyVerified = targetUserSnap.data().isVerified === true;
+        
+        transaction.update(targetUserRef, {
+            isVerified: !isCurrentlyVerified
+        });
+    });
+}
+
+export async function togglePremiumStatus(adminUserId: string, targetUserId: string) {
+    return runTransaction(db, async (transaction) => {
+        const adminUserRef = doc(db, 'users', adminUserId);
+        const adminUserSnap = await transaction.get(adminUserRef);
+
+        if (!adminUserSnap.exists() || !adminUserSnap.data().isOwner) {
+            throw new Error("You do not have permission to perform this action.");
+        }
+        
+        const targetUserRef = doc(db, 'users', targetUserId);
+        const targetUserSnap = await transaction.get(targetUserRef);
+
+        if (!targetUserSnap.exists()) {
+            throw new Error("Target user not found.");
+        }
+
+        const isCurrentlyPremium = targetUserSnap.data().isPremium === true;
+        
+        transaction.update(targetUserRef, {
+            isPremium: !isCurrentlyPremium
+        });
+    });
+}
+
 
 export async function sendStoryComment(fromUserId: string, toUserId: string, storyId: string, comment: string) {
   const chatId = [fromUserId, toUserId].sort().join('_');

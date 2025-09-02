@@ -14,11 +14,21 @@ interface VerifiedTickProps {
 export function VerifiedTick({ user, className }: VerifiedTickProps) {
     if (user.isOwner) {
         return (
-            <span className={cn("golden-tick-container", className)}>
-                <CheckCircle2
-                    className="h-5 w-5 text-yellow-500 fill-yellow-300 golden-tick-icon"
-                    aria-label="Owner"
+            <span className={cn("inline-flex items-center gap-1", className)}>
+                <span className="golden-tick-container">
+                    <CheckCircle2
+                        className="h-5 w-5 text-yellow-500 fill-yellow-300 golden-tick-icon"
+                        aria-label="Owner"
+                    />
+                </span>
+                 <CheckCircle2 
+                    className="h-4 w-4 text-sky-500 fill-sky-200" 
+                    aria-label="Verified"
                 />
+                 <Star 
+                    className="h-4 w-4 text-pink-500 fill-pink-300"
+                    aria-label="Premium Member"
+                 />
             </span>
         );
     }

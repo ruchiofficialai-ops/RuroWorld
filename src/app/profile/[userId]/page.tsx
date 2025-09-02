@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert } from "lucide-react";
 import type { Post, UserData, Product } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -16,13 +16,15 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import { followUser, unfollowUser, cancelFollowRequest, getNewUsers } from "@/lib/firebase-actions";
+import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { UserCard } from "@/components/user-card";
-import { VerifiedTick } from "@/components/verified-tick";
+import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -97,9 +99,10 @@ const SuggestedUsersSkeleton = () => (
 )
 
 export default function ProfilePage() {
-  const { user: currentUser, loading: userLoading } = useUser();
+  const { user: currentUser, userData: currentUserData, loading: userLoading } = useUser();
   const router = useRouter();
   const paramsFromHook = useParams();
+  const { toast } = useToast();
 
   const [profileUser, setProfileUser] = useState<UserData | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
@@ -280,6 +283,47 @@ export default function ProfilePage() {
     }
   };
 
+  const handleAdminAction = async (action: 'owner' | 'verified' | 'premium') => {
+      if (!currentUserData?.isOwner || !profileUser) return;
+      
+      let promise;
+      let status;
+      let type;
+      
+      switch(action) {
+          case 'owner':
+              promise = toggleOwnerStatus(currentUser.uid, profileUser.uid);
+              status = profileUser.isOwner ? 'revoked' : 'granted';
+              type = 'Golden Tick';
+              break;
+          case 'verified':
+              promise = toggleVerifiedStatus(currentUser.uid, profileUser.uid);
+              status = profileUser.isVerified ? 'revoked' : 'granted';
+              type = 'Blue Tick';
+              break;
+          case 'premium':
+              promise = togglePremiumStatus(currentUser.uid, profileUser.uid);
+              status = profileUser.isPremium ? 'revoked' : 'granted';
+              type = 'Premium Badge';
+              break;
+      }
+
+      try {
+          await promise;
+          toast({
+              title: 'Success!',
+              description: `${type} for @${profileUser.username} has been ${status}.`,
+          });
+      } catch (error: any) {
+          console.error(`Error toggling ${action} status:`, error);
+          toast({
+              title: 'Action Failed',
+              description: error.message || 'Could not update user status.',
+              variant: 'destructive',
+          });
+      }
+  };
+
 
   if (userLoading || !profileUser || !profileUser.username) {
     return (
@@ -337,6 +381,8 @@ export default function ProfilePage() {
          </Button>
       )
   }
+  
+  const showOwnerActions = currentUserData?.isOwner && !isOwnProfile;
 
   return (
     <>
@@ -384,6 +430,29 @@ export default function ProfilePage() {
                     </>
                 )}
                 <Button variant="ghost" size="icon" className="w-8 h-8" onClick={handleToggleSuggestedUsers}><UserPlus className="h-5 w-5" /></Button>
+                 {showOwnerActions && (
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                           <Button variant="outline" size="icon" className="w-8 h-8">
+                                <ShieldAlert className="h-5 w-5 text-destructive"/>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                            <DropdownMenuItem onClick={() => handleAdminAction('owner')}>
+                                <GoldenTickRevokeIcon className="text-yellow-500" />
+                                <span>{profileUser.isOwner ? 'Revoke Golden Tick' : 'Grant Golden Tick'}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleAdminAction('verified')}>
+                                <CheckCircle className="mr-2 h-4 w-4 text-sky-500"/>
+                                <span>{profileUser.isVerified ? 'Revoke Blue Tick' : 'Grant Blue Tick'}</span>
+                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => handleAdminAction('premium')}>
+                                <Star className="mr-2 h-4 w-4 text-pink-500"/>
+                                <span>{profileUser.isPremium ? 'Revoke Premium' : 'Grant Premium'}</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                 )}
             </div>
           </div>
           
