@@ -76,7 +76,7 @@ const config: Config = {
             transform: 'translateX(100%)',
           },
         },
-        'bubble': {
+        'bubble-rise': {
             '0%': {
                 transform: 'translateY(0) rotate(0deg)',
                 opacity: '1',
@@ -93,7 +93,7 @@ const config: Config = {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
         'shimmer': 'shimmer 2s infinite',
-        'bubble': 'bubble 25s linear infinite',
+        'bubble': 'bubble-rise 25s linear infinite',
       },
     },
   },
