@@ -174,7 +174,7 @@ service cloud.firestore {
     match /chats/{chatId} {
       allow read, write: if request.auth.uid in resource.data.participants;
       match /messages/{messageId} {
-         allow read, write: if request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+         allow read, write: if get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
     }
 
@@ -246,31 +246,5 @@ service firebase.storage {
   }
 }
 ```
----
-## **महत्वपूर्ण: डोमेन प्राधिकरण त्रुटि को ठीक करें (Fix for Domain Authorization Error)**
-
-यदि आपको लॉग-इन करते समय `auth/unauthorized-domain` जैसी कोई त्रुटि मिलती है, तो इसका मतलब है कि आपके ऐप का होस्टिंग डोमेन Firebase में अधिकृत नहीं है। इसे ठीक करने के लिए:
-
-### **1. अपने ऐप का URL कॉपी करें**
-अपने ब्राउज़र के **एड्रेस बार (Address Bar)** से अपने ऐप का पूरा URL कॉपी करें। **यह वह टैब या विंडो है जिसमें आपका RuroWorld ऐप चल रहा है (लाइव प्रीव्यू), न कि यह स्टूडियो जहाँ आप मुझसे बात कर रहे हैं।**
-
-यह कुछ ऐसा दिख सकता है:
-- `your-app-name.web.app`
-- `your-app-name.firebaseapp.com`
-- `12345-abcde-....web.app`
-- `6000-firebase-studio-....cloudworkstations.dev`
-
-### **2. Firebase कंसोल में डोमेन जोड़ें**
-1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
-2.  **Build > Authentication** पर क्लिक करें।
-3.  ऊपर **Settings** टैब पर जाएँ।
-4.  **Authorized domains** पर क्लिक करें।
-5.  **Add domain** पर क्लिक करें और अपने ऐप का URL (जो आपने चरण 1 में कॉपी किया था) का केवल **डोमेन वाला हिस्सा** पेस्ट करें। (उदाहरण: `6000-firebase-studio-....cloudworkstations.dev`)
-6.  **Add** पर क्लिक करें।
-
-यह करने के बाद लॉग-इन की समस्या ठीक हो जाएगी और अपलोड भी सही से काम करेगा।
-
 
 इन चरणों को पूरा करने के बाद, आपकी अपलोड की समस्या **100% हल हो जाएगी**।
-
-      
