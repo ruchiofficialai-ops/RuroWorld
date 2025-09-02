@@ -27,7 +27,9 @@ export default function ShayariCategoriesPage() {
   return (
     <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
        <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Shayari Categories</h1>
+          <h1 className="text-4xl sm:text-5xl font-bold font-headline bg-gradient-to-r from-primary to-accent text-transparent bg-clip-text">
+            Shayari Zone
+          </h1>
           <p className="mt-2 text-base sm:text-lg text-muted-foreground">
             Explore poetry based on your mood and interest.
           </p>
