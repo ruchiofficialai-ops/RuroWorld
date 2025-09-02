@@ -384,6 +384,8 @@ export default function SettingsPage() {
                                <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
                                <AccountSwitcherDialog />
                                <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={() => handleContactAdmin('verification')} disabled={isRedirecting} />
+                               <SettingsItem icon={Archive} title="Archived Posts" description="View posts you've archived" onClick={() => router.push('/settings/archive')} />
+                               <SettingsItem icon={UserX} title="Blocked Accounts" description="Manage accounts you've blocked" onClick={() => router.push('/settings/blocked')} />
                             </AccordionContent>
                         </AccordionItem>
 
@@ -465,10 +467,10 @@ export default function SettingsPage() {
                                         </Select>
                                     }
                                 />
-                                <SettingsItem icon={Clapperboard} title="Story Controls" description="Manage who can view and reply." onClick={() => handleComingSoon('Story Controls')}/>
-                                <SettingsItem icon={MessageCircle} title="Post Controls" description="Hide like counts, manage comments." onClick={() => handleComingSoon('Post Controls')}/>
-                                <SettingsItem icon={EyeOff} title="Muted Accounts" description="Manage accounts you've muted." onClick={() => handleComingSoon('Muted Accounts')}/>
-                                <SettingsItem icon={UserX} title="Restricted Accounts" description="Limit interactions from certain users." onClick={() => handleComingSoon('Restricted Accounts')}/>
+                                <SettingsItem icon={Key} title="Change Password" description="Send a password reset email." onClick={handleChangePassword}/>
+                                <SettingsItem icon={Fingerprint} title="Two-Factor Authentication" description="Add an extra layer of security." onClick={() => handleComingSoon('2FA')} />
+                                <SettingsItem icon={History} title="Login Activity" description="See where you're logged in." onClick={() => handleComingSoon('Login Activity')} />
+                                <SettingsItem icon={Power} title="Logout from all devices" description="Sign out from all other sessions." onClick={handleSignOutAll} />
                             </AccordionContent>
                         </AccordionItem>
 
@@ -515,34 +517,6 @@ export default function SettingsPage() {
                                 <SettingsItem icon={Wifi} title="Data Saver Mode" description="Reduces data usage on mobile networks." control={<Switch />} />
                                  <SettingsItem icon={PlayCircle} title="Auto-Play Videos" description="Control when videos start playing." onClick={() => handleComingSoon('Auto-Play Videos')} />
                                 <SettingsItem icon={DownloadCloud} title="Download Your Data" description="Get a backup of your posts and messages." onClick={() => handleComingSoon('Download Your Data')}/>
-                            </AccordionContent>
-                        </AccordionItem>
-
-                        <AccordionItem value="creator">
-                             <AccordionTrigger className="text-lg font-semibold hover:no-underline">
-                                <div className="flex items-center gap-3">
-                                    <Milestone className="h-5 w-5 text-primary"/> Creator Tools
-                                </div>
-                            </AccordionTrigger>
-                             <AccordionContent className="pl-4 pr-2 space-y-4 pt-4">
-                                <SettingsItem icon={BarChart} title="Analytics & Insights" description="Track your ad views and performance." onClick={() => handleComingSoon('Analytics')} />
-                                <SettingsItem icon={Megaphone} title="Ad Preferences" description="Manage your ad experience." onClick={() => handleComingSoon('Ad Preferences')} />
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle className="text-md">Monetization</CardTitle>
-                                        <CardDescription>Earn money from ads shown on your videos.</CardDescription>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <h5 className="font-semibold text-sm mb-2">Earning Rules:</h5>
-                                        <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1">
-                                            <li>You earn 1 paisa for every full ad view on your videos.</li>
-                                            <li>Half-watched ads do not count towards earnings.</li>
-                                            <li>Minimum payout amount is ₹6,000.</li>
-                                            <li>Payouts are processed automatically on the 28th of the next month.</li>
-                                        </ul>
-                                        <Button className="w-full mt-4" onClick={() => handleComingSoon('Monetization')}>Check Eligibility & Earnings</Button>
-                                    </CardContent>
-                                </Card>
                             </AccordionContent>
                         </AccordionItem>
 
@@ -634,7 +608,7 @@ export default function SettingsPage() {
                 <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isActionLoading}>
-                     {isAction_loading ? <Loader2 className="animate-spin" /> : "Delete Permanently"}
+                     {isActionLoading ? <Loader2 className="animate-spin" /> : "Delete Permanently"}
                 </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
