@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { getFollowers, sendMessage } from '@/lib/firebase-actions';
 import type { UserData } from '@/types';
@@ -35,6 +35,7 @@ const UserListSkeleton = () => (
 
 export default function CreateGroupPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { user: currentUser, userData: currentUserData } = useUser();
     const { toast } = useToast();
     
@@ -43,6 +44,13 @@ export default function CreateGroupPage() {
     const [groupName, setGroupName] = useState('');
     const [loading, setLoading] = useState(true);
     const [isCreating, setIsCreating] = useState(false);
+
+    useEffect(() => {
+        const source = searchParams.get('source');
+        if (source === 'dare') {
+            setGroupName('Dare Game');
+        }
+    }, [searchParams]);
 
     useEffect(() => {
         if (!currentUser) return;
