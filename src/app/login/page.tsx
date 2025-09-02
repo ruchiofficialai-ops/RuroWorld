@@ -92,6 +92,7 @@ export default function LoginPage() {
   // This effect handles the result from Google's redirect sign-in
   useEffect(() => {
     const handleRedirectResult = async () => {
+        setAuthLoading(true);
         try {
             const result = await getRedirectResult(auth);
             if (result) {
@@ -107,7 +108,7 @@ export default function LoginPage() {
         }
     };
     handleRedirectResult();
-  }, [handleAuthSuccess]);
+  }, [handleAuthSuccess, toast]);
 
 
   useEffect(() => {
@@ -144,13 +145,19 @@ export default function LoginPage() {
          
          let errorMessage = 'An unexpected error occurred.';
          if (isSigningUp) {
-            errorMessage = error.code === 'auth/email-already-in-use' 
-                ? 'This email is already in use. Please sign in or use a different email.'
-                : 'Could not create account. Please try again.';
+            if (error.code === 'auth/email-already-in-use') {
+                errorMessage = 'This email is already in use. Please sign in or use a different email.';
+            } else if (error.code === 'auth/weak-password') {
+                errorMessage = 'Password should be at least 6 characters.';
+            } else {
+                 errorMessage = 'Could not create account. Please try again.';
+            }
          } else {
-            errorMessage = error.code === 'auth/invalid-credential'
-                ? 'Invalid email or password. Please check your credentials or sign up.'
-                : 'Could not sign in. Please check your credentials.';
+            if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+                errorMessage = 'Invalid email or password. Please check your credentials or sign up.';
+            } else {
+                errorMessage = 'Could not sign in. Please check your credentials.';
+            }
          }
 
          toast({ 
@@ -172,6 +179,7 @@ export default function LoginPage() {
   }
 
   if (user && userData?.username && !isSwitching) {
+    // This case might not be hit often due to the effect above, but it's a good fallback.
     return (
         <div className="flex items-center justify-center h-screen">
             <p>Redirecting...</p>
