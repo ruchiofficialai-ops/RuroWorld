@@ -68,7 +68,7 @@ const BottomNavBar = memo(() => {
     }
     const newCount = navClickCount + 1;
     setNavClickCount(newCount);
-    if(newCount === 5) {
+    if(newCount === 3) {
         router.push('/prank');
         setNavClickCount(0);
     }
@@ -342,7 +342,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, router]);
   
-  const noLayoutPages = ['/login', '/choose-username', '/ai-friend', '/prank'];
+  const noLayoutPages = ['/login', '/choose-username', '/ai-friend', '/prank', '/love-meter'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/') || pathname.startsWith('/create/story')) {
     return <>{children}</>;
   }

@@ -211,7 +211,7 @@ export default function Home() {
   const handleInboxClick = () => {
     const newCount = inboxClickCount + 1;
     setInboxClickCount(newCount);
-    if (newCount === 5) {
+    if (newCount === 3) {
       router.push('/leaderboard');
       setInboxClickCount(0);
     } else {

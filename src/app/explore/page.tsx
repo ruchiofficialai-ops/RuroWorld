@@ -201,7 +201,7 @@ export default function ExplorePage() {
     const newCount = clickCount + 1;
     setClickCount(newCount);
 
-    if (newCount === 5) {
+    if (newCount === 3) {
       router.push('/love-meter');
       setClickCount(0); // Reset after navigation
     } else {
