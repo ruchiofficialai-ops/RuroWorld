@@ -34,13 +34,39 @@ const UserListSkeleton = () => (
 const ChatListItem = memo(({ chat }: { chat: Chat }) => {
     const { user: currentUser } = useUser();
     const router = useRouter();
-    if (!chat.otherUser) return null;
 
     const timeAgo = chat.lastMessageTimestamp
         ? formatDistanceToNow(chat.lastMessageTimestamp.toDate(), { addSuffix: true })
         : '';
     
-    const lastMessagePrefix = chat.lastMessageSenderId === currentUser?.uid ? 'You: ' : '';
+    let lastMessagePrefix = '';
+    if (chat.lastMessageSenderId) {
+        lastMessagePrefix = chat.lastMessageSenderId === currentUser?.uid ? 'You: ' : '';
+    }
+
+    // Handle Group Chat
+    if (chat.isGroup) {
+        return (
+            <div onClick={() => router.push(`/chat/${chat.id}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-12 w-12">
+                        <AvatarImage src={chat.groupAvatar || undefined} />
+                        <AvatarFallback><Users /></AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 overflow-hidden">
+                        <div className="flex justify-between items-start">
+                            <p className="font-bold">{chat.groupName || 'Group Chat'}</p>
+                            <p className="text-xs text-muted-foreground flex-shrink-0">{timeAgo}</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground truncate">{lastMessagePrefix}{chat.lastMessage}</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+    
+    // Handle 1-on-1 Chat
+    if (!chat.otherUser) return null;
 
     return (
         <div onClick={() => router.push(`/chat/${chat.otherUser!.uid}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
@@ -87,7 +113,21 @@ export default function InboxPage() {
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
             let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
                 const chatData = d.data();
+                
+                if(chatData.isGroup) {
+                    return {
+                        id: d.id,
+                        ...chatData
+                    } as Chat;
+                }
+
                 const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
+                
+                if (!otherUserId) {
+                    // This could be a group chat document that wasn't properly marked, or a solo chat. Ignore for now.
+                    return null;
+                }
+
                 const otherUser = await getUser(otherUserId);
                 
                 return {
@@ -97,11 +137,14 @@ export default function InboxPage() {
                 } as Chat;
             }));
             
-            chatsData.sort((a, b) => 
+            // Filter out null values from failed lookups
+            let validChats = chatsData.filter(c => c !== null) as Chat[];
+
+            validChats.sort((a, b) => 
                 (b.lastMessageTimestamp?.toMillis() || 0) - (a.lastMessageTimestamp?.toMillis() || 0)
             );
             
-            setChats(chatsData.filter(c => c.otherUser));
+            setChats(validChats.filter(c => c.otherUser || c.isGroup));
             setLoadingChats(false);
         });
 

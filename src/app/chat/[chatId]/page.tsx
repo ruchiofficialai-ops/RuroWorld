@@ -5,10 +5,10 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
-import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore";
+import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
-import type { UserData, Comment as MessageType, Post } from "@/types";
+import type { UserData, Comment as MessageType, Post, Chat } from "@/types";
 import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -194,11 +194,11 @@ export default function ChatPage() {
     const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
+    const [chatData, setChatData] = useState<Chat | null>(null);
     const [messages, setMessages] = useState<MessageType[]>([]);
     const [newMessage, setNewMessage] = useState('');
     const [mediaFile, setMediaFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(true);
-    const [chatIdState, setChatIdState] = useState<string | null>(null);
     const [isBlockedByMe, setIsBlockedByMe] = useState(false);
     const [isBlockedByOther, setIsBlockedByOther] = useState(false);
     
@@ -226,77 +226,99 @@ export default function ChatPage() {
     useEffect(() => {
         if (!currentUser || !chatId) return;
         
-        const otherUserId = chatId as string;
-        
-        const userRef = doc(db, 'users', otherUserId);
-        const unsubUser = onSnapshot(userRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const userData = docSnap.data() as UserData;
-                setOtherUser(userData);
+        let unsubUser: (() => void) | null = null;
+        let unsubMessages: (() => void) | null = null;
+        let unsubMyBlock: (() => void) | null = null;
+        let unsubOtherBlock: (() => void) | null = null;
 
-                 // Auto-reply logic moved inside here to access latest user data
-                if (!autoReplySentRef.current && messages.length === 0) {
-                    const source = searchParams.get('source');
-                    let autoReplyText = '';
+        const setupChat = async () => {
+            const chatDocRef = doc(db, 'chats', chatId as string);
+            const chatSnap = await getDoc(chatDocRef);
+            
+            let otherUserId: string | undefined;
+            let currentChatId = chatId as string;
+            let currentChatPath: string;
 
-                    if (source === 'verification') {
-                        autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।";
-                    } else if (source === 'premium') {
-                        autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।";
-                    }
-
-                    if (autoReplyText) {
-                        const chatDocIdForReply = [currentUser.uid, userData.uid].sort().join('_');
-                        autoReplySentRef.current = true; // Prevent multiple auto-replies
-                        sendMessage({
-                            chatId: chatDocIdForReply,
-                            senderId: userData.uid, // Sent FROM the admin
-                            receiverId: currentUser.uid, // Sent TO the current user
-                            text: autoReplyText,
-                        });
-                    }
+            if (chatSnap.exists()) { // It's a group chat or 1-on-1 from /inbox
+                const data = chatSnap.data() as Chat;
+                setChatData(data);
+                if (data.isGroup) {
+                    currentChatPath = `chats/${currentChatId}/messages`;
+                } else {
+                    otherUserId = data.participants.find(p => p !== currentUser.uid);
+                    currentChatPath = `chats/${currentChatId}/messages`;
                 }
-
-            } else {
-                 router.push('/inbox');
+            } else { // It's a 1-on-1 chat navigated to directly via user ID
+                otherUserId = chatId as string;
+                currentChatId = [currentUser.uid, otherUserId].sort().join('_');
+                currentChatPath = `chats/${currentChatId}/messages`;
             }
-        });
 
-        const chatCollectionPath = isVaultChat 
-            ? `users/${currentUser.uid}/vault_chats/${otherUserId}/messages` 
-            : `chats/${[currentUser.uid, otherUserId].sort().join('_')}/messages`;
+            if (isVaultChat) {
+                otherUserId = chatId as string;
+                currentChatPath = `users/${currentUser.uid}/vault_chats/${otherUserId}/messages`;
+            }
 
-        const chatDocId = [currentUser.uid, otherUserId].sort().join('_');
-        setChatIdState(chatDocId);
+            if (otherUserId) {
+                const userRef = doc(db, 'users', otherUserId);
+                unsubUser = onSnapshot(userRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const userData = docSnap.data() as UserData;
+                        setOtherUser(userData);
+                        
+                         // Auto-reply logic
+                        if (!autoReplySentRef.current && messages.length === 0 && !isVaultChat) {
+                            const source = searchParams.get('source');
+                            let autoReplyText = '';
+                            if (source === 'verification') {
+                                autoReplyText = `नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।`;
+                            } else if (source === 'premium') {
+                                autoReplyText = `नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।`;
+                            }
 
-        const messagesQuery = query(
-            collection(db, chatCollectionPath),
-            orderBy("createdAt", "asc")
-        );
-        
-        const unsubMessages = onSnapshot(messagesQuery, (querySnapshot) => {
-            const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
-            setMessages(msgs);
-            setLoading(false);
-        });
+                            if (autoReplyText) {
+                                autoReplySentRef.current = true;
+                                sendMessage({
+                                    chatId: currentChatId,
+                                    senderId: userData.uid, // Sent FROM the admin/other user
+                                    receiverId: currentUser.uid, // Sent TO the current user
+                                    text: autoReplyText,
+                                });
+                            }
+                        }
+                    } else {
+                         router.push('/inbox');
+                    }
+                });
 
-        const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
-        const unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
-        
-        const otherBlockRef = doc(db, `users/${otherUserId}/blocked`, currentUser.uid);
-        const unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
+                const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUserId);
+                unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
+                
+                const otherBlockRef = doc(db, `users/${otherUserId}/blocked`, currentUser.uid);
+                unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
+            }
+
+            const messagesQuery = query(collection(db, currentChatPath), orderBy("createdAt", "asc"));
+            unsubMessages = onSnapshot(messagesQuery, (querySnapshot) => {
+                const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
+                setMessages(msgs);
+                setLoading(false);
+            });
+        };
+
+        setupChat();
 
         return () => {
-            unsubUser();
-            unsubMessages();
-            unsubMyBlock();
-            unsubOtherBlock();
+            unsubUser?.();
+            unsubMessages?.();
+            unsubMyBlock?.();
+            unsubOtherBlock?.();
         }
         
-    }, [chatId, currentUser, router, isVaultChat, searchParams, messages]); // Removed otherUser from deps
+    }, [chatId, currentUser, router, isVaultChat, searchParams]); // Removed otherUser & messages from deps
 
     const handleSendMessage = async () => {
-        if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
+        if ((!newMessage.trim() && !mediaFile) || !currentUser || (!chatData && !otherUser) || isBlockedByMe || isBlockedByOther) return;
         
         const text = newMessage;
         const file = mediaFile;
@@ -307,16 +329,19 @@ export default function ChatPage() {
         try {
             let mediaInfo: { url: string; type: 'image' | 'video' | 'audio' } | null = null;
             if (file) {
-                 const mediaPath = `chats/${chatIdState}/media/${Date.now()}_${file.name}`;
+                 const mediaPath = `chats/${chatId}/media/${Date.now()}_${file.name}`;
                  const url = await uploadFile(file, mediaPath);
                  const type = file.type.startsWith('image/') ? 'image' : (file.type.startsWith('video/') ? 'video' : 'audio');
                  mediaInfo = { url, type };
             }
 
             await sendMessage({
-                chatId: chatIdState, 
+                chatId: chatId as string, 
                 senderId: currentUser.uid, 
-                receiverId: otherUser.uid, 
+                receiverId: otherUser?.uid, 
+                participantIds: chatData?.participants,
+                isGroupChat: chatData?.isGroup,
+                groupName: chatData?.groupName,
                 text,
                 mediaUrl: mediaInfo?.url,
                 mediaType: mediaInfo?.type,
@@ -416,13 +441,19 @@ export default function ChatPage() {
                 const audioFile = new File([audioBlob], "voice-message.webm", { type: 'audio/webm' });
                 stream.getTracks().forEach(track => track.stop());
                 
-                if (!currentUser || !chatIdState || !otherUser) return;
+                if (!currentUser || (!chatData && !otherUser)) return;
                 setMediaFile(null); // Clear any other media
                 
                 try {
-                    const mediaPath = `chats/${chatIdState}/media/${Date.now()}_voice.webm`;
+                    const mediaPath = `chats/${chatId}/media/${Date.now()}_voice.webm`;
                     const url = await uploadFile(audioFile, mediaPath);
-                    await sendMessage({chatId: chatIdState, senderId: currentUser.uid, receiverId: otherUser.uid, mediaUrl: url, mediaType: 'audio'});
+                    await sendMessage({
+                        chatId: chatId as string, 
+                        senderId: currentUser.uid, 
+                        receiverId: otherUser?.uid, 
+                        mediaUrl: url, 
+                        mediaType: 'audio'
+                    });
                 } catch(e) {
                     toast({ title: 'Failed to send voice message', variant: 'destructive' });
                 }
@@ -459,7 +490,7 @@ export default function ChatPage() {
     }
 
 
-    if (loading || !otherUser) {
+    if (loading) {
         return (
             <div className="flex flex-col h-screen">
                 <header className="flex items-center gap-4 border-b p-3">
@@ -481,6 +512,16 @@ export default function ChatPage() {
     
     let lastMessageDate: string | null = null;
     const isChatDisabled = isBlockedByMe || isBlockedByOther;
+    const isGroupChat = chatData?.isGroup === true;
+    const headerData = isGroupChat ? {
+        photoURL: chatData?.groupAvatar,
+        displayName: chatData?.groupName || 'Group Chat',
+        username: `${chatData?.participants?.length || 0} members`,
+    } : {
+        photoURL: otherUser?.photoURL,
+        displayName: otherUser?.displayName,
+        username: otherUser?.username || '',
+    };
     const showOwnerActions = currentUserData?.isOwner && otherUser;
 
     return (
@@ -490,15 +531,15 @@ export default function ChatPage() {
                     <ArrowLeft />
                 </Button>
                 <Avatar>
-                    <AvatarImage src={otherUser.photoURL || undefined} alt={otherUser.username}/>
-                    <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarImage src={headerData.photoURL || undefined} alt={headerData.username}/>
+                    <AvatarFallback>{headerData.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="font-bold">{otherUser.displayName}</p>
-                      <VerifiedTick user={otherUser} />
+                      <p className="font-bold">{headerData.displayName}</p>
+                      {!isGroupChat && otherUser && <VerifiedTick user={otherUser} />}
                     </div>
-                    {renderUserStatus()}
+                    {isGroupChat ? <p className="text-xs text-muted-foreground">{headerData.username}</p> : renderUserStatus()}
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -507,10 +548,12 @@ export default function ChatPage() {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => router.push(`/profile/${otherUser.uid}`)}>
-                            <User className="mr-2 h-4 w-4" />
-                            <span>View Profile</span>
-                        </DropdownMenuItem>
+                        {!isGroupChat && otherUser && (
+                            <DropdownMenuItem onClick={() => router.push(`/profile/${otherUser.uid}`)}>
+                                <User className="mr-2 h-4 w-4" />
+                                <span>View Profile</span>
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleMenuClick('Change Wallpaper')}>
                             <Wallpaper className="mr-2 h-4 w-4" />
                             <span>Change Wallpaper</span>
@@ -536,11 +579,15 @@ export default function ChatPage() {
                             <Eraser className="mr-2 h-4 w-4" />
                             <span>Clear Chat</span>
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={handleBlockToggle} className={cn(isBlockedByMe && "text-destructive")}>
-                            {isBlockedByMe ? <ShieldCheck className="mr-2 h-4 w-4" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                            <span>{isBlockedByMe ? 'Unblock User' : 'Block User'}</span>
-                        </DropdownMenuItem>
+                        {!isGroupChat && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={handleBlockToggle} className={cn(isBlockedByMe && "text-destructive")}>
+                                    {isBlockedByMe ? <ShieldCheck className="mr-2 h-4 w-4" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                    <span>{isBlockedByMe ? 'Unblock User' : 'Block User'}</span>
+                                </DropdownMenuItem>
+                            </>
+                        )}
                         {showOwnerActions && (
                             <>
                                 <DropdownMenuSeparator />
@@ -602,8 +649,8 @@ export default function ChatPage() {
                         <AlertTitle>Chat Disabled</AlertTitle>
                         <AlertDescription>
                             {isBlockedByMe 
-                                ? <>You have blocked {otherUser.username}. You must <button onClick={handleBlockToggle} className="font-bold underline">unblock</button> them to send messages.</>
-                                : `${otherUser.username} has blocked you.`
+                                ? <>You have blocked {otherUser?.username}. You must <button onClick={handleBlockToggle} className="font-bold underline">unblock</button> them to send messages.</>
+                                : `${otherUser?.username} has blocked you.`
                             }
                         </AlertDescription>
                     </Alert>
