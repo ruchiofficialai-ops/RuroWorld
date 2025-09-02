@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { ScrollArea } from './ui/scroll-area';
 
-const Comment = ({ comment, postId }: { comment: CommentType, postId: string }) => {
+const Comment = ({ comment, postId, collectionType }: { comment: CommentType, postId: string, collectionType: 'posts' | 'products' }) => {
     const [showReplyInput, setShowReplyInput] = useState(false);
 
     return (
@@ -44,14 +44,14 @@ const Comment = ({ comment, postId }: { comment: CommentType, postId: string }) 
             
             {showReplyInput && (
                 <div className="pl-11">
-                    <CommentInput postId={postId} parentId={comment.id} onCommentPosted={() => setShowReplyInput(false)} />
+                    <CommentInput postId={postId} parentId={comment.id} onCommentPosted={() => setShowReplyInput(false)} collectionType={collectionType} />
                 </div>
             )}
         </div>
     );
 };
 
-const CommentInput = ({ postId, parentId = null, onCommentPosted }: { postId: string, parentId?: string | null, onCommentPosted?: () => void }) => {
+const CommentInput = ({ postId, parentId = null, onCommentPosted, collectionType }: { postId: string, parentId?: string | null, onCommentPosted?: () => void, collectionType: 'posts' | 'products' }) => {
     const { user, userData } = useUser();
     const [commentText, setCommentText] = useState('');
     const [isPosting, setIsPosting] = useState(false);
@@ -61,13 +61,14 @@ const CommentInput = ({ postId, parentId = null, onCommentPosted }: { postId: st
         if (!user || !commentText.trim()) return;
         setIsPosting(true);
         try {
-            const postRef = doc(db, 'posts', postId);
-            const postSnap = await getDoc(postRef);
-            if (!postSnap.exists()) throw new Error("Post not found");
+            const docRef = doc(db, collectionType, postId);
+            const docSnap = await getDoc(docRef);
+            if (!docSnap.exists()) throw new Error("Document not found");
 
-            const postAuthorId = postSnap.data().authorId;
+            const docData = docSnap.data();
+            const authorId = collectionType === 'posts' ? docData.authorId : docData.sellerId;
 
-            await addComment(postId, user.uid, commentText, postAuthorId, parentId);
+            await addComment(postId, user.uid, commentText, authorId, parentId, collectionType);
             setCommentText('');
             toast({ title: "Comment posted!" });
             if (onCommentPosted) onCommentPosted();
@@ -110,13 +111,13 @@ const CommentSkeleton = () => (
 )
 
 
-export const CommentSection = ({ postId }: { postId: string }) => {
+export const CommentSection = ({ postId, collectionType = 'posts' }: { postId: string, collectionType?: 'posts' | 'products' }) => {
     const { getUser } = useUser();
     const [comments, setComments] = useState<CommentType[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const q = query(collection(db, 'posts', postId, 'comments'), where('parentId', '==', null));
+        const q = query(collection(db, collectionType, postId, 'comments'), where('parentId', '==', null));
         
         const unsubscribe = onSnapshot(q, async (querySnapshot) => {
             setLoading(true);
@@ -139,7 +140,7 @@ export const CommentSection = ({ postId }: { postId: string }) => {
         });
 
         return () => unsubscribe();
-    }, [postId, getUser]);
+    }, [postId, getUser, collectionType]);
 
     return (
         <div className="flex flex-col h-full pt-4">
@@ -153,11 +154,11 @@ export const CommentSection = ({ postId }: { postId: string }) => {
                         </>
                     )}
                     {!loading && comments.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No comments yet. Be the first to comment!</p>}
-                    {!loading && comments.map(comment => <Comment key={comment.id} comment={comment} postId={postId} />)}
+                    {!loading && comments.map(comment => <Comment key={comment.id} comment={comment} postId={postId} collectionType={collectionType} />)}
                 </div>
             </ScrollArea>
             <div className="px-4 py-2 border-t bg-background">
-                <CommentInput postId={postId} />
+                <CommentInput postId={postId} collectionType={collectionType}/>
             </div>
         </div>
     );

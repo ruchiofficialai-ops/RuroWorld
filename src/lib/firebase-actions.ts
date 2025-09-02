@@ -222,16 +222,17 @@ export async function deletePost(postId: string, userId: string) {
 }
 
 export async function addComment(
-    postId: string,
+    docId: string,
     authorId: string,
     text: string,
-    postAuthorId: string,
+    docAuthorId: string,
     parentId: string | null = null,
+    collectionType: 'posts' | 'products' = 'posts'
 ) {
     const batch = writeBatch(db);
-    const postRef = doc(db, 'posts', postId);
+    const docRef = doc(db, collectionType, docId);
 
-    const commentCollectionRef = collection(db, 'posts', postId, 'comments');
+    const commentCollectionRef = collection(db, collectionType, docId, 'comments');
     const newCommentRef = doc(commentCollectionRef);
 
     batch.set(newCommentRef, {
@@ -242,14 +243,14 @@ export async function addComment(
         likesCount: 0
     });
 
-    batch.update(postRef, { commentsCount: increment(1) });
+    batch.update(docRef, { commentsCount: increment(1) });
 
-    if (authorId !== postAuthorId) {
-        const notificationRef = doc(collection(db, `users/${postAuthorId}/notifications`));
+    if (authorId !== docAuthorId) {
+        const notificationRef = doc(collection(db, `users/${docAuthorId}/notifications`));
         batch.set(notificationRef, {
             type: 'comment',
             fromUserId: authorId,
-            postId: postId,
+            postId: docId, // Keeping it postId for generic notification handling
             commentId: newCommentRef.id,
             commentText: text,
             createdAt: serverTimestamp(),
@@ -259,6 +260,7 @@ export async function addComment(
 
     await batch.commit();
 }
+
 
 interface SendMessageParams {
     chatId: string;
@@ -919,5 +921,6 @@ export async function addProduct(params: AddProductParams) {
         sellerName,
         sellerPhotoURL,
         createdAt: serverTimestamp(),
+        commentsCount: 0,
     });
 }

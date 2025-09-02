@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 export function ProductCard({ product }: { product: Product }) {
   return (
-    <Link href={`/chat/${product.sellerId}?productId=${product.id}`}>
+    <Link href={`/market/${product.id}`}>
         <Card className="overflow-hidden group cursor-pointer h-full flex flex-col">
           <div className="aspect-square relative w-full">
             <Image

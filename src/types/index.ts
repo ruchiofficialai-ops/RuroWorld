@@ -208,11 +208,12 @@ export interface Product {
     price: number;
     photoURL: string;
     category: string;
-    location: string;
+    location?: string;
     pincode?: string;
     sellerId: string;
     sellerName: string;
     sellerPhotoURL: string;
     createdAt: Timestamp;
     quantity?: number;
+    commentsCount?: number;
 }
