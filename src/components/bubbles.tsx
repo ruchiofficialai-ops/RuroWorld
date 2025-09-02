@@ -1,9 +1,16 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
+
 export const Bubbles = () => {
-    // This component is purely decorative and won't render on the server.
-    if (typeof window === 'undefined') {
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) {
         return null;
     }
     
