@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from "next/image";
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { ProductCard } from "@/components/product-card";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -424,6 +425,9 @@ export default function ProfilePage() {
                     </Avatar>
                 </DialogTrigger>
                 <DialogContent className="p-0 max-w-md">
+                   <DialogHeader className="sr-only">
+                      <DialogTitle>Profile picture of {profileUser.username}</DialogTitle>
+                   </DialogHeader>
                    {profileUser.photoURL && <Image src={profileUser.photoURL} alt="Profile picture" width={500} height={500} className="rounded-lg w-full h-auto" />}
                 </DialogContent>
             </Dialog>
