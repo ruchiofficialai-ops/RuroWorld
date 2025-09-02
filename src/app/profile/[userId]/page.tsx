@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import Image from "next/image";
@@ -7,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert } from "lucide-react";
-import type { Post, UserData, Product } from "@/types";
+import type { Post, UserData, Product, Highlight } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
@@ -94,7 +93,6 @@ const ProductGrid = ({ products }: { products: Product[] }) => {
   );
 };
 
-
 const PrivateProfileView = () => (
   <div className="flex flex-col items-center justify-center p-8 sm:p-16 text-center">
     <Lock className="h-12 w-12 text-muted-foreground mb-4" />
@@ -114,6 +112,40 @@ const SuggestedUsersSkeleton = () => (
   </div>
 )
 
+const HighlightsSection = ({ highlights, isOwnProfile }: { highlights: Highlight[], isOwnProfile: boolean }) => {
+    if (highlights.length === 0 && !isOwnProfile) return null;
+
+    return (
+        <div className="px-4 py-3">
+            <ScrollArea>
+                <div className="flex space-x-4">
+                    {isOwnProfile && (
+                        <Link href="/highlights/create">
+                            <div className="flex flex-col items-center gap-1.5 cursor-pointer text-center w-16">
+                                <div className="w-16 h-16 rounded-full border-2 border-dashed flex items-center justify-center bg-muted/50">
+                                    <PlusCircle className="h-6 w-6 text-muted-foreground"/>
+                                </div>
+                                <span className="text-xs font-medium">New</span>
+                            </div>
+                        </Link>
+                    )}
+                    {highlights.map(highlight => (
+                        <div key={highlight.id} className="flex flex-col items-center gap-1.5 cursor-pointer text-center w-16">
+                            <Avatar className="w-16 h-16 border-2 border-border">
+                                <AvatarImage src={highlight.coverImageUrl} />
+                                <AvatarFallback>{highlight.title.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-xs font-medium truncate w-full">{highlight.title}</span>
+                        </div>
+                    ))}
+                </div>
+                <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+        </div>
+    );
+};
+
+
 export default function ProfilePage() {
   const { user: currentUser, userData: currentUserData, loading: userLoading } = useUser();
   const router = useRouter();
@@ -124,6 +156,8 @@ export default function ProfilePage() {
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [savedPosts, setSavedPosts] = useState<Post[]>([]);
   const [userProducts, setUserProducts] = useState<Product[]>([]);
+  const [userHighlights, setUserHighlights] = useState<Highlight[]>([]);
+
   const [loadingData, setLoadingData] = useState(true);
   
   const [isFollowing, setIsFollowing] = useState(false);
@@ -182,6 +216,12 @@ export default function ProfilePage() {
         setUserProducts(productsData);
     });
 
+    const highlightsQuery = query(collection(db, 'users', userId, 'highlights'), orderBy('createdAt', 'desc'));
+    const unsubHighlights = onSnapshot(highlightsQuery, (snapshot) => {
+        const highlightsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Highlight));
+        setUserHighlights(highlightsData);
+    });
+
     let unsubSavedPosts: () => void = () => {};
     if (isOwnProfile) {
         const savedPostsRef = collection(db, `users/${userId}/savedPosts`);
@@ -205,6 +245,7 @@ export default function ProfilePage() {
         unsubPosts();
         unsubSavedPosts();
         unsubProducts();
+        unsubHighlights();
     }
   }, [userId, router, isOwnProfile]);
   
@@ -529,6 +570,8 @@ export default function ProfilePage() {
               </div>
             )}
             
+            <HighlightsSection highlights={userHighlights} isOwnProfile={isOwnProfile} />
+
             {canViewProfile ? (
               <Tabs defaultValue="posts" className="w-full">
                 <TabsList className="grid w-full bg-transparent border-t border-b rounded-none h-12 sm:h-14" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>

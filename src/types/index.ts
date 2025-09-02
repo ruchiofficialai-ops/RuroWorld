@@ -1,5 +1,4 @@
 
-
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -217,4 +216,13 @@ export interface Product {
     createdAt: Timestamp;
     quantity?: number;
     commentsCount?: number;
+}
+
+export interface Highlight {
+    id: string;
+    userId: string;
+    title: string;
+    coverImageUrl: string;
+    postIds: string[];
+    createdAt: Timestamp;
 }

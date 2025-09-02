@@ -3,7 +3,7 @@
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -1001,4 +1001,32 @@ export async function leaveGroup(chatId: string, userId: string): Promise<void> 
     });
     
     await batch.commit();
+}
+
+
+interface CreateHighlightParams {
+    userId: string;
+    title: string;
+    coverImageFile: File;
+    postIds: string[];
+}
+
+export async function createHighlight({ userId, title, coverImageFile, postIds }: CreateHighlightParams) {
+    // 1. Upload cover image
+    const coverImagePath = `highlights/${userId}/covers/${Date.now()}_${coverImageFile.name}`;
+    const coverImageUrl = await uploadFile(coverImageFile, coverImagePath);
+
+    // 2. Create highlight document
+    const highlightRef = doc(collection(db, 'users', userId, 'highlights'));
+    const highlightData: Omit<Highlight, 'id'> = {
+        userId,
+        title,
+        coverImageUrl,
+        postIds,
+        createdAt: serverTimestamp() as Timestamp,
+    };
+
+    await setDoc(highlightRef, highlightData);
+
+    return { id: highlightRef.id, ...highlightData };
 }
