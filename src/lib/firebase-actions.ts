@@ -3,7 +3,7 @@
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -964,31 +964,33 @@ export async function addProduct(params: AddProductParams) {
     });
 }
 
-/**
- * Signs out the current user and signs in with a custom token for the target user.
- * NOTE: This is a simplified client-side implementation. A production app would
- * use a secure backend/Cloud Function to generate the custom token.
- * For this context, we will re-authenticate, which is less seamless but more secure
- * without a backend. This function is now a placeholder for the concept.
- */
 export async function switchAccount(targetUid: string): Promise<void> {
-  // In a real app, you would call a Cloud Function to get a custom token for targetUid
-  // const response = await fetch('YOUR_CLOUD_FUNCTION_URL/createCustomToken', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ uid: targetUid }),
-  // });
-  // const { token } = await response.json();
-  
-  // await signOut(auth);
-  // await signInWithCustomToken(auth, token);
-  
-  // For this project, we'll just log out. The UI will then redirect to login.
-  // The user can then log in with their other account.
-  // This is a simplified, secure flow without a backend.
   await signOut(auth);
-  
-  // We throw an error to signal that the user needs to re-authenticate manually.
-  // This is a limitation of a purely client-side implementation.
   throw new Error("Re-authentication required. Please log in with the selected account.");
+}
+
+export async function leaveGroup(chatId: string, userId: string): Promise<void> {
+    const batch = writeBatch(db);
+    const chatRef = doc(db, 'chats', chatId);
+    const userRef = doc(db, 'users', userId);
+
+    const userSnap = await getDoc(userRef);
+    const username = userSnap.data()?.username || 'A user';
+
+    // Add a system message indicating the user has left
+    const messageRef = doc(collection(chatRef, 'messages'));
+    batch.set(messageRef, {
+        senderId: 'system',
+        text: `${username} has left the group.`,
+        createdAt: serverTimestamp(),
+    });
+
+    // Remove user from participants list and update last message
+    batch.update(chatRef, {
+        participants: arrayRemove(userId),
+        lastMessage: `${username} has left the group.`,
+        lastMessageTimestamp: serverTimestamp(),
+    });
+    
+    await batch.commit();
 }

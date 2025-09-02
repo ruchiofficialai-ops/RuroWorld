@@ -108,6 +108,7 @@ export interface BlockedUser extends UserData {
 export interface Chat {
     id: string;
     participants: string[];
+    admins?: string[];
     isGroup?: boolean;
     groupName?: string | null;
     groupAvatar?: string | null;

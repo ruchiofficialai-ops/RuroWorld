@@ -116,23 +116,7 @@ export default function ProductDetailPage() {
     
     const handleMessageSeller = async () => {
         if(!seller || !currentUser || !product) return;
-        
-        // Auto-send an initial message about the product
-        const chatId = [currentUser.uid, seller.uid].sort().join('_');
-        const initialMessage = `I'm interested in your product: ${product.title}`;
-
-        try {
-            await sendMessage({
-                chatId: chatId,
-                senderId: currentUser.uid,
-                receiverId: seller.uid,
-                text: initialMessage
-            });
-            router.push(`/chat/${seller.uid}`);
-        } catch (error) {
-            console.error("Failed to initiate chat:", error);
-            toast({ title: "Could not start chat", description: "Please try again later.", variant: "destructive" });
-        }
+        router.push(`/chat/${seller.uid}?productTitle=${encodeURIComponent(product.title)}`);
     }
 
 
