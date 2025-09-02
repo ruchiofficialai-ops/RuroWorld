@@ -33,15 +33,21 @@ export default function ShayariCategoryPage() {
         try {
             const postsQuery = query(
                 collection(db, "posts"), 
-                where("shayariCategory", "==", categorySlug),
-                orderBy("createdAt", "desc")
+                where("shayariCategory", "==", categorySlug)
+                // NOTE: The orderBy clause below requires a composite index.
+                // It has been temporarily removed to prevent crashes while the index is being built.
+                // orderBy("createdAt", "desc") 
             );
             const querySnapshot = await getDocs(postsQuery);
             const posts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+            
+            // Sort posts on the client-side as a temporary measure.
+            posts.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
             setUserPosts(posts);
         } catch (error) {
             console.error("Error fetching user posts for category:", error);
-            toast({ title: "Could not load user posts", variant: "destructive" });
+            toast({ title: "Could not load user posts", description: "Please create the required Firestore index.", variant: "destructive" });
         } finally {
             setLoadingPosts(false);
         }
