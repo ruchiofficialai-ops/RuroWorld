@@ -14,7 +14,7 @@ Firebase का मुफ्त "Spark" प्लान **Cloud Storage का �
 - **चिंता न करें:** Blaze प्लान में भी एक बहुत बड़ा फ्री टियर है। जब तक आपका ऐप बहुत लोकप्रिय नहीं हो जाता, तब तक आपका कोई शुल्क नहीं लगेगा। **यह कदम अपलोड को काम करने के लिए अनिवार्य है।**
 
 ### **2. सुरक्षा नियम (Security Rules) अपडेट करें**
-एक बार जब आप अपना प्लान अपग्रेड कर लेते हैं, तो सुनिश्चित करें कि आपके सुरक्षा नियम सही हैं।
+एक बार जब आप अपना प्लान अपग्रेड कर लेते हैं, तो सुनिश्चित करें कि आपके सुरक्षा नियम सही हैं। **टेस्ट मोड से प्रोडक्शन मोड में जाने के लिए नीचे दिए गए नियमों का उपयोग करें।**
 
 **Firestore सुरक्षा नियम:**
 1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
@@ -70,6 +70,27 @@ service cloud.firestore {
         allow update, delete: if request.auth.uid == resource.data.authorId;
       }
     }
+
+    // Anyone can read products. Only authenticated users can create products.
+    // Users can only update/delete their own products.
+    match /products/{productId} {
+      allow read;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth.uid == resource.data.sellerId;
+
+      // Comments on products
+      match /comments/{commentId} {
+        allow read;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth.uid == resource.data.authorId;
+      }
+    }
+
+    // Anyone can read stories.
+    match /stories/{storyId} {
+      allow read;
+      allow update, delete: if request.auth.uid == resource.data.authorId;
+    }
     
     // Chats
     match /chats/{chatId} {
@@ -121,6 +142,11 @@ service firebase.storage {
                         (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
                         (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
     }
+
+    match /products/{userId}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024;
+    }
     
     match /profile_pictures/{userId} {
         allow write: if request.auth != null && request.auth.uid == userId
@@ -129,6 +155,11 @@ service firebase.storage {
 
     match /chats/{chatId}/media/{fileName} {
         allow write: if request.auth != null; // Simplistic rule, can be refined to check chat participants
+    }
+    
+    match /stories/{userId}/{fileName} {
+        allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 100 * 1024 * 1024; // 100MB limit for story media
     }
     
     match /vault/{userId}/{allPaths=**} {
