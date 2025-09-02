@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import { useState, useEffect, useMemo } from 'react';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from '@/components/ui/button';
 
 const ExploreGridItem = ({ post, className }: { post: Post; className?: string }) => {
     let icon = null;
@@ -192,14 +193,21 @@ export default function ExplorePage() {
     <main className="container mx-auto p-4">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
         <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
-        <div className="relative w-full max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-          <Input 
-            placeholder="Search posts or users..." 
-            className="pl-10" 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="flex items-center gap-2">
+            <div className="relative w-full max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+              <Input 
+                placeholder="Search posts or users..." 
+                className="pl-10" 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <Button asChild variant="outline" size="icon">
+                <Link href="/market">
+                    <Store />
+                </Link>
+            </Button>
         </div>
       </div>
       

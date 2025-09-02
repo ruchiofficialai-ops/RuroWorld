@@ -25,6 +25,7 @@ import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/compo
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { ProductCard } from "@/components/product-card";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -83,20 +84,7 @@ const ProductGrid = ({ products }: { products: Product[] }) => {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4 p-2">
       {products.map((product) => (
-        <Card key={product.id} className="overflow-hidden group">
-          <div className="aspect-square relative w-full">
-            <Image
-              src={product.photoURL}
-              alt={product.title}
-              fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-          <CardContent className="p-3">
-            <h3 className="font-bold truncate">{product.title}</h3>
-            <p className="text-primary font-semibold">₹{product.price.toLocaleString()}</p>
-          </CardContent>
-        </Card>
+        <ProductCard key={product.id} product={product} />
       ))}
     </div>
   );
