@@ -145,17 +145,6 @@ export default function LoginPage() {
     );
   }
 
-  // This logic is now handled by protected-route.tsx, but we keep a fallback here
-  // to avoid rendering the login page unnecessarily if state is already known.
-  if (user && userData?.username && !isSwitching) {
-    router.replace('/');
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <p>Redirecting...</p>
-      </div>
-    );
-  }
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="flex flex-col items-center justify-center w-full max-w-sm">
