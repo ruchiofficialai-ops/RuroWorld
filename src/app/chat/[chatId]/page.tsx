@@ -7,7 +7,7 @@ import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
-import type { UserData, Comment as MessageType, Post, Chat } from "@/types";
+import type { UserData, Comment as MessageType, Post, Chat, Product } from "@/types";
 import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -238,8 +238,6 @@ export default function ChatPage() {
             let otherUserId: string | undefined;
             let currentChatPath: string;
 
-            // This logic determines the correct user and message path
-            // It's designed to handle group chats, 1-on-1s from inbox, and direct navigation
             if (chatSnap.exists()) {
                 const data = chatSnap.data() as Chat;
                 setChatData(data);
@@ -264,29 +262,7 @@ export default function ChatPage() {
                 const userDocRef = doc(db, 'users', otherUserId);
                 unsubUser = onSnapshot(userDocRef, (docSnap) => {
                     if (docSnap.exists()) {
-                        const userData = docSnap.data() as UserData;
-                        setOtherUser(userData);
-                        
-                         // Auto-reply logic
-                        if (!autoReplySentRef.current && messages.length === 0 && !isVaultChat) {
-                            const source = searchParams.get('source');
-                            let autoReplyText = '';
-                            if (source === 'verification') {
-                                autoReplyText = `नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।`;
-                            } else if (source === 'premium') {
-                                autoReplyText = `नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।`;
-                            }
-
-                            if (autoReplyText) {
-                                autoReplySentRef.current = true;
-                                sendMessage({
-                                    chatId: [currentUser.uid, userData.uid].sort().join('_'),
-                                    senderId: userData.uid, // Sent FROM the admin/other user
-                                    receiverId: currentUser.uid, // Sent TO the current user
-                                    text: autoReplyText,
-                                });
-                            }
-                        }
+                        setOtherUser(docSnap.data() as UserData);
                     } else {
                          router.push('/inbox');
                     }
@@ -303,6 +279,27 @@ export default function ChatPage() {
             unsubMessages = onSnapshot(messagesQuery, (querySnapshot) => {
                 const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
                 setMessages(msgs);
+
+                 // Auto-reply logic for specific sources
+                 if (!autoReplySentRef.current && msgs.length === 0 && !isVaultChat && otherUser) {
+                    const source = searchParams.get('source');
+                    let autoReplyText = '';
+                    if (source === 'verification') {
+                        autoReplyText = `नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।`;
+                    } else if (source === 'premium') {
+                        autoReplyText = `नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।`;
+                    }
+
+                    if (autoReplyText) {
+                        autoReplySentRef.current = true;
+                        sendMessage({
+                            chatId: [currentUser.uid, otherUser.uid].sort().join('_'),
+                            senderId: otherUser.uid, 
+                            receiverId: currentUser.uid,
+                            text: autoReplyText,
+                        });
+                    }
+                }
                 setLoading(false);
             }, (error) => {
                 console.error("Error listening to messages:", error);
@@ -319,7 +316,7 @@ export default function ChatPage() {
             unsubOtherBlock?.();
         }
         
-    }, [chatId, currentUser?.uid, router, isVaultChat, searchParams.get('source')]);
+    }, [chatId, currentUser?.uid, router, isVaultChat, searchParams, otherUser]);
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || (!chatData && !otherUser) || isBlockedByMe || isBlockedByOther) return;
@@ -703,5 +700,3 @@ export default function ChatPage() {
         </div>
     );
 }
-
-    

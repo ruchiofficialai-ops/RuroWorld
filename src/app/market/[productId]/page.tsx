@@ -15,7 +15,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { CommentSection } from '@/components/comment-section';
 import { useUser } from '@/hooks/use-user';
-import { followUser, unfollowUser, cancelFollowRequest } from '@/lib/firebase-actions';
+import { followUser, unfollowUser, cancelFollowRequest, sendMessage } from '@/lib/firebase-actions';
 import { useToast } from '@/hooks/use-toast';
 import { VerifiedTick } from '@/components/verified-tick';
 import { cn } from '@/lib/utils';
@@ -114,9 +114,25 @@ export default function ProductDetailPage() {
         }
     }
     
-    const handleMessageSeller = () => {
-        if(!seller) return;
-        router.push(`/chat/${seller.uid}?productId=${productId}`);
+    const handleMessageSeller = async () => {
+        if(!seller || !currentUser || !product) return;
+        
+        // Auto-send an initial message about the product
+        const chatId = [currentUser.uid, seller.uid].sort().join('_');
+        const initialMessage = `I'm interested in your product: ${product.title}`;
+
+        try {
+            await sendMessage({
+                chatId: chatId,
+                senderId: currentUser.uid,
+                receiverId: seller.uid,
+                text: initialMessage
+            });
+            router.push(`/chat/${seller.uid}`);
+        } catch (error) {
+            console.error("Failed to initiate chat:", error);
+            toast({ title: "Could not start chat", description: "Please try again later.", variant: "destructive" });
+        }
     }
 
 

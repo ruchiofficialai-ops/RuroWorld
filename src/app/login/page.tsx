@@ -62,6 +62,11 @@ export default function LoginPage() {
             status: 'online', 
             lastSeen: serverTimestamp() 
           };
+          
+          if (finalUserData.status === 'deactivated') {
+              updates.status = 'online';
+              toast({ title: 'Welcome Back!', description: 'Your account has been reactivated.' });
+          }
 
           if (finalUserData.username === 'ruroworld' && !finalUserData.isOwner) {
             updates.isOwner = true;
