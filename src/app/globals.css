@@ -135,6 +135,7 @@
     }
 
     /* Camera Filters */
+    .filter-glow { filter: saturate(1.1) contrast(1.1) brightness(1.1); }
     .filter-vivid { filter: saturate(1.4) contrast(1.2); }
     .filter-classic { filter: grayscale(100%); }
     .filter-vintage { filter: sepia(0.6) brightness(0.9) contrast(1.1); }

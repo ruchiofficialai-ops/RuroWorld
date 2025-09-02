@@ -17,6 +17,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const cameraFilters = [
     { name: 'None', className: '', css: 'none' },
+    { name: 'Glow', className: 'filter-glow', css: 'saturate(1.1) contrast(1.1) brightness(1.1)' },
     { name: 'Vivid', className: 'filter-vivid', css: 'saturate(1.4) contrast(1.2)' },
     { name: 'Classic', className: 'filter-classic', css: 'grayscale(100%)' },
     { name: 'Vintage', className: 'filter-vintage', css: 'sepia(0.6) brightness(0.9) contrast(1.1)' },
@@ -89,6 +90,12 @@ export default function ChatCameraPage() {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         
+        // Flip the image for the user-facing camera to match the preview
+        if (facingMode === 'user') {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+        }
+        
         // Apply filter to canvas
         if (selectedFilter.css !== 'none') {
             ctx.filter = selectedFilter.css;
@@ -99,8 +106,6 @@ export default function ChatCameraPage() {
             if (blob) {
                 const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
                 setMediaFile(file);
-                // For overlays, we need to manually draw them on the canvas if possible, or handle on server.
-                // For simplicity, overlays won't be in the final saved image for now.
                 setPreviewUrl(URL.createObjectURL(file));
                 setMediaType('image');
             }
@@ -118,8 +123,6 @@ export default function ChatCameraPage() {
 
         mediaRecorderRef.current.onstop = () => {
             const blob = new Blob(chunks, { type: 'video/webm' });
-            // Note: CSS filters are not applied to recorded video blobs on the client-side.
-            // This would require server-side processing with tools like FFMPEG.
             const file = new File([blob], 'capture.webm', { type: 'video/webm' });
             setMediaFile(file);
             setPreviewUrl(URL.createObjectURL(file));
@@ -230,7 +233,7 @@ export default function ChatCameraPage() {
         return (
              <>
                 <div className={cn("relative w-full h-full overflow-hidden", selectedFilter.className)}>
-                    <video ref={videoRef} className={cn("w-full h-full object-cover", selectedFilter.css === 'none' ? '' : selectedFilter.className)} autoPlay muted playsInline />
+                    <video ref={videoRef} className={cn("w-full h-full object-cover transform-gpu", selectedFilter.css === 'none' ? '' : selectedFilter.className, facingMode === 'user' ? 'scale-x-[-1]' : '')} autoPlay muted playsInline />
                 </div>
                 <canvas ref={canvasRef} className="hidden" />
                 

@@ -1,10 +1,8 @@
 
-
 'use client';
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -17,6 +15,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const cameraFilters = [
     { name: 'None', className: '', css: 'none' },
+    { name: 'Glow', className: 'filter-glow', css: 'saturate(1.1) contrast(1.1) brightness(1.1)' },
     { name: 'Vivid', className: 'filter-vivid', css: 'saturate(1.4) contrast(1.2)' },
     { name: 'Classic', className: 'filter-classic', css: 'grayscale(100%)' },
     { name: 'Vintage', className: 'filter-vintage', css: 'sepia(0.6) brightness(0.9) contrast(1.1)' },
@@ -80,7 +79,7 @@ export default function CreateStoryPage() {
                 streamRef.current.getTracks().forEach(track => track.stop());
             }
         }
-    }, [facingMode, toast]);
+    }, [facingMode]);
 
     const handleToggleCamera = () => {
         setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
@@ -103,6 +102,12 @@ export default function CreateStoryPage() {
         canvas.height = video.videoHeight;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
+        
+        // Flip the image for the user-facing camera to match the preview
+        if (facingMode === 'user') {
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+        }
 
         // Apply filter to canvas before drawing
         if (selectedFilter.css !== 'none') {
@@ -216,14 +221,14 @@ export default function CreateStoryPage() {
     const renderContent = () => {
         if (previewUrl) {
             return (
-                <div className="relative aspect-[9/16] w-full mx-auto rounded-lg overflow-hidden bg-black">
+                <div className="relative w-full h-full rounded-lg overflow-hidden bg-black flex items-center justify-center">
                      {mediaType === 'image' ? (
                         <Image src={previewUrl} alt="Story preview" fill className="object-contain" />
                      ) : (
                         <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
                      )}
                      <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-center gap-4">
-                        <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full">
+                        <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full bg-black/50 text-white hover:bg-black/70">
                            <X className="mr-2 h-4 w-4" /> Discard
                         </Button>
                         <Button onClick={handlePostStory} size="lg" disabled={isPosting} className="rounded-full bg-accent hover:bg-accent/90 text-accent-foreground">
@@ -235,7 +240,7 @@ export default function CreateStoryPage() {
         }
 
         if (hasCameraPermission === null) {
-            return <div className="flex justify-center items-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+            return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-white" /></div>;
         }
 
         if (hasCameraPermission === false) {
@@ -251,9 +256,9 @@ export default function CreateStoryPage() {
         }
         
         return (
-             <div className="relative aspect-[9/16] w-full mx-auto rounded-lg overflow-hidden bg-black flex flex-col justify-end">
+             <div className="w-full h-full rounded-lg overflow-hidden bg-black flex flex-col justify-end">
                 <div className={cn("absolute inset-0", selectedFilter.className)}>
-                    <video ref={videoRef} className={cn("w-full h-full object-cover", selectedFilter.css === 'none' ? '' : selectedFilter.className)} autoPlay muted playsInline />
+                    <video ref={videoRef} className={cn("w-full h-full object-cover transform-gpu", selectedFilter.css === 'none' ? '' : selectedFilter.className, facingMode === 'user' ? 'scale-x-[-1]' : '')} autoPlay muted playsInline />
                 </div>
                 <canvas ref={canvasRef} className="hidden" />
 
@@ -298,20 +303,15 @@ export default function CreateStoryPage() {
     }
 
     return (
-        <main className="container mx-auto max-w-lg p-4 h-screen bg-background flex flex-col">
-            <Card className="glass-card border-none shadow-lg w-full flex-1 flex flex-col">
-                <CardHeader>
-                    <div className="flex items-center gap-4 mb-2">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                            <ArrowLeft />
-                        </Button>
-                        <CardTitle>Add to your Story</CardTitle>
-                    </div>
-                </CardHeader>
-                <CardContent className="flex-1 flex flex-col justify-center items-center">
-                   {renderContent()}
-                </CardContent>
-            </Card>
+        <main className="fixed inset-0 z-50 bg-black flex flex-col">
+             <header className="p-2 flex items-center z-20">
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="text-white hover:bg-white/20 hover:text-white">
+                    <ArrowLeft />
+                </Button>
+            </header>
+            <div className="flex-1 relative flex items-center justify-center -mt-12">
+                 {renderContent()}
+            </div>
         </main>
     )
 }
