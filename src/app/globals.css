@@ -86,18 +86,7 @@
   .dark .glass-card {
      @apply bg-card/60 backdrop-blur-xl border border-border/20 shadow-2xl shadow-primary/5;
   }
-
-  .bubble {
-    @apply absolute block list-none rounded-full bg-primary/20 bottom-[-150px];
-    animation-name: bubble;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-  }
-
-  .dark .bubble {
-    @apply bg-primary/30;
-  }
-
+  
   .bubbles .bubble:nth-child(1) { left: 10%; width: 40px; height: 40px; animation-duration: 25s; animation-delay: 0s; }
   .bubbles .bubble:nth-child(2) { left: 20%; width: 20px; height: 20px; animation-duration: 12s; animation-delay: 2s; }
   .bubbles .bubble:nth-child(3) { left: 25%; width: 50px; height: 50px; animation-duration: 28s; animation-delay: 4s; }
@@ -114,6 +103,14 @@
   .bubbles .bubble:nth-child(14) { left: 60%; width: 28px; height: 28px; animation-duration: 32s; animation-delay: 6s; }
   .bubbles .bubble:nth-child(15) { left: 75%; width: 42px; height: 42px; animation-duration: 19s; animation-delay: 8s; }
 
+  .bubble {
+    @apply absolute block list-none rounded-full bg-primary/20 bottom-[-150px];
+    animation: bubble-rise 25s linear infinite;
+  }
+
+  .dark .bubble {
+    @apply bg-primary/30;
+  }
 }
 
 @layer utilities {
@@ -135,6 +132,28 @@
       background: linear-gradient(-45deg, #673ab7, #4e54c8, #8f94fb, #23a6d5);
       background-size: 400% 400%;
       animation: gradientBG 15s ease infinite;
+    }
+
+    /* Camera Filters */
+    .filter-vivid { filter: saturate(1.4) contrast(1.2); }
+    .filter-classic { filter: grayscale(100%); }
+    .filter-vintage { filter: sepia(0.6) brightness(0.9) contrast(1.1); }
+    .filter-cool { filter: contrast(1.1) brightness(1.05) hue-rotate(-15deg); }
+
+    /* Overlay Filters */
+    .filter-dreamy::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(45deg, rgba(255, 105, 180, 0.2), rgba(0, 191, 255, 0.2));
+        pointer-events: none;
+    }
+     .filter-rainbow::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(160deg, rgba(255,0,0,0.15), rgba(255,165,0,0.15), rgba(255,255,0,0.15), rgba(0,128,0,0.15), rgba(0,0,255,0.15), rgba(75,0,130,0.15), rgba(238,130,238,0.15));
+        pointer-events: none;
     }
 }
 
@@ -199,7 +218,7 @@
 	}
 }
 
-@keyframes bubble {
+@keyframes bubble-rise {
     0% {
         transform: translateY(0) rotate(0deg);
         opacity: 1;

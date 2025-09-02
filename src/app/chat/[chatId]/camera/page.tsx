@@ -13,6 +13,17 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { uploadFile } from '@/lib/storage-service';
 import { sendMessage } from '@/lib/firebase-actions';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+
+const cameraFilters = [
+    { name: 'None', className: '', css: 'none' },
+    { name: 'Vivid', className: 'filter-vivid', css: 'saturate(1.4) contrast(1.2)' },
+    { name: 'Classic', className: 'filter-classic', css: 'grayscale(100%)' },
+    { name: 'Vintage', className: 'filter-vintage', css: 'sepia(0.6) brightness(0.9) contrast(1.1)' },
+    { name: 'Cool', className: 'filter-cool', css: 'contrast(1.1) brightness(1.05) hue-rotate(-15deg)' },
+    { name: 'Dreamy', className: 'filter-dreamy', css: 'none' }, // Overlay, handled by class
+    { name: 'Rainbow', className: 'filter-rainbow', css: 'none' }, // Overlay, handled by class
+];
 
 export default function ChatCameraPage() {
     const { toast } = useToast();
@@ -29,6 +40,7 @@ export default function ChatCameraPage() {
     const [isRecording, setIsRecording] = useState(false);
     const [isHolding, setIsHolding] = useState(false);
     const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+    const [selectedFilter, setSelectedFilter] = useState(cameraFilters[0]);
     
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -38,7 +50,6 @@ export default function ChatCameraPage() {
     const streamRef = useRef<MediaStream | null>(null);
 
     const getCameraPermission = async (mode: 'user' | 'environment') => {
-        // Stop any existing stream
         if (streamRef.current) {
             streamRef.current.getTracks().forEach(track => track.stop());
         }
@@ -76,12 +87,20 @@ export default function ChatCameraPage() {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         const ctx = canvas.getContext('2d');
-        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+        if (!ctx) return;
+        
+        // Apply filter to canvas
+        if (selectedFilter.css !== 'none') {
+            ctx.filter = selectedFilter.css;
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
         canvas.toBlob(blob => {
             if (blob) {
                 const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
                 setMediaFile(file);
+                // For overlays, we need to manually draw them on the canvas if possible, or handle on server.
+                // For simplicity, overlays won't be in the final saved image for now.
                 setPreviewUrl(URL.createObjectURL(file));
                 setMediaType('image');
             }
@@ -99,6 +118,8 @@ export default function ChatCameraPage() {
 
         mediaRecorderRef.current.onstop = () => {
             const blob = new Blob(chunks, { type: 'video/webm' });
+            // Note: CSS filters are not applied to recorded video blobs on the client-side.
+            // This would require server-side processing with tools like FFMPEG.
             const file = new File([blob], 'capture.webm', { type: 'video/webm' });
             setMediaFile(file);
             setPreviewUrl(URL.createObjectURL(file));
@@ -208,8 +229,27 @@ export default function ChatCameraPage() {
         
         return (
              <>
-                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                <div className={cn("relative w-full h-full overflow-hidden", selectedFilter.className)}>
+                    <video ref={videoRef} className={cn("w-full h-full object-cover", selectedFilter.css === 'none' ? '' : selectedFilter.className)} autoPlay muted playsInline />
+                </div>
                 <canvas ref={canvasRef} className="hidden" />
+                
+                <div className="absolute bottom-24 left-0 right-0 z-20">
+                    <ScrollArea className="w-full whitespace-nowrap">
+                        <div className="flex w-max space-x-4 px-4">
+                            {cameraFilters.map(filter => (
+                                <button key={filter.name} onClick={() => setSelectedFilter(filter)} className="flex flex-col items-center gap-1.5 text-white">
+                                    <div className={cn("w-12 h-12 rounded-full border-2 bg-black overflow-hidden", selectedFilter.name === filter.name ? "border-primary" : "border-white/50")}>
+                                         <div className={cn("w-full h-full bg-cover bg-center", filter.className)} style={{backgroundImage: `url(https://picsum.photos/seed/filterpreview/50)`}}></div>
+                                    </div>
+                                    <span className="text-xs font-semibold">{filter.name}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                </div>
+
                 <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-between items-center">
                     <Button onClick={() => fileInputRef.current?.click()} size="icon" variant="secondary" className="rounded-full">
                         <ImageUp />
