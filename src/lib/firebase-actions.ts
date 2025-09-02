@@ -450,6 +450,16 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     return users.slice(0, 10);
 }
 
+export async function getTopUsers(): Promise<UserData[]> {
+    const usersRef = collection(db, 'users');
+    const q = query(usersRef, orderBy('followersCount', 'desc'), limit(10));
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) return [];
+    
+    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+}
+
 
 export async function downloadFileWithWatermark(mediaUrl: string, filename: string, username: string) {
   try {

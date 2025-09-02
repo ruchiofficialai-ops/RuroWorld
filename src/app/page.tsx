@@ -134,6 +134,7 @@ export default function Home() {
   const router = useRouter();
   const { user: currentUser } = useUser();
   const [logoClickCount, setLogoClickCount] = useState(0);
+  const [inboxClickCount, setInboxClickCount] = useState(0);
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 
@@ -162,12 +163,13 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (logoClickCount > 0) {
+    if (logoClickCount > 0 || inboxClickCount > 0) {
         if (clickTimeoutRef.current) {
             clearTimeout(clickTimeoutRef.current);
         }
         clickTimeoutRef.current = setTimeout(() => {
             setLogoClickCount(0);
+            setInboxClickCount(0);
         }, 1000); // Reset after 1 second
     }
     return () => {
@@ -175,7 +177,7 @@ export default function Home() {
             clearTimeout(clickTimeoutRef.current);
         }
     };
-  }, [logoClickCount]);
+  }, [logoClickCount, inboxClickCount]);
   
   const handleLogoClick = () => {
     const newCount = logoClickCount + 1;
@@ -185,6 +187,18 @@ export default function Home() {
         setLogoClickCount(0);
     }
   };
+  
+  const handleInboxClick = () => {
+    const newCount = inboxClickCount + 1;
+    setInboxClickCount(newCount);
+    if (newCount === 5) {
+      router.push('/leaderboard');
+      setInboxClickCount(0);
+    } else {
+       router.push('/inbox');
+    }
+  };
+
   
   const [activeTab, setActiveTab] = useState('all');
 
@@ -205,7 +219,7 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
             <NotificationsPanel />
-            <Button variant="ghost" size="icon" onClick={() => router.push('/inbox')}>
+            <Button variant="ghost" size="icon" onClick={handleInboxClick}>
                 <Send className="h-6 w-6"/>
                 <span className="sr-only">Messages</span>
             </Button>
