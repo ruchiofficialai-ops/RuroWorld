@@ -442,12 +442,25 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const followingSnapshot = await getDocs(collection(db, `users/${currentUserId}/following`));
     const followingIds = new Set(followingSnapshot.docs.map(doc => doc.id));
     followingIds.add(currentUserId);
+    
+    const allUsers = snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+    
+    // Separate owners and other users
+    const owners: UserData[] = [];
+    const others: UserData[] = [];
 
-    const users = snapshot.docs
-        .map(doc => toSerializableObject(doc.data()) as UserData)
-        .filter(user => !followingIds.has(user.uid));
+    allUsers.forEach(user => {
+        if (!followingIds.has(user.uid)) {
+            if (user.isOwner) {
+                owners.push(user);
+            } else {
+                others.push(user);
+            }
+        }
+    });
 
-    return users.slice(0, 10);
+    // Combine with owners at the front, and return up to 10
+    return [...owners, ...others].slice(0, 10);
 }
 
 export async function getTopUsers(): Promise<UserData[]> {

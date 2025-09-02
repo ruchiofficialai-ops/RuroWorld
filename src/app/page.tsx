@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
 import { useEffect, useState, useRef, useMemo, Fragment } from "react";
 import { Post, Story, UserData } from "@/types";
-import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotificationsPanel } from "@/components/layout/app-layout";
@@ -26,6 +26,7 @@ import { useUser } from "@/hooks/use-user";
 import { getNewUsers } from "@/lib/firebase-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { differenceInDays } from "date-fns";
 
 const SuggestedUsersSkeleton = () => (
   <div className="flex space-x-4 p-1">
@@ -101,6 +102,25 @@ const AllFeed = ({ posts }: { posts: Post[] }) => {
     const [suggestedUsers, setSuggestedUsers] = useState<UserData[]>([]);
     const [loadingSuggestions, setLoadingSuggestions] = useState(true);
 
+    const prioritizedPosts = useMemo(() => {
+        const now = new Date();
+        const goldenPosts: Post[] = [];
+        const otherPosts: Post[] = [];
+
+        posts.forEach(post => {
+            const postDate = (post.createdAt as Timestamp)?.toDate();
+            if (post.isOwner && postDate && differenceInDays(now, postDate) <= 20) {
+                goldenPosts.push(post);
+            } else {
+                otherPosts.push(post);
+            }
+        });
+        
+        goldenPosts.sort((a, b) => (b.createdAt as Timestamp).toMillis() - (a.createdAt as Timestamp).toMillis());
+
+        return [...goldenPosts, ...otherPosts];
+    }, [posts]);
+
     useEffect(() => {
         const fetchSuggestions = async () => {
             if (!user) return;
@@ -114,7 +134,7 @@ const AllFeed = ({ posts }: { posts: Post[] }) => {
 
     return (
         <div className="space-y-4">
-            {posts.map((post, index) => (
+            {prioritizedPosts.map((post, index) => (
                 <Fragment key={post.id}>
                     <PostCard post={post} />
                     {(index + 1) % 5 === 0 && (
