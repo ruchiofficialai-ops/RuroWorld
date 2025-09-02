@@ -171,12 +171,16 @@ export default function SettingsPage() {
         }
     };
 
-    const handleContactAdmin = async (source: 'premium' | 'verification') => {
+    const handleContactAdmin = async (source: 'premium' | 'verification', planDetails?: string) => {
         setIsRedirecting(true);
         try {
             const adminUser = await getUserByUsername('ruroworld');
             if (adminUser) {
-                router.push(`/chat/${adminUser.uid}?source=${source}`);
+                let url = `/chat/${adminUser.uid}?source=${source}`;
+                if(planDetails) {
+                    await sendMessage({ chatId: [user!.uid, adminUser.uid].sort().join('_'), senderId: user!.uid, receiverId: adminUser.uid, text: `I'd like to purchase the ${planDetails} plan.`});
+                }
+                router.push(url);
             } else {
                 toast({ title: "Admin user not found", description: "Please try again later.", variant: "destructive" });
             }
@@ -231,7 +235,7 @@ export default function SettingsPage() {
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {premiumPlans.map(plan => (
-                                <div key={plan.price} onClick={() => handleContactAdmin('premium')} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
+                                <div key={plan.price} onClick={() => handleContactAdmin('premium', `${plan.title} - ₹${plan.price}`)} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
                                      {plan.popular && <Badge variant="secondary" className="mb-2">Best Value</Badge>}
                                     <p className="font-bold">{plan.title}</p>
                                     <p className="text-2xl font-bold">₹{plan.price}</p>

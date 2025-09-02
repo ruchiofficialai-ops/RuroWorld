@@ -69,6 +69,7 @@ export interface UserData {
     postsCount: number;
     followRequests?: any[];
     isPremium: boolean;
+    premiumExpiresAt?: Date | Timestamp | string; // For subscription expiry
     isVerified?: boolean; // For blue tick
     isOwner?: boolean; // For golden owner tick
     hasAcceptedTerms?: boolean;

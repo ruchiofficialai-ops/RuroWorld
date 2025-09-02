@@ -314,7 +314,7 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
       if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
       if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
     
-      const allParticipants = isGroupChat && participantIds ? participantIds : [senderId, receiverId];
+      const allParticipants = isGroupChat && participantIds ? participantIds : (receiverId ? [senderId, receiverId] : [senderId]);
 
       batch.set(chatRef, {
           participants: allParticipants,
@@ -645,13 +645,34 @@ export async function toggleVerifiedStatus(adminUserId: string, targetUserId: st
 
         const isCurrentlyVerified = targetUserSnap.data().isVerified === true;
         
-        transaction.update(targetUserRef, {
+        const updates: { [key: string]: any } = {
             isVerified: !isCurrentlyVerified
-        });
+        };
+
+        if(!isCurrentlyVerified) {
+            updates.verificationGrantedAt = serverTimestamp();
+             const messageText = `Congratulations! Your profile has been verified. You now have the blue tick.`;
+             const chatId = [adminUserId, targetUserId].sort().join('_');
+             const newMessageRef = doc(collection(db, 'chats', chatId, 'messages'));
+             transaction.set(newMessageRef, {
+                senderId: adminUserId,
+                text: messageText,
+                createdAt: serverTimestamp(),
+                isRead: false
+            });
+             transaction.set(doc(db, 'chats', chatId), {
+                 participants: [adminUserId, targetUserId],
+                 lastMessage: messageText,
+                 lastMessageTimestamp: serverTimestamp(),
+                 lastMessageSenderId: adminUserId,
+             }, { merge: true });
+        }
+        
+        transaction.update(targetUserRef, updates);
     });
 }
 
-export async function togglePremiumStatus(adminUserId: string, targetUserId: string) {
+export async function togglePremiumStatus(adminUserId: string, targetUserId: string, planDurationDays?: number) {
     return runTransaction(db, async (transaction) => {
         const adminUserRef = doc(db, 'users', adminUserId);
         const adminUserSnap = await transaction.get(adminUserRef);
@@ -669,9 +690,39 @@ export async function togglePremiumStatus(adminUserId: string, targetUserId: str
 
         const isCurrentlyPremium = targetUserSnap.data().isPremium === true;
         
-        transaction.update(targetUserRef, {
+        const updates: { [key: string]: any } = {
             isPremium: !isCurrentlyPremium
-        });
+        };
+
+        if (!isCurrentlyPremium) {
+            if (planDurationDays) {
+                 const expiryDate = new Date();
+                 expiryDate.setDate(expiryDate.getDate() + planDurationDays);
+                 updates.premiumExpiresAt = expiryDate;
+            } else {
+                updates.premiumExpiresAt = deleteField();
+            }
+             const messageText = `Congratulations! You now have a Premium membership. All premium features are unlocked.`;
+             const chatId = [adminUserId, targetUserId].sort().join('_');
+             const newMessageRef = doc(collection(db, 'chats', chatId, 'messages'));
+             transaction.set(newMessageRef, {
+                senderId: adminUserId,
+                text: messageText,
+                createdAt: serverTimestamp(),
+                isRead: false
+            });
+             transaction.set(doc(db, 'chats', chatId), {
+                 participants: [adminUserId, targetUserId],
+                 lastMessage: messageText,
+                 lastMessageTimestamp: serverTimestamp(),
+                 lastMessageSenderId: adminUserId,
+             }, { merge: true });
+        } else {
+            // Revoking premium
+             updates.premiumExpiresAt = deleteField();
+        }
+
+        transaction.update(targetUserRef, updates);
     });
 }
 

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -6,16 +7,16 @@ import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { sendMessage, blockUser, unblockUser, toggleOwnerStatus } from "@/lib/firebase-actions";
+import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format, isToday, isYesterday, formatDistanceToNowStrict } from 'date-fns';
 import { cn } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Image from 'next/image';
@@ -229,19 +230,19 @@ export default function ChatPage() {
         
         const userRef = doc(db, 'users', otherUserId);
         const unsubUser = onSnapshot(userRef, (docSnap) => {
-             if (docSnap.exists()) {
+            if (docSnap.exists()) {
                 const userData = docSnap.data() as UserData;
                 setOtherUser(userData);
 
                  // Auto-reply logic moved inside here to access latest user data
-                 if (!autoReplySentRef.current && messages.length === 0) {
+                if (!autoReplySentRef.current && messages.length === 0) {
                     const source = searchParams.get('source');
                     let autoReplyText = '';
 
                     if (source === 'verification') {
-                        autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स हैं।";
+                        autoReplyText = "नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।";
                     } else if (source === 'premium') {
-                        autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। हमारी योजनाएं जल्द ही यहां उपलब्ध होंगी।";
+                        autoReplyText = "नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।";
                     }
 
                     if (autoReplyText) {
@@ -292,7 +293,7 @@ export default function ChatPage() {
             unsubOtherBlock();
         }
         
-    }, [chatId, currentUser, router, isVaultChat, searchParams]);
+    }, [chatId, currentUser, router, isVaultChat, searchParams, messages]); // Removed otherUser from deps
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || !chatIdState || !otherUser || isBlockedByMe || isBlockedByOther) return;
@@ -348,23 +349,46 @@ export default function ChatPage() {
         }
     }
 
-    const handleToggleGoldenTick = async () => {
-        if (!currentUser || !otherUser) return;
-        try {
-            await toggleOwnerStatus(currentUser.uid, otherUser.uid);
-            toast({
-                title: 'Success!',
-                description: `Owner status for @${otherUser.username} has been updated.`,
-            });
-        } catch (error: any) {
-            console.error('Error toggling owner status:', error);
-            toast({
-                title: 'Action Failed',
-                description: error.message || 'Could not update user status.',
-                variant: 'destructive',
-            });
-        }
-    };
+    const handleAdminAction = async (action: 'owner' | 'verified' | 'premium', plan?: number) => {
+      if (!currentUserData?.isOwner || !otherUser) return;
+      
+      let promise;
+      let status;
+      let type;
+      
+      switch(action) {
+          case 'owner':
+              promise = toggleOwnerStatus(currentUser.uid, otherUser.uid);
+              status = otherUser.isOwner ? 'revoked' : 'granted';
+              type = 'Golden Tick';
+              break;
+          case 'verified':
+              promise = toggleVerifiedStatus(currentUser.uid, otherUser.uid);
+              status = otherUser.isVerified ? 'revoked' : 'granted';
+              type = 'Blue Tick';
+              break;
+          case 'premium':
+              promise = togglePremiumStatus(currentUser.uid, otherUser.uid, plan);
+              status = otherUser.isPremium ? 'revoked' : 'granted';
+              type = 'Premium Badge';
+              break;
+      }
+
+      try {
+          await promise;
+          toast({
+              title: 'Success!',
+              description: `${type} for @${otherUser.username} has been ${status}.`,
+          });
+      } catch (error: any) {
+          console.error(`Error toggling ${action} status:`, error);
+          toast({
+              title: 'Action Failed',
+              description: error.message || 'Could not update user status.',
+              variant: 'destructive',
+          });
+      }
+  };
     
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -520,10 +544,29 @@ export default function ChatPage() {
                         {showOwnerActions && (
                             <>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={handleToggleGoldenTick} className="text-yellow-500 focus:text-yellow-600">
-                                    {otherUser.isOwner ? <GoldenTickRevokeIcon /> : <GoldenTickGrantIcon />}
+                                <DropdownMenuItem onClick={() => handleAdminAction('owner')}>
+                                    <GoldenTickRevokeIcon className="text-yellow-500" />
                                     <span>{otherUser.isOwner ? 'Revoke Golden Tick' : 'Grant Golden Tick'}</span>
                                 </DropdownMenuItem>
+                                 <DropdownMenuItem onClick={() => handleAdminAction('verified')}>
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-sky-500"/>
+                                    <span>{otherUser.isVerified ? 'Revoke Blue Tick' : 'Grant Blue Tick'}</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <Star className="mr-2 h-4 w-4 text-pink-500"/>
+                                        <span>Premium Status</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('premium', 28)}>1 Month</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('premium', 150)}>5 Months</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('premium', 365)}>12 Months</DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                         <DropdownMenuItem onClick={() => handleAdminAction('premium')} className="text-destructive">
+                                            Revoke Premium
+                                        </DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
                             </>
                         )}
                     </DropdownMenuContent>

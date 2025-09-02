@@ -24,7 +24,7 @@ import { UserCard } from "@/components/user-card";
 import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 
 const PostGridSkeleton = () => (
   <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
@@ -283,7 +283,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAdminAction = async (action: 'owner' | 'verified' | 'premium') => {
+  const handleAdminAction = async (action: 'owner' | 'verified' | 'premium', plan?: number) => {
       if (!currentUserData?.isOwner || !profileUser) return;
       
       let promise;
@@ -302,7 +302,7 @@ export default function ProfilePage() {
               type = 'Blue Tick';
               break;
           case 'premium':
-              promise = togglePremiumStatus(currentUser.uid, profileUser.uid);
+              promise = togglePremiumStatus(currentUser.uid, profileUser.uid, plan);
               status = profileUser.isPremium ? 'revoked' : 'granted';
               type = 'Premium Badge';
               break;
@@ -446,10 +446,21 @@ export default function ProfilePage() {
                                 <CheckCircle className="mr-2 h-4 w-4 text-sky-500"/>
                                 <span>{profileUser.isVerified ? 'Revoke Blue Tick' : 'Grant Blue Tick'}</span>
                             </DropdownMenuItem>
-                             <DropdownMenuItem onClick={() => handleAdminAction('premium')}>
-                                <Star className="mr-2 h-4 w-4 text-pink-500"/>
-                                <span>{profileUser.isPremium ? 'Revoke Premium' : 'Grant Premium'}</span>
-                            </DropdownMenuItem>
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>
+                                    <Star className="mr-2 h-4 w-4 text-pink-500"/>
+                                    <span>Premium Status</span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleAdminAction('premium', 28)}>Grant 1 Month</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleAdminAction('premium', 150)}>Grant 5 Months</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleAdminAction('premium', 365)}>Grant 12 Months</DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                     <DropdownMenuItem onClick={() => handleAdminAction('premium')} className="text-destructive">
+                                        Revoke Premium
+                                    </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
                         </DropdownMenuContent>
                     </DropdownMenu>
                  )}
