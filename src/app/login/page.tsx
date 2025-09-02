@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true); // Start with true to handle redirect result
+  const [authLoading, setAuthLoading] = useState(false); 
 
   const isSwitching = searchParams.get('switch') === 'true';
   
@@ -75,30 +75,20 @@ export default function LoginPage() {
     }
   }, [isSwitching, router, toast]);
 
-  useEffect(() => {
-    setAuthLoading(true);
-    getRedirectResult(auth)
-      .then(result => {
-        if (result) {
-          handleAuthSuccess(result.user);
-        } else {
-           // This is important: only set authLoading to false if there's no redirect result.
-           // If there IS a result, handleAuthSuccess will navigate away, so we don't need to change loading state.
-           setAuthLoading(false);
-        }
-      })
-      .catch(error => {
-        console.error('Error during Google sign-in redirect:', error);
-        toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-        setAuthLoading(false);
-      });
-  }, [handleAuthSuccess, toast]);
-
-  
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider);
+    try {
+        const result = await signInWithPopup(auth, provider);
+        await handleAuthSuccess(result.user);
+    } catch (error: any) {
+        console.error('Error during Google sign-in:', error);
+        if (error.code !== 'auth/popup-closed-by-user') {
+            toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+        }
+    } finally {
+        setAuthLoading(false);
+    }
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
@@ -142,11 +132,12 @@ export default function LoginPage() {
         description: errorMessage, 
         variant: 'destructive' 
       });
-      setAuthLoading(false);
+    } finally {
+        setAuthLoading(false);
     }
   }
   
-  if (userLoading || authLoading) {
+  if (userLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Loader2 className="animate-spin h-8 w-8" />
@@ -157,6 +148,7 @@ export default function LoginPage() {
   // This logic is now handled by protected-route.tsx, but we keep a fallback here
   // to avoid rendering the login page unnecessarily if state is already known.
   if (user && userData?.username && !isSwitching) {
+    router.replace('/');
     return (
       <div className="flex items-center justify-center h-screen">
         <p>Redirecting...</p>
