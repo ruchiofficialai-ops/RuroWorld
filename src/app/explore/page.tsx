@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Post, UserData } from '@/types';
 import { PlayCircle, Type, Heart, MessageCircle, Search, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -136,6 +136,10 @@ export default function ExplorePage() {
   const [allUsers, setAllUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const router = useRouter();
+  const [clickCount, setClickCount] = useState(0);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"));
@@ -188,11 +192,34 @@ export default function ExplorePage() {
   );
 
   const showSearchResults = searchQuery.length > 0;
+  
+  const handleTitleClick = () => {
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+    
+    const newCount = clickCount + 1;
+    setClickCount(newCount);
+
+    if (newCount === 5) {
+      router.push('/love-meter');
+      setClickCount(0); // Reset after navigation
+    } else {
+      clickTimeoutRef.current = setTimeout(() => {
+        setClickCount(0);
+      }, 1500); // Reset after 1.5 seconds
+    }
+  };
 
   return (
     <main className="container mx-auto p-4">
       <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-8 gap-4">
-        <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Explore</h1>
+        <h1 
+          className="text-3xl sm:text-4xl font-bold font-headline text-primary cursor-pointer"
+          onClick={handleTitleClick}
+        >
+          Explore
+        </h1>
         <div className="flex items-center gap-2">
             <div className="relative w-full max-w-xs">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
