@@ -97,7 +97,7 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider);
       
       const existingAccounts = getAccounts();
-      if(existingAccounts.some(acc => acc.uid === result.user.uid)) {
+      if(isSwitching && existingAccounts.some(acc => acc.uid === result.user.uid)) {
           toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
           await auth.signOut(); // Sign out the newly signed-in user to avoid confusion
           setAuthLoading(false);
