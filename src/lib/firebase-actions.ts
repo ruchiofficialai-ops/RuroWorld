@@ -690,9 +690,10 @@ interface AddStoryParams {
     userAvatarUrl: string;
     file: File;
     type: 'image' | 'video';
+    visibility: 'public' | 'close_friends';
 }
 
-export async function addStory({ userId, username, userAvatarUrl, file, type }: AddStoryParams) {
+export async function addStory({ userId, username, userAvatarUrl, file, type, visibility }: AddStoryParams) {
     const batch = writeBatch(db);
     
     // 1. Upload file to storage
@@ -712,6 +713,7 @@ export async function addStory({ userId, username, userAvatarUrl, file, type }: 
         authorAvatarUrl: userAvatarUrl,
         mediaUrl: mediaUrl,
         type: type,
+        visibility: visibility,
         createdAt: serverTimestamp() as Timestamp,
         expiresAt: Timestamp.fromDate(expiresAt),
         viewers: [],

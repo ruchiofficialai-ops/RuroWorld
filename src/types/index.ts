@@ -45,6 +45,7 @@ export interface Story {
   authorAvatarUrl: string | null;
   mediaUrl: string;
   type: 'image' | 'video';
+  visibility: 'public' | 'close_friends';
   createdAt: Timestamp;
   expiresAt: Timestamp;
   viewers: string[]; // List of UIDs who have viewed the story

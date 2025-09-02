@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw, Users, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -191,7 +191,7 @@ export default function CreateStoryPage() {
         setPreviewUrl(null);
     }
 
-    const handlePostStory = async () => {
+    const handlePostStory = async (visibility: 'public' | 'close_friends') => {
         if (!mediaFile || !user || !userData) {
             toast({ title: "Cannot create story", description: "You must be logged in and select a file.", variant: "destructive" });
             return;
@@ -205,9 +205,10 @@ export default function CreateStoryPage() {
                 userAvatarUrl: userData.photoURL || '',
                 file: mediaFile,
                 type: mediaType,
+                visibility: visibility,
             });
 
-            toast({ title: "Story posted!", description: "Your story is now live for 24 hours." });
+            toast({ title: "Story posted!", description: `Your story is now live for your ${visibility === 'public' ? 'followers' : 'close friends'}.` });
             router.push('/');
         } catch (error) {
             console.error("Error creating story:", error);
@@ -227,12 +228,17 @@ export default function CreateStoryPage() {
                      ) : (
                         <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
                      )}
-                     <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-center gap-4">
-                        <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full bg-black/50 text-white hover:bg-black/70">
-                           <X className="mr-2 h-4 w-4" /> Discard
+                     <div className="absolute top-4 left-4 right-4 z-10 flex justify-end">
+                        <Button onClick={handleReset} variant="ghost" size="icon" className="bg-black/50 text-white hover:bg-black/70">
+                           <X className="h-5 w-5" />
                         </Button>
-                        <Button onClick={handlePostStory} size="lg" disabled={isPosting} className="rounded-full bg-accent hover:bg-accent/90 text-accent-foreground">
-                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Post Story
+                     </div>
+                     <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-between items-center gap-2">
+                        <Button onClick={() => handlePostStory('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
+                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
+                        </Button>
+                         <Button onClick={() => handlePostStory('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full">
+                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />} Close Friends
                         </Button>
                      </div>
                 </div>
