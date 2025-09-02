@@ -29,8 +29,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   // Auth state listener
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const userSnap = await getDoc(userRef);
+
+        // On initial login, check if account was deactivated. If so, reactivate it.
+        if (userSnap.exists() && userSnap.data().status === 'deactivated') {
+            await updateDoc(userRef, { status: 'online', lastSeen: firestoreServerTimestamp() });
+        }
+
         setUser(firebaseUser);
       } else {
         setUser(null);

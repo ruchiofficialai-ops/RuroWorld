@@ -26,6 +26,12 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
     
     // If there IS a user:
     if (user) {
+      // If the user's account is deactivated, keep them on the login page to reactivate.
+      if (userData?.status === 'deactivated' && pathname !== '/login') {
+          router.replace('/login');
+          return;
+      }
+      
       // And they haven't set a username yet, force them to the choose-username page.
       if (!userData?.username && pathname !== '/choose-username') {
         router.replace('/choose-username');

@@ -34,7 +34,7 @@ export interface Post {
   isVerified?: boolean;
   isOwner?: boolean;
   isPremium?: boolean;
-  visibility?: 'public' | 'followers' | 'private';
+  visibility?: 'public' | 'followers' | 'private' | 'close_friends';
   isArchived?: boolean;
   editedAt?: Timestamp;
 }
@@ -74,11 +74,11 @@ export interface UserData {
     isVerified?: boolean; // For blue tick
     isOwner?: boolean; // For golden owner tick
     hasAcceptedTerms?: boolean;
-    status?: 'online' | 'offline';
+    status?: 'online' | 'offline' | 'deactivated';
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version
     blocked?: { [key: string]: boolean };
     usernameLastChangedAt?: Date | Timestamp | string;
-    defaultPostVisibility?: 'public' | 'followers';
+    defaultPostVisibility?: 'public' | 'followers' | 'close_friends';
     pincode?: string;
     ghostModeEnabled?: boolean;
     hasActiveStory?: boolean;

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -22,7 +23,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
-import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage } from "@/lib/firebase-actions";
+import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage, deactivateAccount, deleteAccount } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -33,7 +34,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
@@ -51,6 +51,7 @@ const SettingsItem = ({
     disabled = false,
     asChild = false,
     children,
+    className
 }: {
     icon: React.ElementType,
     title: string,
@@ -59,13 +60,15 @@ const SettingsItem = ({
     onClick?: () => void,
     disabled?: boolean;
     asChild?: boolean;
-    children?: React.ReactNode
+    children?: React.ReactNode;
+    className?: string;
 }) => {
     const content = (
         <div className={cn(
             "flex items-center justify-between gap-4 py-3 px-2 rounded-lg", 
             onClick && !disabled && "hover:bg-muted/50 cursor-pointer",
-            disabled && "opacity-50 cursor-not-allowed"
+            disabled && "opacity-50 cursor-not-allowed",
+            className
         )}>
             <div className="flex items-start gap-4">
                 <Icon className="h-5 w-5 text-muted-foreground mt-1" />
@@ -121,12 +124,10 @@ function AccountSwitcherDialog() {
         setIsSwitching(true);
         try {
             await switchAccount(uid);
-            // The auth state change will trigger a re-render of the app
-            // and the UserProvider will update the user.
             window.location.href = '/';
         } catch (error) {
             console.error("Failed to switch account:", error);
-            removeAccount(uid); // Remove broken account from list
+            removeAccount(uid); 
             setAccounts(getAccounts());
             setIsSwitching(false);
         }
@@ -189,6 +190,11 @@ export default function SettingsPage() {
     const [defaultPostVisibility, setDefaultPostVisibility] = React.useState(userData?.defaultPostVisibility || 'public');
     const [isSaving, setIsSaving] = React.useState(false);
     const [isRedirecting, setIsRedirecting] = React.useState(false);
+    
+    const [isDeactivateAlertOpen, setIsDeactivateAlertOpen] = React.useState(false);
+    const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
+    const [isActionLoading, setIsActionLoading] = React.useState(false);
+
 
     React.useEffect(() => {
         if(userData) {
@@ -219,12 +225,40 @@ export default function SettingsPage() {
                 status: 'offline',
                 lastSeen: serverTimestamp(),
             });
-            // Don't remove the current account from switcher list on logout
-            // removeAccount(user.uid);
         }
         await auth.signOut();
         router.push('/login');
         toast({ title: "Logged out successfully" });
+    };
+
+    const handleDeactivate = async () => {
+        if (!user) return;
+        setIsActionLoading(true);
+        try {
+            await deactivateAccount(user.uid);
+            toast({ title: "Account Deactivated", description: "You have been logged out. Log back in to reactivate." });
+            router.push('/login');
+        } catch (error) {
+            toast({ title: "Failed to deactivate account", variant: "destructive" });
+        } finally {
+            setIsActionLoading(false);
+            setIsDeactivateAlertOpen(false);
+        }
+    };
+    
+    const handleDelete = async () => {
+        if (!user) return;
+        setIsActionLoading(true);
+        try {
+            await deleteAccount(user.uid);
+            toast({ title: "Account Permanently Deleted", description: "We're sad to see you go." });
+            router.push('/login');
+        } catch (error) {
+            toast({ title: "Failed to delete account", variant: "destructive" });
+        } finally {
+            setIsActionLoading(false);
+            setIsDeleteAlertOpen(false);
+        }
     };
     
     const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled' | 'defaultPostVisibility', value: boolean | string) => {
@@ -237,7 +271,6 @@ export default function SettingsPage() {
             defaultPostVisibility,
         };
         
-        // Optimistically update UI
         if(key === 'isPrivate') setIsPrivate(value as boolean);
         if(key === 'ghostModeEnabled') setGhostModeEnabled(value as boolean);
         if(key === 'defaultPostVisibility') setDefaultPostVisibility(value as string);
@@ -248,7 +281,6 @@ export default function SettingsPage() {
             toast({ title: "Settings updated!" });
         } catch (error) {
             toast({ title: "Failed to update settings", variant: "destructive"});
-            // Revert on error
             if(key === 'isPrivate') setIsPrivate(originalState.isPrivate);
             if(key === 'ghostModeEnabled') setGhostModeEnabled(originalState.ghostModeEnabled);
             if(key === 'defaultPostVisibility') setDefaultPostVisibility(originalState.defaultPostVisibility);
@@ -306,6 +338,7 @@ export default function SettingsPage() {
 
 
     return (
+        <>
         <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
             <h1 className="text-3xl font-bold mb-6">Settings</h1>
             
@@ -549,14 +582,63 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
                                 {isRedirecting && <div className="flex items-center justify-center p-2"><Loader2 className="animate-spin" /></div>}
-                                <SettingsItem icon={PowerOff} title="Deactivate Account (Temporary)" onClick={() => handleComingSoon('Deactivate Account')} />
-                                <SettingsItem icon={Trash2} title="Delete Account (Permanent)" onClick={() => handleComingSoon('Delete Account')} />
-                                <SettingsItem icon={LogOut} title="Logout" onClick={handleLogout}/>
+                                <SettingsItem 
+                                    icon={PowerOff} 
+                                    title="Deactivate Account (Temporary)"
+                                    onClick={() => setIsDeactivateAlertOpen(true)}
+                                    className="text-destructive"
+                                />
+                                <SettingsItem 
+                                    icon={Trash2} 
+                                    title="Delete Account (Permanent)"
+                                    onClick={() => setIsDeleteAlertOpen(true)}
+                                    className="text-destructive"
+                                />
+                                <SettingsItem 
+                                    icon={LogOut} 
+                                    title="Logout" 
+                                    onClick={handleLogout}
+                                />
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>
                 </CardContent>
             </Card>
         </main>
+
+        <AlertDialog open={isDeactivateAlertOpen} onOpenChange={setIsDeactivateAlertOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to deactivate?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Your profile and content will be hidden until you log back in. This action will log you out.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeactivate} disabled={isActionLoading}>
+                    {isActionLoading ? <Loader2 className="animate-spin" /> : "Deactivate"}
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action is permanent and cannot be undone. All your data, including posts, comments, and followers, will be deleted forever.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90" disabled={isActionLoading}>
+                     {isAction_loading ? <Loader2 className="animate-spin" /> : "Delete Permanently"}
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        </>
     )
 }

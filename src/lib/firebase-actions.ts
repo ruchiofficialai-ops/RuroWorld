@@ -875,6 +875,35 @@ export async function signOutFromAllDevices(uid: string) {
     await signOut(auth);
 }
 
+export async function deactivateAccount(userId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, { status: 'deactivated' });
+    await signOut(auth);
+}
+
+export async function deleteAccount(userId: string): Promise<void> {
+    const batch = writeBatch(db);
+    const userRef = doc(db, 'users', userId);
+    const userSnap = await getDoc(userRef);
+
+    if (userSnap.exists()) {
+        const userData = userSnap.data();
+        if (userData.username) {
+            const usernameRef = doc(db, 'usernames', userData.username);
+            batch.delete(usernameRef);
+        }
+        batch.delete(userRef);
+    }
+    
+    // Note: Deleting posts, comments, etc., would require a more complex
+    // batch write or a Cloud Function to do it efficiently at scale.
+    // For now, we are deleting the core user data.
+
+    await batch.commit();
+    await signOut(auth); // Sign out after data deletion
+}
+
+
 export async function sendPasswordReset(email: string) {
     await sendPasswordResetEmail(auth, email);
 }
