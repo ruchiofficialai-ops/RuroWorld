@@ -155,6 +155,8 @@ export default function Home() {
   const { user: currentUser } = useUser();
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [inboxClickCount, setInboxClickCount] = useState(0);
+  const [allTabClickCount, setAllTabClickCount] = useState(0);
+
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 
@@ -183,13 +185,14 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (logoClickCount > 0 || inboxClickCount > 0) {
+    if (logoClickCount > 0 || inboxClickCount > 0 || allTabClickCount > 0) {
         if (clickTimeoutRef.current) {
             clearTimeout(clickTimeoutRef.current);
         }
         clickTimeoutRef.current = setTimeout(() => {
             setLogoClickCount(0);
             setInboxClickCount(0);
+            setAllTabClickCount(0);
         }, 1000); // Reset after 1 second
     }
     return () => {
@@ -197,7 +200,7 @@ export default function Home() {
             clearTimeout(clickTimeoutRef.current);
         }
     };
-  }, [logoClickCount, inboxClickCount]);
+  }, [logoClickCount, inboxClickCount, allTabClickCount]);
   
   const handleLogoClick = () => {
     const newCount = logoClickCount + 1;
@@ -216,6 +219,15 @@ export default function Home() {
       setInboxClickCount(0);
     } else {
        router.push('/inbox');
+    }
+  };
+  
+  const handleAllTabClick = () => {
+    const newCount = allTabClickCount + 1;
+    setAllTabClickCount(newCount);
+    if (newCount === 3) {
+        router.push('/secret-dare');
+        setAllTabClickCount(0);
     }
   };
 
@@ -251,7 +263,7 @@ export default function Home() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="all" onClick={handleAllTabClick}>All</TabsTrigger>
             <TabsTrigger value="photos">Photos</TabsTrigger>
             <TabsTrigger value="shayari">Shayari</TabsTrigger>
             <TabsTrigger value="long-videos">Videos</TabsTrigger>

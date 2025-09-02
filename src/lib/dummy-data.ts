@@ -102,3 +102,15 @@ export const cartoonPosts: Post[] = [
         createdAt: Timestamp.fromDate(new Date("2008-05-30")),
     }
 ];
+
+export const dareList = [
+  "Make a monkey face 🐒",
+  "Do a funny dance 💃",
+  "Cross your eyes 👀",
+  "Sing a song on video 🎤",
+  "Imitate your mom 😂",
+  "Act like a cat 🐈",
+  "Try to touch your nose with your tongue 👅",
+  "Talk with a baby voice for 10 seconds 👶",
+  "Show your weirdest talent 🤪"
+];
