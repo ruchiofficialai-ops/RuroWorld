@@ -16,7 +16,7 @@ import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
 import {
     User, ShieldCheck, Lock, Bell, Palette, Languages, HardDrive, DownloadCloud,
-    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive, Loader2, Eye
+    BarChart, Megaphone, Milestone, Info, LifeBuoy, FileText, AlertTriangle, LogOut, HeartHandshake, Bot, Wifi, Power, PlayCircle, Fingerprint, History, Trash2, EyeOff, UserCog, MessageCircle, Heart, UserPlus, Key, UserX, CheckCircle2, Flag, HelpCircle, Code, PowerOff, Mail, Users, Clapperboard, Wallet, Coins, Star, Ghost, Archive, Loader2, Eye, CircleUserRound
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +24,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
-import { signOutFromAllDevices, sendPasswordReset, getUserByUsername } from "@/lib/firebase-actions";
+import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -37,7 +37,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { getAccounts, AccountInfo, removeAccount } from "@/lib/account-switcher";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 
 const SettingsItem = ({
@@ -101,6 +105,82 @@ const premiumPlans = [
     { title: "12 Months", price: 999, popular: true, tag: "Best Value" },
 ]
 
+function AccountSwitcherDialog() {
+    const { user: currentUser } = useUser();
+    const router = useRouter();
+    const [accounts, setAccounts] = React.useState<AccountInfo[]>([]);
+    const [isSwitching, setIsSwitching] = React.useState(false);
+    const [open, setOpen] = React.useState(false);
+
+    React.useEffect(() => {
+        if (open) {
+            setAccounts(getAccounts());
+        }
+    }, [open]);
+
+    const handleSwitch = async (uid: string) => {
+        if (uid === currentUser?.uid) return;
+        setIsSwitching(true);
+        try {
+            await switchAccount(uid);
+            // The auth state change will trigger a re-render of the app
+            // and the UserProvider will update the user.
+            window.location.href = '/';
+        } catch (error) {
+            console.error("Failed to switch account:", error);
+            removeAccount(uid); // Remove broken account from list
+            setAccounts(getAccounts());
+            setIsSwitching(false);
+        }
+    };
+    
+    const handleAddAccount = () => {
+        router.push('/login?switch=true');
+    }
+
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <button className="w-full">
+            <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" />
+          </button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Switch Account</DialogTitle>
+            <DialogDescription>
+              Select an account to switch to or add a new one.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {accounts.map(acc => (
+              <div 
+                key={acc.uid} 
+                className={cn(
+                    "flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-muted",
+                    currentUser?.uid === acc.uid && "bg-muted font-bold"
+                )}
+                onClick={() => handleSwitch(acc.uid)}
+              >
+                <Avatar>
+                  <AvatarImage src={acc.photoURL || undefined} />
+                  <AvatarFallback><CircleUserRound /></AvatarFallback>
+                </Avatar>
+                <span className="flex-1">{acc.displayName}</span>
+                 {isSwitching && currentUser?.uid !== acc.uid && <Loader2 className="animate-spin" />}
+                 {currentUser?.uid === acc.uid && <CheckCircle2 className="h-5 w-5 text-primary" />}
+              </div>
+            ))}
+          </div>
+          <Button variant="outline" onClick={handleAddAccount}>
+            <UserPlus className="mr-2 h-4 w-4" /> Add Account
+          </Button>
+        </DialogContent>
+      </Dialog>
+    )
+}
+
+
 export default function SettingsPage() {
     const { userData, user } = useUser();
     const router = useRouter();
@@ -141,6 +221,8 @@ export default function SettingsPage() {
                 status: 'offline',
                 lastSeen: serverTimestamp(),
             });
+            // Don't remove the current account from switcher list on logout
+            // removeAccount(user.uid);
         }
         await auth.signOut();
         router.push('/login');
@@ -269,7 +351,7 @@ export default function SettingsPage() {
                             </AccordionTrigger>
                             <AccordionContent className="pl-4 pr-2 space-y-1">
                                <SettingsItem icon={UserCog} title="Edit Profile" description="Name, username, bio, photos" onClick={() => router.push('/profile/edit')} />
-                               <SettingsItem icon={Users} title="Switch Account" description="Add or switch between accounts" onClick={() => handleComingSoon('Switch Account')} />
+                               <AccountSwitcherDialog />
                                <SettingsItem icon={CheckCircle2} title="Request Verification" description="Get the blue tick for your profile" onClick={() => handleContactAdmin('verification')} disabled={isRedirecting} />
                             </AccordionContent>
                         </AccordionItem>

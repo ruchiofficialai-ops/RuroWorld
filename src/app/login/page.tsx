@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -13,10 +13,13 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { addAccount, getAccounts } from '@/lib/account-switcher';
+import type { UserData } from '@/types';
 
 export default function LoginPage() {
   const { user, userData, loading } = useUser();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
 
   const [email, setEmail] = useState('');
@@ -24,44 +27,59 @@ export default function LoginPage() {
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
 
+  const isSwitching = searchParams.get('switch') === 'true';
+
   useEffect(() => {
     // If loading is finished and user is logged in (and has a username), redirect them.
-    if (!loading && user && userData?.username) {
+    if (!loading && user && userData?.username && !isSwitching) {
       router.replace('/');
     }
-  }, [user, userData, loading, router]);
+  }, [user, userData, loading, router, isSwitching]);
   
   const handleAuthSuccess = async (firebaseUser: import("firebase/auth").User) => {
     if (firebaseUser) {
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userSnap = await getDoc(userRef);
 
+        let finalUserData: UserData;
+
         if (!userSnap.exists() || !userSnap.data()?.username) {
             // New user, or existing user without a username, direct to username selection
-            // Pre-populate with as much info as we can
-            await setDoc(userRef, {
+            const initialData = {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName,
                 photoURL: firebaseUser.photoURL,
                 createdAt: serverTimestamp(),
-            }, { merge: true });
+            };
+            await setDoc(userRef, initialData, { merge: true });
             router.push('/choose-username');
+            return;
         } else {
-          // Existing user - just update status and go home
-          const existingUserData = userSnap.data();
+          // Existing user - just update status
+          finalUserData = userSnap.data() as UserData;
           const updates: { [key: string]: any } = { 
             status: 'online', 
             lastSeen: serverTimestamp() 
           };
 
-          // This ensures that if the user is 'ruroworld', their owner status is always set correctly on login.
-          if (existingUserData.username === 'ruroworld' && !existingUserData.isOwner) {
+          if (finalUserData.username === 'ruroworld' && !finalUserData.isOwner) {
             updates.isOwner = true;
           }
-
           await updateDoc(userRef, updates);
-          router.push('/');
+        }
+        
+        // Add to account switcher list
+        addAccount({
+            uid: finalUserData.uid,
+            displayName: finalUserData.displayName || finalUserData.username,
+            photoURL: finalUserData.photoURL || null
+        });
+
+        if (isSwitching) {
+            router.push('/settings');
+        } else {
+            router.push('/');
         }
       }
   }
@@ -72,9 +90,17 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
+      
+      const existingAccounts = getAccounts();
+      if(existingAccounts.some(acc => acc.uid === result.user.uid)) {
+          toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
+          await auth.signOut(); // Sign out the newly signed-in user to avoid confusion
+          setAuthLoading(false);
+          return;
+      }
+      
       await handleAuthSuccess(result.user);
     } catch (error: any) {
-      // Don't show an error toast if the user simply closes the popup
       if (error.code !== 'auth/popup-closed-by-user') {
         console.error('Error during Google sign-in:', error);
         toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
@@ -93,15 +119,25 @@ export default function LoginPage() {
       setAuthLoading(true);
 
       try {
+          let userCredential;
           if (isSigningUp) {
-              // Signing up
-              const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-              await handleAuthSuccess(userCredential.user);
+              userCredential = await createUserWithEmailAndPassword(auth, email, password);
           } else {
-              // Signing in
-              const userCredential = await signInWithEmailAndPassword(auth, email, password);
-              await handleAuthSuccess(userCredential.user);
+              userCredential = await signInWithEmailAndPassword(auth, email, password);
           }
+          
+          if(isSwitching) {
+              const existingAccounts = getAccounts();
+              if(existingAccounts.some(acc => acc.uid === userCredential.user.uid)) {
+                  toast({ title: 'Account Already Added', description: 'This account is already in your list. Please switch from settings.', variant: 'destructive'});
+                  await auth.signOut(); // Sign out the newly signed-in user
+                  setAuthLoading(false);
+                  return;
+              }
+          }
+          
+          await handleAuthSuccess(userCredential.user);
+
       } catch (error: any) {
          console.error('Error with email/password auth:', error);
          
@@ -124,15 +160,13 @@ export default function LoginPage() {
       } finally {
         setAuthLoading(false);
       }
-
   }
   
-  // This page shouldn't be accessible if a user is already logged in
-  if (user && userData?.username) {
+  if (user && userData?.username && !isSwitching) {
     return <div className="flex items-center justify-center h-screen"><p>Redirecting...</p></div>;
   }
   
-  if (loading) {
+  if (loading && !isSwitching) {
     return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
   }
 
@@ -143,9 +177,9 @@ export default function LoginPage() {
             <div className="flex justify-center mb-6">
                 <Logo />
             </div>
-            <h1 className="text-2xl font-bold text-center mb-2">{isSigningUp ? 'Create an Account' : 'Welcome to RuroWorld'}</h1>
+            <h1 className="text-2xl font-bold text-center mb-2">{isSwitching ? 'Add Account' : (isSigningUp ? 'Create an Account' : 'Welcome to RuroWorld')}</h1>
             <p className="text-muted-foreground text-center mb-6 sm:mb-8">
-                {isSigningUp ? 'Join the creative social network for Shayari lovers.' : 'Sign in to continue.'}
+                {isSwitching ? 'Sign in to add another account.' : (isSigningUp ? 'Join the creative social network for Shayari lovers.' : 'Sign in to continue.')}
             </p>
 
             <form onSubmit={handleEmailPasswordAuth} className="space-y-4">
@@ -175,12 +209,17 @@ export default function LoginPage() {
                  {authLoading ? <Loader2 className="animate-spin" /> : 'Sign in with Google'}
             </Button>
 
-            <p className="text-sm text-muted-foreground text-center mt-6">
-                {isSigningUp ? 'Already have an account? ' : "Don't have an account? "}
-                <button onClick={() => setIsSigningUp(!isSigningUp)} className="font-semibold text-primary hover:underline">
-                    {isSigningUp ? 'Sign In' : 'Sign Up'}
-                </button>
-            </p>
+            {!isSwitching && (
+                <p className="text-sm text-muted-foreground text-center mt-6">
+                    {isSigningUp ? 'Already have an account? ' : "Don't have an account? "}
+                    <button onClick={() => setIsSigningUp(!isSigningUp)} className="font-semibold text-primary hover:underline">
+                        {isSigningUp ? 'Sign In' : 'Sign Up'}
+                    </button>
+                </p>
+            )}
+             {isSwitching && (
+                <Button variant="link" className="w-full mt-4" onClick={() => router.back()}>Cancel</Button>
+            )}
         </Card>
       </div>
     </main>

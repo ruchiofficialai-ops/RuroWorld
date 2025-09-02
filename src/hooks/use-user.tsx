@@ -7,6 +7,7 @@ import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, onSnapshot, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import type { UserData } from '@/types';
+import { addAccount } from '@/lib/account-switcher';
 
 // Performance optimization: Cache for user data to avoid repeated Firestore reads
 const userCache = new Map<string, UserData>();
@@ -55,6 +56,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         const data = doc.data() as UserData;
         setUserData(data);
         userCache.set(user.uid, data); // Update cache
+        
+        // Add/update user in the account switcher list on load
+        if (data.username) {
+            addAccount({
+                uid: data.uid,
+                displayName: data.displayName || data.username,
+                photoURL: data.photoURL || null
+            });
+        }
       } else {
         setUserData(null);
       }
