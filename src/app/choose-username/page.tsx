@@ -61,31 +61,26 @@ export default function ChooseUsernamePage() {
           updates.isOwner = true;
       }
       
-      if (userData) {
-        // User data exists, just update it
-         await updateDoc(userRef, updates);
-      } else {
-        // This case is for when the user document doesn't exist yet,
-        // e.g., if Google Sign-In flow was interrupted.
-        await setDoc(userRef, {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName || username,
-            photoURL: user.photoURL,
-            createdAt: serverTimestamp(),
-            followersCount: 0,
-            followingCount: 0,
-            postsCount: 0,
-            isPrivate: false,
-            bio: '',
-            isPremium: false,
-            isVerified: false,
-            hasAcceptedTerms: false,
-            status: 'online',
-            lastSeen: serverTimestamp(),
-            ...updates
-        }, { merge: true });
-      }
+      // If userData already exists from a previous step (like social sign-in), merge with it.
+      // Otherwise, create a new document with all the default fields.
+      const defaultData = {
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName || username,
+          photoURL: user.photoURL,
+          createdAt: serverTimestamp(),
+          followersCount: 0,
+          followingCount: 0,
+          postsCount: 0,
+          isPrivate: false,
+          isPremium: false,
+          isVerified: false,
+          hasAcceptedTerms: false,
+          status: 'online',
+          lastSeen: serverTimestamp(),
+      };
+
+      await setDoc(userRef, { ...defaultData, ...updates }, { merge: true });
 
       toast({ title: "Username claimed successfully!"});
       router.push('/');

@@ -4,7 +4,8 @@ import { CheckCircle2, Heart, ShieldAlert, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData, Post } from '@/types';
 
-type Verifiable = Pick<UserData, 'isOwner' | 'isVerified' | 'isPremium'> | Pick<Post, 'isOwner' | 'isVerified'>;
+type Verifiable = Partial<Pick<UserData, 'isOwner' | 'isVerified' | 'isPremium'>> | Partial<Pick<Post, 'isOwner' | 'isVerified'>>;
+
 
 interface VerifiedTickProps {
     user: Verifiable;
@@ -21,14 +22,18 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
                         aria-label="Owner"
                     />
                 </span>
-                 <CheckCircle2 
-                    className="h-4 w-4 text-sky-500 fill-sky-200" 
-                    aria-label="Verified"
-                />
-                 <Star 
-                    className="h-4 w-4 text-pink-500 fill-pink-300"
-                    aria-label="Premium Member"
-                 />
+                 {user.isVerified && (
+                     <CheckCircle2 
+                        className="h-4 w-4 text-sky-500 fill-sky-200" 
+                        aria-label="Verified"
+                    />
+                 )}
+                 {user.isPremium && (
+                     <Star 
+                        className="h-4 w-4 text-pink-500 fill-pink-300"
+                        aria-label="Premium Member"
+                     />
+                 )}
             </span>
         );
     }
@@ -50,7 +55,6 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
              />
         )
     }
-
 
     return null;
 }

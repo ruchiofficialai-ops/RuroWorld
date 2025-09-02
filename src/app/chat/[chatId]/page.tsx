@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -190,7 +189,7 @@ export default function ChatPage() {
     const { chatId } = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { user: currentUser, userData: currentUserData } = useUser();
+    const { user: currentUser, userData: currentUserData, getUser } = useUser();
     const { toast } = useToast();
     
     const [otherUser, setOtherUser] = useState<UserData | null>(null);
@@ -232,26 +231,28 @@ export default function ChatPage() {
         let unsubOtherBlock: (() => void) | null = null;
 
         const setupChat = async () => {
-            const chatDocRef = doc(db, 'chats', chatId as string);
+            const chatDocId = chatId as string;
+            const chatDocRef = doc(db, 'chats', chatDocId);
             const chatSnap = await getDoc(chatDocRef);
             
             let otherUserId: string | undefined;
-            let currentChatId = chatId as string;
             let currentChatPath: string;
 
-            if (chatSnap.exists()) { // It's a group chat or 1-on-1 from /inbox
+            // This logic determines the correct user and message path
+            // It's designed to handle group chats, 1-on-1s from inbox, and direct navigation
+            if (chatSnap.exists()) {
                 const data = chatSnap.data() as Chat;
                 setChatData(data);
                 if (data.isGroup) {
-                    currentChatPath = `chats/${currentChatId}/messages`;
+                    currentChatPath = `chats/${chatDocId}/messages`;
                 } else {
                     otherUserId = data.participants.find(p => p !== currentUser.uid);
-                    currentChatPath = `chats/${currentChatId}/messages`;
+                    currentChatPath = `chats/${chatDocId}/messages`;
                 }
-            } else { // It's a 1-on-1 chat navigated to directly via user ID
-                otherUserId = chatId as string;
-                currentChatId = [currentUser.uid, otherUserId].sort().join('_');
-                currentChatPath = `chats/${currentChatId}/messages`;
+            } else {
+                 otherUserId = chatDocId.replace(currentUser.uid, '').replace('_', '');
+                 const sortedChatId = [currentUser.uid, otherUserId].sort().join('_');
+                 currentChatPath = `chats/${sortedChatId}/messages`;
             }
 
             if (isVaultChat) {
@@ -260,8 +261,8 @@ export default function ChatPage() {
             }
 
             if (otherUserId) {
-                const userRef = doc(db, 'users', otherUserId);
-                unsubUser = onSnapshot(userRef, (docSnap) => {
+                const userDocRef = doc(db, 'users', otherUserId);
+                unsubUser = onSnapshot(userDocRef, (docSnap) => {
                     if (docSnap.exists()) {
                         const userData = docSnap.data() as UserData;
                         setOtherUser(userData);
@@ -279,7 +280,7 @@ export default function ChatPage() {
                             if (autoReplyText) {
                                 autoReplySentRef.current = true;
                                 sendMessage({
-                                    chatId: currentChatId,
+                                    chatId: [currentUser.uid, userData.uid].sort().join('_'),
                                     senderId: userData.uid, // Sent FROM the admin/other user
                                     receiverId: currentUser.uid, // Sent TO the current user
                                     text: autoReplyText,
@@ -303,6 +304,9 @@ export default function ChatPage() {
                 const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
                 setMessages(msgs);
                 setLoading(false);
+            }, (error) => {
+                console.error("Error listening to messages:", error);
+                setLoading(false);
             });
         };
 
@@ -315,13 +319,15 @@ export default function ChatPage() {
             unsubOtherBlock?.();
         }
         
-    }, [chatId, currentUser, router, isVaultChat, searchParams]); // Removed otherUser & messages from deps
+    }, [chatId, currentUser?.uid, router, isVaultChat, searchParams.get('source')]);
 
     const handleSendMessage = async () => {
         if ((!newMessage.trim() && !mediaFile) || !currentUser || (!chatData && !otherUser) || isBlockedByMe || isBlockedByOther) return;
         
         const text = newMessage;
         const file = mediaFile;
+        const currentChatId = isVaultChat ? (otherUser?.uid || '') : (chatData?.id || [currentUser.uid, otherUser!.uid].sort().join('_'));
+
 
         setNewMessage('');
         setMediaFile(null);
@@ -329,14 +335,14 @@ export default function ChatPage() {
         try {
             let mediaInfo: { url: string; type: 'image' | 'video' | 'audio' } | null = null;
             if (file) {
-                 const mediaPath = `chats/${chatId}/media/${Date.now()}_${file.name}`;
+                 const mediaPath = `chats/${currentChatId}/media/${Date.now()}_${file.name}`;
                  const url = await uploadFile(file, mediaPath);
                  const type = file.type.startsWith('image/') ? 'image' : (file.type.startsWith('video/') ? 'video' : 'audio');
                  mediaInfo = { url, type };
             }
 
             await sendMessage({
-                chatId: chatId as string, 
+                chatId: currentChatId,
                 senderId: currentUser.uid, 
                 receiverId: otherUser?.uid, 
                 participantIds: chatData?.participants,
@@ -445,10 +451,11 @@ export default function ChatPage() {
                 setMediaFile(null); // Clear any other media
                 
                 try {
-                    const mediaPath = `chats/${chatId}/media/${Date.now()}_voice.webm`;
+                    const currentChatId = chatData?.id || [currentUser.uid, otherUser!.uid].sort().join('_');
+                    const mediaPath = `chats/${currentChatId}/media/${Date.now()}_voice.webm`;
                     const url = await uploadFile(audioFile, mediaPath);
                     await sendMessage({
-                        chatId: chatId as string, 
+                        chatId: currentChatId, 
                         senderId: currentUser.uid, 
                         receiverId: otherUser?.uid, 
                         mediaUrl: url, 

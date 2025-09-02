@@ -38,18 +38,13 @@ export default function LoginPage() {
 
         if (!userSnap.exists() || !userSnap.data()?.username) {
             // New user, or existing user without a username, direct to username selection
+            // Pre-populate with as much info as we can
             await setDoc(userRef, {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName,
                 photoURL: firebaseUser.photoURL,
                 createdAt: serverTimestamp(),
-                followersCount: 0,
-                followingCount: 0,
-                postsCount: 0,
-                isPrivate: false,
-                isPremium: false,
-                hasAcceptedTerms: false,
             }, { merge: true });
             router.push('/choose-username');
         } else {
@@ -132,12 +127,15 @@ export default function LoginPage() {
 
   }
   
-  if (loading) {
-    return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>;
+  // This page shouldn't be accessible if a user is already logged in
+  if (user && userData?.username) {
+    return <div className="flex items-center justify-center h-screen"><p>Redirecting...</p></div>;
   }
   
-  // If user is already logged in, this will be handled by the redirect in useEffect.
-  // We render the component to allow the useEffect to run.
+  if (loading) {
+    return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
+  }
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
        <div className="flex flex-col items-center justify-center w-full max-w-sm">
@@ -151,8 +149,8 @@ export default function LoginPage() {
             </p>
 
             <form onSubmit={handleEmailPasswordAuth} className="space-y-4">
-                <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authLoading} />
-                <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={authLoading} />
+                <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authLoading} autoComplete="email" />
+                <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={authLoading} autoComplete={isSigningUp ? 'new-password' : 'current-password'} />
                 <Button type="submit" className="w-full" size="lg" disabled={authLoading}>
                     {authLoading ? <Loader2 className="animate-spin" /> : (isSigningUp ? 'Sign Up' : 'Sign In')}
                 </Button>

@@ -23,11 +23,11 @@ export function Logo({ className }: { className?: string }) {
         {/* Icon representing social (chat bubble) and market (bag handle) */}
         <g transform="translate(0, 2)">
           <path 
-            d="M32 15C32 6.71573 24.8366 0 16 0C7.16344 0 0 6.71573 0 15C0 22.3324 4.93782 28.4355 11.5 30.5841V38L18.5 30.8C25.9299 29.5441 32 22.8943 32 15Z" 
+            d="M28,11.3333333 C28,5.07413333 22.2533333,0 15,0 C7.74666667,0 2,5.07413333 2,11.3333333 C2,16.8616 5.82666667,21.5794667 11,23.3610667 L11,28 L16.5,23.4917333 C22.5698667,22.5936 28,17.5186667 28,11.3333333 Z"
             fill="url(#logo-gradient)"
           />
            <path 
-            d="M23 8H19C19 5.23858 16.7614 3 14 3C11.2386 3 9 5.23858 9 8H5C4.44772 8 4 8.44772 4 9V11C4 11.5523 4.44772 12 5 12H27C27.5523 12 28 11.5523 28 11V9C28 8.44772 27.5523 8 27 8H23Z"
+            d="M21,7.5 L18.5,7.5 C18.5,5.567 16.89,4 15,4 C13.11,4 11.5,5.567 11.5,7.5 L9,7.5 C8.44771525,7.5 8,7.94771525 8,8.5 L8,10 C8,10.5522847 8.44771525,11 9,11 L23,11 C23.5522847,11 24,10.5522847 24,10 L24,8.5 C24,7.94771525 23.5522847,7.5 23,7.5 Z"
             fill="hsl(var(--background))"
             opacity="0.8"
           />
@@ -35,10 +35,10 @@ export function Logo({ className }: { className?: string }) {
 
         {/* Text Part */}
         <text
-          x="40"
-          y="32"
+          x="38"
+          y="28"
           fontFamily="Poppins, sans-serif"
-          fontSize="32"
+          fontSize="28"
           fontWeight="700"
           fill="url(#logo-gradient)"
           letterSpacing="-1"
