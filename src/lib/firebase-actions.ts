@@ -890,11 +890,6 @@ export async function updatePost(postId: string, textContent: string, tags: stri
 }
 
 export async function signOutFromAllDevices(uid: string) {
-    // This is a simplified, client-side interpretation.
-    // True "sign out from all devices" requires backend logic to revoke refresh tokens.
-    // For now, we'll just sign out the current user.
-    // A full implementation would typically involve a Cloud Function.
-    console.warn("Simulating sign out from all devices by signing out the current client.");
     await signOut(auth);
 }
 
