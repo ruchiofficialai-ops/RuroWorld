@@ -2,7 +2,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ImageIcon, VideoIcon, Clapperboard, Type } from 'lucide-react';
+import { ImageIcon, VideoIcon, Clapperboard, Type, Store } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -11,6 +11,7 @@ const creationOptions = [
   { href: '/create/image', icon: ImageIcon, title: 'Image Post', description: 'Share a photo with your followers.' },
   { href: '/create/reel', icon: VideoIcon, title: 'Reel', description: 'Create a short, fun video.' },
   { href: '/create/long-video', icon: Clapperboard, title: 'Long Video', description: 'Upload a longer video.' },
+  { href: '/create/product', icon: Store, title: 'Sell Product', description: 'List an item in the marketplace.' },
 ];
 
 export default function CreatePage() {
@@ -26,9 +27,9 @@ export default function CreatePage() {
           </p>
         </div>
         
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {creationOptions.map((option) => (
-            <Link href={option.href} key={option.href} className="glow-effect rounded-lg">
+            <Link href={option.href} key={option.href} className="glow-effect rounded-lg col-span-1 odd:last:lg:col-span-3">
               <Card className="h-full flex flex-col justify-center items-center text-center p-6 sm:p-8 hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1">
                 <CardContent className="p-0 flex flex-col items-center gap-4">
                   <option.icon className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />

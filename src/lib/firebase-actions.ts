@@ -1,10 +1,9 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product } from '@/types';
 import { uploadFile } from './storage-service';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -888,4 +887,37 @@ export async function getUserByUsername(username: string): Promise<UserData | nu
 
     const userDoc = querySnapshot.docs[0];
     return toSerializableObject(userDoc.data()) as UserData;
+}
+
+
+interface AddProductParams {
+    title: string;
+    description: string;
+    price: number;
+    photoFile: File;
+    category: string;
+    sellerId: string;
+    sellerName: string;
+    sellerPhotoURL: string;
+}
+
+export async function addProduct(params: AddProductParams) {
+    const { title, description, price, photoFile, category, sellerId, sellerName, sellerPhotoURL } = params;
+
+    // 1. Upload photo to storage
+    const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
+    const photoURL = await uploadFile(photoFile, photoPath);
+
+    // 2. Add product document to 'products' collection
+    await addDoc(collection(db, 'products'), {
+        title,
+        description,
+        price,
+        photoURL,
+        category,
+        sellerId,
+        sellerName,
+        sellerPhotoURL,
+        createdAt: serverTimestamp(),
+    });
 }
