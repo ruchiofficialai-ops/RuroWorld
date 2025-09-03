@@ -226,3 +226,28 @@ export interface Highlight {
     postIds: string[];
     createdAt: Timestamp;
 }
+
+// Series and Episodes
+export interface Series {
+    id: string;
+    title: string;
+    description: string;
+    coverImageUrl: string;
+    creatorId: string;
+    creatorUsername: string;
+    creatorPhotoURL: string;
+    episodesCount: number;
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
+}
+
+export interface Episode {
+    id: string;
+    seriesId: string;
+    episodeNumber: number;
+    title: string;
+    description?: string;
+    videoUrl: string;
+    duration?: number; // in seconds
+    createdAt: Timestamp;
+}

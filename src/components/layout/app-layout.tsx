@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send, MessageSquare as ShayariIcon } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send, MessageSquare as ShayariIcon, Film } from "lucide-react";
 import React, { useState, useEffect, useRef, memo } from "react";
 import {
   SidebarProvider,
@@ -34,7 +34,7 @@ const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/create", icon: PlusSquare, label: "Add" },
-  { href: "/shayari", icon: ShayariIcon, label: "Shayari" },
+  { href: "/series", icon: Film, label: "Series" },
   { href: "/reels", icon: Clapperboard, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
@@ -56,6 +56,7 @@ const BottomNavBar = memo(() => {
     if (href === "/") return pathname === "/";
     if (href.startsWith('/profile')) return pathname.startsWith('/profile');
     if (href.startsWith('/watch')) return pathname.startsWith('/watch');
+    if (href.startsWith('/series')) return pathname.startsWith('/series');
     return pathname.startsWith(href);
   }
   

@@ -1,10 +1,9 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -209,6 +208,7 @@ export async function unlikePost(userId: string, postId: string) {
         }
     });
 }
+
 
 export async function deletePost(postId: string, userId: string) {
     const postRef = doc(db, 'posts', postId);
@@ -1010,14 +1010,8 @@ export async function leaveGroup(chatId: string, userId: string): Promise<void> 
 }
 
 
-interface CreateHighlightParams {
-    userId: string;
-    title: string;
-    coverImageFile: File;
-    postIds: string[];
-}
-
-export async function createHighlight({ userId, title, coverImageFile, postIds }: CreateHighlightParams) {
+export async function createHighlight(params: { userId: string; title: string; coverImageFile: File; postIds: string[]; }): Promise<Highlight> {
+    const { userId, title, coverImageFile, postIds } = params;
     // 1. Upload cover image
     const coverImagePath = `highlights/${userId}/covers/${Date.now()}_${coverImageFile.name}`;
     const coverImageUrl = await uploadFile(coverImageFile, coverImagePath);
@@ -1037,40 +1031,7 @@ export async function createHighlight({ userId, title, coverImageFile, postIds }
     return { id: highlightRef.id, ...highlightData };
 }
 
-export async function runTransactionForPost(
-    postId: string,
-    updateLogic: (
-      transaction: any,
-      postRef: any,
-      postData: any,
-      userRef?: any,
-      userData?: any
-    ) => void,
-    userId?: string,
-  ) {
-    const postRef = doc(db, 'posts', postId);
-    const userRef = userId ? doc(db, 'users', userId) : undefined;
-  
-    await runTransaction(db, async (transaction) => {
-      const postSnap = await transaction.get(postRef);
-      if (!postSnap.exists()) {
-        throw 'Post does not exist!';
-      }
-      const postData = postSnap.data();
-      let userSnap, userData;
-  
-      if (userRef) {
-        userSnap = await transaction.get(userRef);
-        if (!userSnap.exists()) {
-          throw 'User does not exist!';
-        }
-        userData = userSnap.data();
-      }
-      updateLogic(transaction, postRef, postData, userRef, userData);
-    });
-  }
-
-  export async function createPost(postData: any, userId: string) {
+export async function createPost(postData: any, userId: string): Promise<string> {
     const batch = writeBatch(db);
     const postRef = doc(collection(db, 'posts'));
     const userRef = doc(db, 'users', userId);
@@ -1080,4 +1041,83 @@ export async function runTransactionForPost(
     
     await batch.commit();
     return postRef.id;
-  }
+}
+
+
+interface CreateSeriesParams {
+    title: string;
+    description: string;
+    coverImageFile: File;
+    creatorId: string;
+    creatorUsername: string;
+    creatorPhotoURL: string;
+}
+
+export async function createSeries(params: CreateSeriesParams): Promise<Series> {
+    const { title, description, coverImageFile, creatorId, creatorUsername, creatorPhotoURL } = params;
+
+    const coverImagePath = `series/${creatorId}/covers/${Date.now()}_${coverImageFile.name}`;
+    const coverImageUrl = await uploadFile(coverImageFile, coverImagePath);
+
+    const newSeriesRef = doc(collection(db, 'series'));
+    
+    const seriesData: Omit<Series, 'id'> = {
+        title,
+        description,
+        coverImageUrl,
+        creatorId,
+        creatorUsername,
+        creatorPhotoURL,
+        episodesCount: 0,
+        createdAt: serverTimestamp() as Timestamp,
+        updatedAt: serverTimestamp() as Timestamp,
+    };
+
+    await setDoc(newSeriesRef, seriesData);
+
+    return { id: newSeriesRef.id, ...seriesData };
+}
+
+
+interface AddEpisodeParams {
+    seriesId: string;
+    title: string;
+    description?: string;
+    videoFile: File;
+}
+
+export async function addEpisodeToSeries(params: AddEpisodeParams) {
+    const { seriesId, title, description, videoFile } = params;
+
+    const seriesRef = doc(db, 'series', seriesId);
+    
+    return runTransaction(db, async (transaction) => {
+        const seriesDoc = await transaction.get(seriesRef);
+        if (!seriesDoc.exists()) {
+            throw new Error("Series not found.");
+        }
+        
+        const seriesData = seriesDoc.data();
+        const newEpisodeNumber = (seriesData.episodesCount || 0) + 1;
+
+        const videoPath = `series/${seriesData.creatorId}/${seriesId}/episodes/${newEpisodeNumber}_${videoFile.name}`;
+        const videoUrl = await uploadFile(videoFile, videoPath);
+        
+        const newEpisodeRef = doc(collection(db, 'series', seriesId, 'episodes'));
+        
+        const episodeData: Omit<Episode, 'id'> = {
+            seriesId,
+            episodeNumber: newEpisodeNumber,
+            title,
+            description,
+            videoUrl,
+            createdAt: serverTimestamp() as Timestamp,
+        };
+        
+        transaction.set(newEpisodeRef, episodeData);
+        transaction.update(seriesRef, {
+            episodesCount: increment(1),
+            updatedAt: serverTimestamp(),
+        });
+    });
+}

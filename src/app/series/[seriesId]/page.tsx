@@ -1,0 +1,176 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { doc, onSnapshot, collection, query, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Series, Episode } from '@/types';
+import { useUser } from '@/hooks/use-user';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft, PlusCircle, PlayCircle, Lock } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { VerifiedTick } from '@/components/verified-tick';
+
+const SeriesPageSkeleton = () => (
+    <div className="space-y-6">
+        <div className="relative h-64 w-full">
+            <Skeleton className="w-full h-full" />
+        </div>
+        <div className="p-4 space-y-4">
+            <Skeleton className="h-8 w-3/4" />
+            <div className="flex items-center gap-3">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-3 w-16" />
+                </div>
+            </div>
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-10 w-32" />
+        </div>
+    </div>
+);
+
+export default function SeriesDetailPage() {
+    const params = useParams();
+    const router = useRouter();
+    const { seriesId } = params;
+    const { user } = useUser();
+
+    const [series, setSeries] = useState<Series | null>(null);
+    const [episodes, setEpisodes] = useState<Episode[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
+
+    useEffect(() => {
+        if (!seriesId) return;
+
+        const seriesRef = doc(db, 'series', seriesId as string);
+        const unsubSeries = onSnapshot(seriesRef, (docSnap) => {
+            if (docSnap.exists()) {
+                setSeries({ id: docSnap.id, ...docSnap.data() } as Series);
+            } else {
+                setSeries(null);
+            }
+            setLoading(false);
+        });
+
+        const episodesQuery = query(collection(db, 'series', seriesId as string, 'episodes'), orderBy('episodeNumber', 'asc'));
+        const unsubEpisodes = onSnapshot(episodesQuery, (snapshot) => {
+            const episodesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Episode));
+            setEpisodes(episodesData);
+            if (episodesData.length > 0 && !currentEpisode) {
+                setCurrentEpisode(episodesData[0]);
+            }
+        });
+
+        return () => {
+            unsubSeries();
+            unsubEpisodes();
+        };
+    }, [seriesId, currentEpisode]);
+    
+    const isOwner = user?.uid === series?.creatorId;
+
+    if (loading) {
+        return <SeriesPageSkeleton />;
+    }
+
+    if (!series) {
+        return <div className="text-center p-8">Series not found.</div>;
+    }
+
+    return (
+        <main className="container mx-auto max-w-4xl p-0 sm:p-4">
+            <Card className="glass-card shadow-lg border-none overflow-hidden">
+                <CardHeader className="p-4 sm:p-6 relative">
+                    <div className="absolute top-4 left-4 z-10">
+                        <Button variant="ghost" size="icon" onClick={() => router.push('/series')} className="bg-black/50 text-white hover:bg-black/70">
+                            <ArrowLeft />
+                        </Button>
+                    </div>
+                    {currentEpisode ? (
+                         <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
+                            <video src={currentEpisode.videoUrl} controls autoPlay className="w-full h-full" key={currentEpisode.id} />
+                        </div>
+                    ) : (
+                        <div className="aspect-video w-full relative">
+                            <Image src={series.coverImageUrl} alt={series.title} fill className="object-cover" />
+                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                        </div>
+                    )}
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6">
+                    <h1 className="text-2xl sm:text-3xl font-bold">{currentEpisode ? `${series.title} - E${currentEpisode.episodeNumber}: ${currentEpisode.title}` : series.title}</h1>
+                    
+                    <div className="flex items-center gap-3 my-4">
+                        <Link href={`/profile/${series.creatorId}`} className="flex-shrink-0">
+                            <Avatar className="h-12 w-12">
+                                <AvatarImage src={series.creatorPhotoURL || undefined} alt={series.creatorUsername} />
+                                <AvatarFallback>{series.creatorUsername.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        </Link>
+                        <div>
+                            <Link href={`/profile/${series.creatorId}`} className="font-bold flex items-center gap-1.5 hover:underline">
+                                {series.creatorUsername} <VerifiedTick user={{ isOwner: false, isVerified: false }} />
+                            </Link>
+                            <p className="text-sm text-muted-foreground">{series.episodesCount} episodes</p>
+                        </div>
+                    </div>
+                    
+                     <Accordion type="single" collapsible defaultValue="item-1">
+                        <AccordionItem value="item-1">
+                          <AccordionTrigger>Description</AccordionTrigger>
+                          <AccordionContent>
+                            {currentEpisode?.description || series.description}
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+
+                    <div className="mt-6">
+                         <div className="flex justify-between items-center mb-4">
+                            <h2 className="text-xl font-bold">Episodes ({series.episodesCount})</h2>
+                            {isOwner && (
+                                <Button asChild>
+                                    <Link href={`/series/${seriesId}/add-episode`}>
+                                        <PlusCircle className="mr-2 h-4 w-4" /> Add Episode
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                         <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
+                            {episodes.map(episode => (
+                                <div 
+                                    key={episode.id} 
+                                    onClick={() => setCurrentEpisode(episode)}
+                                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer"
+                                >
+                                    <div className="relative w-24 aspect-video rounded-md bg-muted flex-shrink-0 overflow-hidden">
+                                        <div className="w-full h-full flex items-center justify-center">
+                                            <PlayCircle className="h-8 w-8 text-muted-foreground" />
+                                        </div>
+                                    </div>
+                                    <div className="flex-1">
+                                        <h3 className="font-semibold line-clamp-1">E{episode.episodeNumber}: {episode.title}</h3>
+                                        <p className="text-sm text-muted-foreground line-clamp-2">{episode.description}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </main>
+    );
+}
