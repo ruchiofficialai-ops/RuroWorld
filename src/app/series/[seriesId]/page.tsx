@@ -36,7 +36,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const EPISODE_COST = 5;
+const EPISODE_COST = 2;
 
 const SeriesPageSkeleton = () => (
     <div className="space-y-6">
@@ -135,7 +135,7 @@ export default function SeriesDetailPage() {
     }
 
     const handleVideoPlay = () => {
-        if (!videoViewedRef.current && currentPost && user) {
+        if (!videoViewedRef.current && currentPost && user && currentPost.seriesId) {
             incrementVideoView(currentPost.id, user.uid, currentPost.seriesId);
             videoViewedRef.current = true;
         }
@@ -205,7 +205,7 @@ export default function SeriesDetailPage() {
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6">
                     <h1 className="text-2xl sm:text-3xl font-bold">{currentEpisode ? `${series.title} - E${currentEpisode.episodeNumber}: ${currentEpisode.title}` : series.title}</h1>
-                     <p className="text-sm text-muted-foreground mt-1">{currentPost?.viewsCount || 0} views</p>
+                     <p className="text-sm text-muted-foreground mt-1">{series.totalViews || 0} views</p>
                     
                     <div className="flex items-center gap-3 my-4">
                         <Link href={`/profile/${series.creatorId}`} className="flex-shrink-0">

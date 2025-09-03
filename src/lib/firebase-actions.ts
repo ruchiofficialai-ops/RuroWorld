@@ -1111,7 +1111,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
         const postRef = doc(collection(db, 'posts'));
         
         const videoPath = `posts/${authorId}/${postType}s/${Date.now()}_${videoFile.name}`;
-        const videoUrl = await uploadFile(videoFile, videoPath);
+        const videoUrl = await uploadFile(videoFile, videoPath, 2 * 1024 * 1024 * 1024); // 2GB limit
         
         let thumbnailUrl = null;
         if (postType === 'long-video' && thumbnailFile) {
@@ -1172,7 +1172,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
 export async function unlockEpisode(userId: string, seriesId: string, episodeId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
     const episodeRef = doc(db, 'series', seriesId, 'episodes', episodeId);
-    const EPISODE_COST = 5;
+    const EPISODE_COST = 2; // Updated cost
 
     await runTransaction(db, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -1252,48 +1252,37 @@ export async function addWatchedAd(userId: string): Promise<void> {
 }
 
 export async function incrementVideoView(postId: string, userId: string, seriesId?: string) {
-    if (!userId) {
-        // Can't track anonymous views for payment, so we just increment the public view count.
-        const postRef = doc(db, 'posts', postId);
-        await updateDoc(postRef, { viewsCount: increment(1) });
-        return;
-    }
-    
+    if (!seriesId) return; // Only count views for series episodes
+
     // Use a transaction to ensure atomicity
     await runTransaction(db, async (transaction) => {
-        const postRef = doc(db, 'posts', postId);
-        const viewerRef = doc(db, `posts/${postId}/viewers`, userId);
+        const seriesRef = doc(db, 'series', seriesId);
+        const viewerRef = doc(db, `series/${seriesId}/viewers`, userId);
 
         const viewerDoc = await transaction.get(viewerRef);
         if (viewerDoc.exists()) {
-            // User has already viewed this post, do nothing.
+            // User has already viewed this series, do nothing.
             return;
         }
 
-        // User is viewing for the first time.
-        // 1. Mark the user as a viewer.
+        // User is viewing the series for the first time.
+        // 1. Mark the user as a viewer for the series.
         transaction.set(viewerRef, { viewedAt: serverTimestamp() });
 
-        // 2. Increment the public view count on the post.
-        transaction.update(postRef, { viewsCount: increment(1) });
+        // 2. Increment the series's total view count and creator's earnings.
+        const seriesDoc = await transaction.get(seriesRef);
+        if (seriesDoc.exists()) {
+            const seriesData = seriesDoc.data();
+            const creatorRef = doc(db, 'users', seriesData.creatorId);
 
-        // 3. If it's a series episode, increment creator earnings and series total views.
-        if (seriesId) {
-            const seriesRef = doc(db, 'series', seriesId);
-            const seriesDoc = await transaction.get(seriesRef);
-            if (seriesDoc.exists()) {
-                const seriesData = seriesDoc.data();
-                const creatorRef = doc(db, 'users', seriesData.creatorId);
+            // Increment series total views
+            transaction.update(seriesRef, { totalViews: increment(1) });
 
-                // Increment series total views
-                transaction.update(seriesRef, { totalViews: increment(1) });
-
-                // Increment creator's total views and earnings
-                transaction.update(creatorRef, {
-                    totalSeriesViews: increment(1),
-                    payoutEligibleEarnings: increment(4) // 4 rupees per view
-                });
-            }
+            // Increment creator's total views and earnings
+            transaction.update(creatorRef, {
+                totalSeriesViews: increment(1),
+                payoutEligibleEarnings: increment(4) // 4 rupees per series view
+            });
         }
     });
 }

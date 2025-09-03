@@ -11,15 +11,20 @@ const useCustomServer = false; // <<<--- SET THIS TO true TO USE YOUR OWN SERVER
  * This function is designed to be switched between Firebase Storage and your custom server.
  * @param file The file object to upload.
  * @param path The desired path for the file.
+ * @param maxSize The maximum size of the file in bytes.
  * @returns The public download URL of the uploaded file.
  */
-export async function uploadFile(file: File, path: string): Promise<string> {
+export async function uploadFile(file: File, path: string, maxSize?: number): Promise<string> {
     if (!file) {
         throw new Error('No file provided for upload.');
     }
     if (!path) {
          throw new Error('No storage path specified.');
     }
+    if (maxSize && file.size > maxSize) {
+        throw new Error(`File is too large. Max size is ${Math.round(maxSize / 1024 / 1024)}MB.`);
+    }
+
 
     if (useCustomServer) {
         // --- YOUR CUSTOM SERVER LOGIC GOES HERE ---

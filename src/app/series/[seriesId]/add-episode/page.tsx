@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, ChangeEvent, useRef, useEffect } from 'react';
@@ -65,6 +66,11 @@ export default function AddEpisodePage() {
     const handleVideoChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
+            const MAX_SIZE = 2 * 1024 * 1024 * 1024; // 2GB
+            if (file.size > MAX_SIZE) {
+                toast({ title: "File too large", description: "Video file cannot exceed 2GB.", variant: "destructive"});
+                return;
+            }
             setVideoFile(file);
             setVideoPreviewUrl(URL.createObjectURL(file));
         }
@@ -103,9 +109,9 @@ export default function AddEpisodePage() {
             toast({ title: "Episode Added!", description: `A new episode has been added to "${series?.title}".` });
             router.push(`/series/${seriesId}`);
 
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error adding episode:", error);
-            toast({ title: "Failed to add episode", variant: "destructive" });
+            toast({ title: "Failed to add episode", description: error.message, variant: "destructive" });
         } finally {
             setIsSubmitting(false);
         }
@@ -154,7 +160,7 @@ export default function AddEpisodePage() {
                                     ) : (
                                         <div className="text-center p-4">
                                             <Film className="mx-auto h-12 w-12 text-muted-foreground" />
-                                            <p className="mt-2 text-sm text-muted-foreground">Select a video</p>
+                                            <p className="mt-2 text-sm text-muted-foreground">Select a video (Max 2GB)</p>
                                         </div>
                                     )}
                                 </div>

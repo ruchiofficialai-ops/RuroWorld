@@ -206,7 +206,7 @@ export default function WatchPage() {
     }
 
     const handleVideoPlay = () => {
-        if (!videoViewedRef.current && post && !isDummyPost && user) {
+        if (!videoViewedRef.current && post && !isDummyPost && user && post.seriesId) {
             incrementVideoView(post.id, user.uid, post.seriesId);
             videoViewedRef.current = true;
         }
