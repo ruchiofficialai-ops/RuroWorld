@@ -674,7 +674,6 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
     const totalViews = user.totalSeriesViews || 0;
     const totalEarnings = user.payoutEligibleEarnings || 0;
 
-    // Updated tiers based on new request
     const payoutTiers = [
         { amount: 6000 },
         { amount: 10000 },
@@ -682,7 +681,6 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
         { amount: 100000 }
     ];
     
-    // Updated earning rate: 3 paisa per view (0.03 INR)
     const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 0.03);
 
 

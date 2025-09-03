@@ -1266,7 +1266,7 @@ export async function incrementVideoView(postId: string, seriesId?: string) {
             batch.update(seriesRef, { totalViews: increment(1) });
             batch.update(creatorRef, {
                 totalSeriesViews: increment(1),
-                payoutEligibleEarnings: increment(0.03) // 3 paisa
+                payoutEligibleEarnings: increment(0.03) // 3 paisa per view
             });
         }
     }
