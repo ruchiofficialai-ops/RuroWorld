@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -75,20 +75,33 @@ export default function LoginPage() {
     }
   }, [isSwitching, router, toast]);
 
+  // Check for redirect result on page load
+  useEffect(() => {
+    const checkRedirect = async () => {
+        try {
+            setAuthLoading(true);
+            const result = await getRedirectResult(auth);
+            if (result) {
+                toast({ title: "Signing in..." });
+                await handleAuthSuccess(result.user);
+            }
+        } catch (error: any) {
+             console.error('Error during Google sign-in redirect:', error);
+            if (error.code !== 'auth/popup-closed-by-user') {
+                toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+            }
+        } finally {
+            setAuthLoading(false);
+        }
+    }
+    checkRedirect();
+  }, [handleAuthSuccess, toast]);
+
+
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    try {
-        const result = await signInWithPopup(auth, provider);
-        await handleAuthSuccess(result.user);
-    } catch (error: any) {
-        console.error('Error during Google sign-in:', error);
-        if (error.code !== 'auth/popup-closed-by-user') {
-            toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-        }
-    } finally {
-        setAuthLoading(false);
-    }
+    await signInWithRedirect(auth, provider);
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
