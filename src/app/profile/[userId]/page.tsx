@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from "next/image";
@@ -181,6 +182,8 @@ export default function ProfilePage() {
   const [lastClickedTab, setLastClickedTab] = useState<string | null>(null);
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [vaultSettings, setVaultSettings] = useState({ clicksToOpen: 5 });
+
+  const [isActionLoading, setIsActionLoading] = useState(false);
 
 
   const userId = paramsFromHook.userId as string;
