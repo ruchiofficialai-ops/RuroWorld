@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send, MessageSquare as ShayariIcon, Film } from "lucide-react";
+import { Bell, Compass, Home, PlusSquare, Store, User, Video, UserCheck, UserX, Heart, MessageCircle, UserPlus, Download, AppWindow, Trophy, Clapperboard, Send, MessageSquare as ShayariIcon, Film, LifeBuoy } from "lucide-react";
 import React, { useState, useEffect, useRef, memo } from "react";
 import {
   SidebarProvider,
@@ -58,6 +58,8 @@ const BottomNavBar = memo(() => {
     if (href.startsWith('/watch')) return pathname.startsWith('/watch');
     if (href.startsWith('/series')) return pathname.startsWith('/series');
     if (href.startsWith('/shayari')) return pathname.startsWith('/shayari');
+    if (href.startsWith('/emergency')) return pathname.startsWith('/emergency');
+    if (href.startsWith('/local-services')) return pathname.startsWith('/local-services');
     return pathname.startsWith(href);
   }
   
@@ -325,7 +327,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, router]);
   
-  const noLayoutPages = ['/login', '/choose-username', '/ai-friend', '/prank', '/love-meter', '/secret-dare'];
+  const noLayoutPages = ['/login', '/choose-username', '/ai-friend', '/prank', '/love-meter', '/secret-dare', '/local-services', '/emergency'];
   if (noLayoutPages.includes(pathname) || pathname.startsWith('/reels') || pathname.startsWith('/chat/') || pathname.startsWith('/create/story')) {
     return <>{children}</>;
   }
