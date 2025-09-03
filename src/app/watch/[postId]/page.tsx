@@ -241,9 +241,15 @@ export default function WatchPage() {
         <main className="container mx-auto p-4">
              <div className="grid grid-cols-12 gap-8">
                 <div className="col-span-12 lg:col-span-8">
-                    <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
-                        <video src={post.videoUrl} controls autoPlay className="w-full h-full" />
-                    </div>
+                    {post.videoUrl ? (
+                         <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
+                            <video src={post.videoUrl} controls autoPlay className="w-full h-full" />
+                        </div>
+                    ) : (
+                        <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center">
+                            <p>Video not available.</p>
+                        </div>
+                    )}
                     <h1 className="text-2xl font-bold mt-4">{post.title}</h1>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-4 gap-4">
                         <div className="flex items-center gap-3">

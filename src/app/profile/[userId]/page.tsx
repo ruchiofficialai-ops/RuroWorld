@@ -49,6 +49,12 @@ const PostGrid = ({ items, type = 'post', pinnedPostId }: { items: Post[], type?
             {sortedItems.map((item) => {
                 const href = type === 'reel' ? `/reels` : `/post/${item.id}`; // Reels will go to the main reels viewer
                 const isPinned = item.id === pinnedPostId;
+                const mediaUrl = item.imageUrl || item.videoUrl;
+                
+                if (!mediaUrl && item.type !== 'text') {
+                    return null; // Skip rendering if no media for non-text posts
+                }
+
                 return (
                     <Link href={href} key={item.id}>
                         <div className={cn(
@@ -56,9 +62,9 @@ const PostGrid = ({ items, type = 'post', pinnedPostId }: { items: Post[], type?
                             type === 'reel' ? 'aspect-[9/16]' : 'aspect-square'
                         )}>
                             {isPinned && <div className="absolute top-1 right-1 z-10 bg-black/50 text-white p-1 rounded-full"><Pin className="h-3 w-3"/></div>}
-                            {item.imageUrl || item.videoUrl ? (
+                            {mediaUrl ? (
                                 <Image 
-                                    src={item.imageUrl || item.videoUrl || ''} 
+                                    src={mediaUrl} 
                                     alt={item.textContent || "User post"}
                                     fill 
                                     className="object-cover transition-transform duration-300 group-hover:scale-105" 

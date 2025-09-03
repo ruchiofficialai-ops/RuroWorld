@@ -66,6 +66,14 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
         }
     };
     
+    if (!post.videoUrl) {
+        return (
+            <div className="h-full w-full bg-black flex items-center justify-center text-white">
+                Video not available
+            </div>
+        );
+    }
+    
     return (
         <div className="relative h-full w-full bg-black">
              <video

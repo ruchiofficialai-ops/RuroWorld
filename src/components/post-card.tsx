@@ -320,7 +320,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
       )}
        {post.type === "long-video" && (
          <div className="relative aspect-video w-full bg-black">
-            {post.videoUrl && post.imageUrl ? (
+            {post.imageUrl ? (
                  <Link href={`/watch/${post.id}`}>
                     <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
                     <div className="absolute inset-0 flex items-center justify-center">
