@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Video as VideoIcon, Upload } from 'lucide-react';
+import { ArrowLeft, Loader2, Video as VideoIcon, Upload, Film } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function AddEpisodePage() {
@@ -145,39 +145,41 @@ export default function AddEpisodePage() {
                             <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="A short summary or caption for this episode." />
                         </div>
                         
-                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                              <div className="space-y-2">
                                 <Label>Video File</Label>
-                                <div 
-                                    className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 cursor-pointer"
-                                    onClick={() => videoInputRef.current?.click()}
-                                >
+                                <div className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30">
                                     {videoPreviewUrl ? (
                                          <video src={videoPreviewUrl} className="w-full h-full object-cover rounded-lg" />
                                     ) : (
                                         <div className="text-center p-4">
-                                            <VideoIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-                                            <p className="mt-2 text-sm text-muted-foreground">Click to upload video</p>
+                                            <Film className="mx-auto h-12 w-12 text-muted-foreground" />
+                                            <p className="mt-2 text-sm text-muted-foreground">Select a video</p>
                                         </div>
                                     )}
                                 </div>
+                                <Button type="button" variant="outline" className="w-full" onClick={() => videoInputRef.current?.click()}>
+                                    <VideoIcon className="mr-2 h-4 w-4" />
+                                    Choose Video
+                                </Button>
                                  <input ref={videoInputRef} id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoChange} />
                              </div>
                              {postType === 'long-video' && (
                                  <div className="space-y-2">
                                     <Label>Thumbnail Image</Label>
-                                     <div 
-                                        className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 cursor-pointer bg-cover bg-center"
-                                        style={{ backgroundImage: thumbnailPreviewUrl ? `url(${thumbnailPreviewUrl})` : 'none' }}
-                                         onClick={() => thumbnailInputRef.current?.click()}
-                                    >
+                                    <div className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 bg-cover bg-center"
+                                        style={{ backgroundImage: thumbnailPreviewUrl ? `url(${thumbnailPreviewUrl})` : 'none' }}>
                                         {!thumbnailPreviewUrl && (
                                             <div className="text-center p-4">
                                                 <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
-                                                <p className="mt-2 text-sm text-muted-foreground">Click to upload thumbnail</p>
+                                                <p className="mt-2 text-sm text-muted-foreground">Select a thumbnail</p>
                                             </div>
                                         )}
                                     </div>
+                                    <Button type="button" variant="outline" className="w-full" onClick={() => thumbnailInputRef.current?.click()}>
+                                        <Upload className="mr-2 h-4 w-4" />
+                                        Choose Thumbnail
+                                    </Button>
                                     <input ref={thumbnailInputRef} id="thumbnail-upload" type="file" className="hidden" accept="image/*" onChange={handleThumbnailChange} />
                                  </div>
                              )}
