@@ -34,7 +34,7 @@ const navItems = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/create", icon: PlusSquare, label: "Add" },
-  { href: "/series", icon: Film, label: "Series" },
+  { href: "/shayari", icon: ShayariIcon, label: "Shayari" },
   { href: "/reels", icon: Clapperboard, label: "Reels" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
@@ -57,6 +57,7 @@ const BottomNavBar = memo(() => {
     if (href.startsWith('/profile')) return pathname.startsWith('/profile');
     if (href.startsWith('/watch')) return pathname.startsWith('/watch');
     if (href.startsWith('/series')) return pathname.startsWith('/series');
+    if (href.startsWith('/shayari')) return pathname.startsWith('/shayari');
     return pathname.startsWith(href);
   }
   
