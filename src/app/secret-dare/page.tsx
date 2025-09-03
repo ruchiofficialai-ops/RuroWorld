@@ -1,7 +1,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useRouter }from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +10,27 @@ import Image from 'next/image';
 
 export default function SecretDareHubPage() {
     const router = useRouter();
+    const [clickCount, setClickCount] = useState(0);
+    const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    const handleTitleClick = () => {
+        if (clickTimeoutRef.current) {
+            clearTimeout(clickTimeoutRef.current);
+        }
+
+        const newCount = clickCount + 1;
+        setClickCount(newCount);
+
+        if (newCount === 3) {
+            router.push('/love-meter');
+            setClickCount(0); // Reset after navigation
+        } else {
+            clickTimeoutRef.current = setTimeout(() => {
+                setClickCount(0);
+            }, 1500); // Reset after 1.5 seconds
+        }
+    };
+
 
     return (
         <main className="fixed inset-0 z-50 bg-gray-900 flex flex-col items-center justify-center p-4">
@@ -29,7 +50,10 @@ export default function SecretDareHubPage() {
             <div className="relative z-10 w-full max-w-md text-center">
                 <Card className="glass-card border-none shadow-2xl">
                     <CardHeader>
-                        <CardTitle className="text-3xl font-bold flex items-center justify-center gap-2">
+                        <CardTitle 
+                            className="text-3xl font-bold flex items-center justify-center gap-2 cursor-pointer"
+                            onClick={handleTitleClick}
+                        >
                            <span className="text-4xl">🤡</span> Dare Game
                         </CardTitle>
                         <CardDescription>
