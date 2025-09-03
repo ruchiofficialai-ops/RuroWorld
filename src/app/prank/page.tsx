@@ -48,26 +48,21 @@ const EmojiRain = ({ emojis }: { emojis: string[] }) => (
 export default function PrankPage() {
     const router = useRouter();
     const [step, setStep] = useState(0); // 0: initial, 1: revealed
-    const [showAlert, setShowAlert] = useState(true);
     const [showConfetti, setShowConfetti] = useState(false);
     
-    // Select one prank randomly and keep it for the component's lifetime
     const selectedPrank = useMemo(() => prankAlerts[Math.floor(Math.random() * prankAlerts.length)], []);
     
     const { icon: Icon, text: alertText, color: alertColor } = selectedPrank;
 
     useEffect(() => {
-        // Vibrate on load if supported
         if (navigator.vibrate) {
             navigator.vibrate([100, 50, 100, 50, 200]);
         }
 
         const timer = setTimeout(() => {
-            setShowAlert(false);
             setStep(1);
             setShowConfetti(true);
             
-            // Play a sound effect
             const audio = new Audio('https://actions.google.com/sounds/v1/cartoon/boing.ogg');
             audio.play().catch(e => console.error("Audio play failed:", e));
 
@@ -84,7 +79,7 @@ export default function PrankPage() {
             <Card className={cn(
                 "glass-card w-full text-center transition-all duration-700 relative overflow-hidden z-10",
                 "transform-gpu",
-                showAlert ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                step === 0 ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
             )}>
                  <CardContent className="p-6 sm:p-10 flex flex-col items-center justify-center space-y-4">
                      <Icon className={cn("h-16 w-16 animate-pulse", alertColor)} />
@@ -94,7 +89,7 @@ export default function PrankPage() {
 
             {step === 1 && (
                  <Card className={cn(
-                    "glass-card w-full text-center transition-all duration-700 relative overflow-hidden z-10 mt-8",
+                    "glass-card w-full text-center transition-all duration-700 relative overflow-hidden z-10",
                      "animate-pop-in"
                 )}>
                      <CardContent className="p-6 sm:p-10 flex flex-col items-center justify-center space-y-4">

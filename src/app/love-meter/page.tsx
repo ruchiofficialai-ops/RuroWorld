@@ -10,12 +10,6 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const dialogues: { [key: number]: string } = {
-  0: 'Looks like the only spark here is from a faulty wire. Strictly Friendzone Pack! 😂',
-  10: 'Less chemistry than a glass of water. Better luck next time! 😱',
-  20: 'You might be better off as just friends. Like, really good friends.',
-  30: 'There\'s a tiny spark. Maybe. If you squint really hard. 🤔',
-  40: 'Hmm, potential for a "just friends" movie night.',
-  50: 'A solid 50/50. Could go either way! The suspense is killing us!',
   60: 'Okay, we see something here. It\'s a start! 😉',
   70: 'Getting warmer! There\'s definitely a connection. 🔥',
   80: 'This is looking good! We\'re sensing some serious vibes. 😍',
@@ -25,6 +19,7 @@ const dialogues: { [key: number]: string } = {
 };
 
 const getDialogueForScore = (score: number): string => {
+  if (score >= 100) return dialogues[100];
   const closestScore = Math.floor(score / 10) * 10;
   return dialogues[closestScore] || 'Calculating...';
 };
@@ -94,7 +89,7 @@ export default function LoveMeterPage() {
             hash |= 0; // Convert to 32bit integer
         }
 
-        const randomPercentage = (Math.abs(hash) % 111); // 0-110
+        const randomPercentage = 65 + (Math.abs(hash) % 46); // 65-110
         setResult(randomPercentage);
         setDialogue(getDialogueForScore(randomPercentage));
         setShowResult(true);
@@ -111,8 +106,8 @@ export default function LoveMeterPage() {
     const renderResultAnimation = () => {
         if (result === null) return null;
         if (result >= 90) return <FlyingHearts />;
-        if (result >= 50) return <EmojiRain emojis={['😂', '🤣', '🤔', '😉']} />;
-        return <LolSticker />;
+        if (result >= 70) return <EmojiRain emojis={['😍', '💖', '🔥', '😉']} />;
+        return <EmojiRain emojis={['😂', '🤣', '🤔', '😉']} />;
     }
 
     return (
@@ -171,4 +166,3 @@ export default function LoveMeterPage() {
         </main>
     );
 }
-
