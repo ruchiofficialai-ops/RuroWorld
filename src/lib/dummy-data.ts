@@ -13,13 +13,14 @@ export const dummyUser: UserData = {
   email: 'dummy@test.com',
   displayName: "Shayari Lover",
   createdAt: new Date(),
+  coinsBalance: 0,
 };
 
 const users: UserData[] = [
   dummyUser,
-  { uid: "user2", username: "poetic_soul", photoURL: "https://picsum.photos/seed/user2/100", postsCount: 50, followersCount: 5000, followingCount: 100, bio: "Just a poet.", email: 'dummy2@test.com', displayName: 'Poetic Soul', createdAt: new Date() },
-  { uid: "user3", username: "aesthetic_vibes", photoURL: "https://picsum.photos/seed/user3/100", postsCount: 200, followersCount: 25000, followingCount: 50, bio: "Creating beautiful things.", email: 'dummy3@test.com', displayName: 'Aesthetic Vibes', createdAt: new Date() },
-  { uid: "user4", username: "roaming_writer", photoURL: "https://picsum.photos/seed/user4/100", postsCount: 88, followersCount: 8000, followingCount: 300, bio: "Stories from the road.", email: 'dummy4@test.com', displayName: 'Roaming Writer', createdAt: new Date() },
+  { uid: "user2", username: "poetic_soul", photoURL: "https://picsum.photos/seed/user2/100", postsCount: 50, followersCount: 5000, followingCount: 100, bio: "Just a poet.", email: 'dummy2@test.com', displayName: 'Poetic Soul', createdAt: new Date(), coinsBalance: 0 },
+  { uid: "user3", username: "aesthetic_vibes", photoURL: "https://picsum.photos/seed/user3/100", postsCount: 200, followersCount: 25000, followingCount: 50, bio: "Creating beautiful things.", email: 'dummy3@test.com', displayName: 'Aesthetic Vibes', createdAt: new Date(), coinsBalance: 0 },
+  { uid: "user4", username: "roaming_writer", photoURL: "https://picsum.photos/seed/user4/100", postsCount: 88, followersCount: 8000, followingCount: 300, bio: "Stories from the road.", email: 'dummy4@test.com', displayName: 'Roaming Writer', createdAt: new Date(), coinsBalance: 0 },
 ];
 
 export const posts: Post[] = [
@@ -104,13 +105,16 @@ export const cartoonPosts: Post[] = [
 ];
 
 export const dareList = [
-  "Make a monkey face 🐒",
-  "Do a funny dance 💃",
-  "Cross your eyes 👀",
-  "Sing a song on video 🎤",
-  "Imitate your mom 😂",
-  "Act like a cat 🐈",
+  "Make a monkey face 🐒 and send a snap!",
+  "Do a funny dance for 10 seconds 💃",
+  "Post a story with a funny filter on right now.",
+  "Sing your favourite song on video 🎤",
+  "Imitate your mom or dad saying something funny 😂",
+  "Act like a cat for 15 seconds 🐈",
   "Try to touch your nose with your tongue 👅",
   "Talk with a baby voice for 10 seconds 👶",
-  "Show your weirdest talent 🤪"
+  "Show your weirdest talent 🤪",
+  "Follow 5 new people today.",
+  "Share a funny post with 3 friends.",
+  "Send 'moti' or 'mota' to your sister/brother (just for fun!)"
 ];

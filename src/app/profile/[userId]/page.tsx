@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart, Loader2 } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart, Loader2, Crown, Award } from "lucide-react";
 import type { Post, UserData, Product, Highlight, Series } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -217,6 +217,9 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading, setIsActionLoadi
     )
 }
 
+interface DareData {
+    dareTitle?: 'Dare King' | 'Dare Queen' | 'Noob Panda';
+}
 
 export default function ProfilePage() {
   const { user: currentUser, userData: currentUserData, loading: userLoading, getUser } = useUser();
@@ -236,6 +239,8 @@ export default function ProfilePage() {
   const [followRequestSent, setFollowRequestSent] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [userDareData, setUserDareData] = useState<DareData | null>(null);
+
 
   const [listType, setListType] = useState<'followers' | 'following' | null>(null);
 
@@ -272,6 +277,11 @@ export default function ProfilePage() {
         setProfileUser(userData);
         setFollowersCount(userData.followersCount || 0);
         setFollowingCount(userData.followingCount || 0);
+        
+        // Fetch dare data from localStorage
+        const dareDataKey = `dare_data_${userId}`;
+        const storedDareData = JSON.parse(localStorage.getItem(dareDataKey) || 'null');
+        setUserDareData(storedDareData);
       } else {
         router.push('/explore');
       }
@@ -561,6 +571,17 @@ export default function ProfilePage() {
   
   const showOwnerActions = currentUserData?.isOwner && !isOwnProfile;
 
+  const renderDareTitle = () => {
+    if (!userDareData?.dareTitle) return null;
+    if (userDareData.dareTitle === 'Noob Panda') {
+        return <span title="Noob Panda" className="text-2xl">🐼</span>;
+    }
+    if (userDareData.dareTitle === 'Dare King' || userDareData.dareTitle === 'Dare Queen') {
+        return <span title={userDareData.dareTitle} className="text-2xl">👑</span>;
+    }
+    return null;
+  }
+
   return (
     <>
     <main className="container mx-auto max-w-4xl p-4">
@@ -569,10 +590,17 @@ export default function ProfilePage() {
           <div className="p-4 flex flex-col items-center">
              <Dialog>
                 <DialogTrigger asChild>
-                    <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg cursor-pointer">
-                        <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
-                        <AvatarFallback>{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    <div className="relative">
+                        <Avatar className="w-20 h-20 sm:w-28 sm:h-28 border-4 border-primary shadow-lg cursor-pointer">
+                            <AvatarImage src={profileUser.photoURL || undefined} alt={profileUser.username} data-ai-hint="portrait person" />
+                            <AvatarFallback>{profileUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        {renderDareTitle() && (
+                            <div className="absolute -top-2 -right-2 bg-background p-1 rounded-full shadow-lg">
+                                {renderDareTitle()}
+                            </div>
+                        )}
+                    </div>
                 </DialogTrigger>
                 <DialogContent className="p-0 max-w-md">
                    <DialogHeader className="sr-only">
@@ -587,6 +615,11 @@ export default function ProfilePage() {
                 <VerifiedTick user={profileUser} />
                 {profileUser.isPrivate && <Lock className="h-4 w-4 text-muted-foreground" />}
               </h1>
+              {userDareData?.dareTitle && userDareData.dareTitle !== 'Noob Panda' && (
+                <div className="mt-1 text-sm font-bold text-yellow-500 flex items-center gap-1">
+                   <Award className="h-4 w-4" /> {userDareData.dareTitle}
+                </div>
+              )}
 
             <div className="flex items-center gap-3 justify-center text-sm my-4">
                 <div><span className="font-bold">{canViewProfile ? postsCount : 0}</span> posts</div>
@@ -721,3 +754,4 @@ export default function ProfilePage() {
     </>
   );
 }
+
