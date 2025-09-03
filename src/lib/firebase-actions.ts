@@ -1054,7 +1054,7 @@ interface CreateSeriesParams {
     creatorPhotoURL: string;
 }
 
-export async function createSeries(params: CreateSeriesParams): Promise<Series> {
+export async function createSeries(params: CreateSeriesParams): Promise<string> {
     const { title, description, coverImageFile, seriesType, creatorId, creatorUsername, creatorPhotoURL } = params;
 
     const coverImagePath = `series/${creatorId}/covers/${Date.now()}_${coverImageFile.name}`;
@@ -1077,7 +1077,7 @@ export async function createSeries(params: CreateSeriesParams): Promise<Series> 
 
     await setDoc(newSeriesRef, seriesData);
 
-    return { id: newSeriesRef.id, ...seriesData };
+    return newSeriesRef.id;
 }
 
 
@@ -1093,12 +1093,12 @@ interface AddEpisodeParams {
     authorAvatarUrl: string;
 }
 
-export async function addEpisodeToSeries(params: AddEpisodeParams) {
+export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void> {
     const { seriesId, title, description, videoFile, thumbnailFile, postType, authorId, authorUsername, authorAvatarUrl } = params;
 
     const seriesRef = doc(db, 'series', seriesId);
     
-    return runTransaction(db, async (transaction) => {
+    await runTransaction(db, async (transaction) => {
         const seriesDoc = await transaction.get(seriesRef);
         if (!seriesDoc.exists()) {
             throw new Error("Series not found.");

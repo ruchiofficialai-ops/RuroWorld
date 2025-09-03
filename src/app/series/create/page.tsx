@@ -49,7 +49,7 @@ export default function CreateSeriesPage() {
 
         setIsSubmitting(true);
         try {
-            const newSeries = await createSeries({
+            const newSeriesId = await createSeries({
                 title,
                 description,
                 coverImageFile: coverFile,
@@ -63,7 +63,7 @@ export default function CreateSeriesPage() {
                 title: "Series Created!",
                 description: "Your new series is ready for episodes."
             });
-            router.push(`/series/${newSeries.id}`);
+            router.push(`/series/${newSeriesId}`);
 
         } catch (error) {
             console.error("Error creating series:", error);
