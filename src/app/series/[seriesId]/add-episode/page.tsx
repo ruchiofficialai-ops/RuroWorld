@@ -14,13 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Video as VideoIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Video as VideoIcon, Upload } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function AddEpisodePage() {
     const router = useRouter();
     const params = useParams();
     const { seriesId } = params;
-    const { user } = useUser();
+    const { user, userData } = useUser();
     const { toast } = useToast();
 
     const [series, setSeries] = useState<Series | null>(null);
@@ -28,9 +29,15 @@ export default function AddEpisodePage() {
     const [description, setDescription] = useState('');
     const [videoFile, setVideoFile] = useState<File | null>(null);
     const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+    const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+    const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string | null>(null);
+
     const [isSubmitting, setIsSubmitting] = useState(false);
     
     const videoInputRef = useRef<HTMLInputElement>(null);
+    const thumbnailInputRef = useRef<HTMLInputElement>(null);
+    
+    const [postType, setPostType] = useState<'long-video' | 'reel'>('long-video');
 
     useEffect(() => {
         if (!seriesId) return;
@@ -45,6 +52,8 @@ export default function AddEpisodePage() {
                     return;
                 }
                 setSeries(seriesData);
+                // Set the post type based on the series type
+                setPostType(seriesData.seriesType);
             } else {
                 toast({ title: "Series not found", variant: "destructive" });
                 router.push('/series');
@@ -60,11 +69,20 @@ export default function AddEpisodePage() {
             setVideoPreviewUrl(URL.createObjectURL(file));
         }
     };
+    
+     const handleThumbnailChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+          const file = e.target.files[0];
+          setThumbnailFile(file);
+          setThumbnailPreviewUrl(URL.createObjectURL(file));
+        }
+      };
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!user || !seriesId || !title || !videoFile) {
-            toast({ title: "Title and video file are required.", variant: "destructive" });
+        if (!user || !userData || !seriesId || !title || !videoFile || (postType === 'long-video' && !thumbnailFile)) {
+            toast({ title: "All fields are required.", description: "Please provide a title, video, and thumbnail (for long videos).", variant: "destructive" });
             return;
         }
 
@@ -75,6 +93,11 @@ export default function AddEpisodePage() {
                 title,
                 description,
                 videoFile,
+                thumbnailFile: postType === 'reel' ? null : thumbnailFile,
+                postType: postType,
+                authorId: user.uid,
+                authorUsername: userData.username,
+                authorAvatarUrl: userData.photoURL || '',
             });
 
             toast({ title: "Episode Added!", description: `A new episode has been added to "${series?.title}".` });
@@ -107,7 +130,7 @@ export default function AddEpisodePage() {
                             </Button>
                             <div>
                                 <CardTitle>Add Episode</CardTitle>
-                                <CardDescription>For series: {series.title}</CardDescription>
+                                <CardDescription>For {series.seriesType === 'reel' ? 'Reel' : 'Video'} Series: {series.title}</CardDescription>
                             </div>
                         </div>
                     </CardHeader>
@@ -118,27 +141,47 @@ export default function AddEpisodePage() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="description">Episode Description (optional)</Label>
-                            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="A short summary of this episode." />
+                            <Label htmlFor="description">Episode Description / Caption</Label>
+                            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="A short summary or caption for this episode." />
                         </div>
                         
-                        <div className="space-y-2">
-                            <Label>Video File</Label>
-                            <div 
-                                className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 cursor-pointer"
-                                onClick={() => videoInputRef.current?.click()}
-                            >
-                                {videoPreviewUrl ? (
-                                     <video src={videoPreviewUrl} className="w-full h-full object-cover rounded-lg" />
-                                ) : (
-                                    <div className="text-center p-4">
-                                        <VideoIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-                                        <p className="mt-2 text-sm text-muted-foreground">Click to upload video</p>
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Label>Video File</Label>
+                                <div 
+                                    className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 cursor-pointer"
+                                    onClick={() => videoInputRef.current?.click()}
+                                >
+                                    {videoPreviewUrl ? (
+                                         <video src={videoPreviewUrl} className="w-full h-full object-cover rounded-lg" />
+                                    ) : (
+                                        <div className="text-center p-4">
+                                            <VideoIcon className="mx-auto h-12 w-12 text-muted-foreground" />
+                                            <p className="mt-2 text-sm text-muted-foreground">Click to upload video</p>
+                                        </div>
+                                    )}
+                                </div>
+                                 <input ref={videoInputRef} id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoChange} />
+                             </div>
+                             {postType === 'long-video' && (
+                                 <div className="space-y-2">
+                                    <Label>Thumbnail Image</Label>
+                                     <div 
+                                        className="aspect-video w-full rounded-lg border-2 border-dashed flex items-center justify-center relative bg-muted/30 cursor-pointer bg-cover bg-center"
+                                        style={{ backgroundImage: thumbnailPreviewUrl ? `url(${thumbnailPreviewUrl})` : 'none' }}
+                                         onClick={() => thumbnailInputRef.current?.click()}
+                                    >
+                                        {!thumbnailPreviewUrl && (
+                                            <div className="text-center p-4">
+                                                <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
+                                                <p className="mt-2 text-sm text-muted-foreground">Click to upload thumbnail</p>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                             <input ref={videoInputRef} id="video-upload" type="file" className="hidden" accept="video/*" onChange={handleVideoChange} />
-                        </div>
+                                    <input ref={thumbnailInputRef} id="thumbnail-upload" type="file" className="hidden" accept="image/*" onChange={handleThumbnailChange} />
+                                 </div>
+                             )}
+                          </div>
                     </CardContent>
                     <CardFooter>
                         <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">

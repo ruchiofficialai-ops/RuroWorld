@@ -4,14 +4,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { collection, query, where, orderBy, getDocs, limit, startAfter, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Post, AppNotification, UserData } from '@/types';
+import type { Post, AppNotification, UserData, Episode } from '@/types';
 import { Heart, MessageCircle, Send, MoreVertical, Music, Play, Pause, Volume2, VolumeX, ArrowLeft, Users, User, Video, Repeat, Flag, Save, UserPlus, UserCheck } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInView } from 'react-intersection-observer';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { getFollowing, likePost, unlikePost, downloadFileWithWatermark, followUser, unfollowUser } from '@/lib/firebase-actions';
 import { cn } from '@/lib/utils';
@@ -307,67 +307,100 @@ const ReelFeed = ({ reels, isLoading, followingState, onFollowToggle }: { reels:
 export default function ReelsPage() {
     const { user } = useUser();
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     const [activeTab, setActiveTab] = useState('for-you');
-    const [allReels, setAllReels] = useState<Post[]>([]);
-    const [followingReels, setFollowingReels] = useState<Post[]>([]);
+    const [reels, setReels] = useState<Post[]>([]);
     const [followingState, setFollowingState] = useState<Map<string, boolean>>(new Map());
     const [loading, setLoading] = useState(true);
+
+    const seriesId = searchParams.get('seriesId');
 
     const handleFollowToggle = useCallback((authorId: string, isFollowing: boolean) => {
         setFollowingState(prev => new Map(prev).set(authorId, isFollowing));
     }, []);
 
     useEffect(() => {
-        if (!user) return;
-        setLoading(true);
-        const fetchInitialData = async () => {
+        if (!user) {
+            setLoading(false);
+            return;
+        };
+
+        const fetchReels = async () => {
+            setLoading(true);
             try {
-                // Fetch following status first
+                 // Fetch following status first
                 const followedUsers = await getFollowing(user.uid);
                 const followingMap = new Map<string, boolean>();
                 followedUsers.forEach(u => followingMap.set(u.uid, true));
                 setFollowingState(followingMap);
-    
-                // Fetch 'For You' reels
-                const forYouQuery = query(
-                    collection(db, 'posts'),
-                    where('type', '==', 'reel'),
-                    orderBy('createdAt', 'desc'),
-                    limit(30)
-                );
-                const forYouSnapshot = await getDocs(forYouQuery);
-                const newForYouReels = forYouSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-                setAllReels(shuffleArray(newForYouReels));
 
-                // Fetch 'Following' reels if there are followed users
-                if (followedUsers.length > 0) {
-                    const followingIds = followedUsers.map(u => u.uid);
-                    const followingQuery = query(
+                let reelsQuery;
+                if (seriesId) {
+                    // Fetch reels for a specific series
+                    reelsQuery = query(
+                        collection(db, 'series', seriesId, 'episodes'),
+                        orderBy('episodeNumber', 'asc')
+                    );
+                } else if (activeTab === 'following') {
+                     // Fetch reels from followed users
+                    if (followedUsers.length > 0) {
+                        const followingIds = followedUsers.map(u => u.uid);
+                        reelsQuery = query(
+                            collection(db, 'posts'),
+                            where('type', '==', 'reel'),
+                            where('authorId', 'in', followingIds),
+                            orderBy('createdAt', 'desc'),
+                            limit(30)
+                        );
+                    } else {
+                        setReels([]);
+                        setLoading(false);
+                        return;
+                    }
+                } else {
+                     // Fetch 'For You' reels
+                    reelsQuery = query(
                         collection(db, 'posts'),
                         where('type', '==', 'reel'),
-                        where('authorId', 'in', followingIds),
                         orderBy('createdAt', 'desc'),
                         limit(30)
                     );
-                    const followingSnapshot = await getDocs(followingQuery);
-                    const newFollowingReels = followingSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-                    setFollowingReels(newFollowingReels);
-                } else {
-                    setFollowingReels([]);
                 }
+                
+                const snapshot = await getDocs(reelsQuery);
+
+                const newReels: Post[] = [];
+                for (const docSnap of snapshot.docs) {
+                    if (seriesId) {
+                        const episodeData = docSnap.data() as Episode;
+                        // Fetch the full post object using postId from the episode
+                        if (episodeData.postId) {
+                            const postRef = doc(db, 'posts', episodeData.postId);
+                            const postSnap = await getDoc(postRef);
+                            if (postSnap.exists()) {
+                                newReels.push({ id: postSnap.id, ...postSnap.data() } as Post);
+                            }
+                        }
+                    } else {
+                        newReels.push({ id: docSnap.id, ...docSnap.data() } as Post);
+                    }
+                }
+                
+                setReels(seriesId ? newReels : shuffleArray(newReels));
+
             } catch (error) {
-                console.error("Error fetching reels data:", error);
+                console.error("Error fetching reels:", error);
             } finally {
                 setLoading(false);
             }
         };
-        fetchInitialData();
-    }, [user]);
 
-    const currentReels = useMemo(() => {
-        return activeTab === 'following' ? followingReels : allReels;
-    }, [activeTab, followingReels, allReels]);
+        fetchReels();
+
+    }, [user, activeTab, seriesId]);
+
+    const showTabs = !seriesId;
     
     return (
         <div className="h-screen w-screen bg-black overflow-hidden relative">
@@ -376,18 +409,20 @@ export default function ReelsPage() {
                     <ArrowLeft className="h-6 w-6" />
                 </Button>
                 
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-[200px] mx-auto">
-                    <TabsList className="grid w-full grid-cols-2 bg-black/30 text-white/80 border border-white/20">
-                        <TabsTrigger value="following" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">Following</TabsTrigger>
-                        <TabsTrigger value="for-you" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">For You</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                 {showTabs && (
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-[200px] mx-auto">
+                        <TabsList className="grid w-full grid-cols-2 bg-black/30 text-white/80 border border-white/20">
+                            <TabsTrigger value="following" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">Following</TabsTrigger>
+                            <TabsTrigger value="for-you" className="data-[state=active]:bg-white/90 data-[state=active]:text-black">For You</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                )}
                 
                 <div className="w-10 h-10"></div>
            </header>
            
            <ReelFeed 
-                reels={currentReels} 
+                reels={reels} 
                 isLoading={loading}
                 followingState={followingState}
                 onFollowToggle={handleFollowToggle}

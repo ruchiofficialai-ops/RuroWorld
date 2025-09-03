@@ -7,7 +7,7 @@ import { db } from '@/lib/firebase';
 import type { Series } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Search, Film } from 'lucide-react';
+import { Search, Film, Video, Clapperboard } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -24,8 +24,11 @@ const SeriesGridSkeleton = () => (
   </div>
 );
 
-const SeriesCard = ({ series }: { series: Series }) => (
-    <Link href={`/series/${series.id}`}>
+const SeriesCard = ({ series }: { series: Series }) => {
+    const linkHref = series.seriesType === 'reel' ? `/reels?seriesId=${series.id}` : `/series/${series.id}`;
+
+    return (
+    <Link href={linkHref}>
         <Card className="overflow-hidden group cursor-pointer h-full flex flex-col glass-card border-none shadow-lg">
             <div className="aspect-video relative w-full">
                 <Image
@@ -34,6 +37,9 @@ const SeriesCard = ({ series }: { series: Series }) => (
                   fill
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
+                 <div className="absolute top-2 right-2 bg-black/50 text-white rounded-full p-1.5">
+                    {series.seriesType === 'reel' ? <Video className="h-4 w-4" /> : <Clapperboard className="h-4 w-4" />}
+                </div>
                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                  <div className="absolute bottom-2 left-2 text-white">
                     <h3 className="font-bold drop-shadow-md">{series.title}</h3>
@@ -44,7 +50,7 @@ const SeriesCard = ({ series }: { series: Series }) => (
             </CardContent>
         </Card>
     </Link>
-)
+)}
 
 export default function SeriesPage() {
   const [allSeries, setAllSeries] = useState<Series[]>([]);

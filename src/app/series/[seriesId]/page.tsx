@@ -3,9 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { doc, onSnapshot, collection, query, orderBy } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, orderBy, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Series, Episode } from '@/types';
+import type { Series, Episode, Post } from '@/types';
 import { useUser } from '@/hooks/use-user';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +52,8 @@ export default function SeriesDetailPage() {
     const [episodes, setEpisodes] = useState<Episode[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
+    const [currentPost, setCurrentPost] = useState<Post | null>(null);
+
 
     useEffect(() => {
         if (!seriesId) return;
@@ -59,7 +61,12 @@ export default function SeriesDetailPage() {
         const seriesRef = doc(db, 'series', seriesId as string);
         const unsubSeries = onSnapshot(seriesRef, (docSnap) => {
             if (docSnap.exists()) {
-                setSeries({ id: docSnap.id, ...docSnap.data() } as Series);
+                const seriesData = { id: docSnap.id, ...docSnap.data() } as Series;
+                setSeries(seriesData);
+                 if (seriesData.seriesType === 'reel') {
+                    router.replace(`/reels?seriesId=${seriesId}`);
+                    return;
+                }
             } else {
                 setSeries(null);
             }
@@ -67,11 +74,21 @@ export default function SeriesDetailPage() {
         });
 
         const episodesQuery = query(collection(db, 'series', seriesId as string, 'episodes'), orderBy('episodeNumber', 'asc'));
-        const unsubEpisodes = onSnapshot(episodesQuery, (snapshot) => {
-            const episodesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Episode));
+        const unsubEpisodes = onSnapshot(episodesQuery, async (snapshot) => {
+            const episodesData = await Promise.all(snapshot.docs.map(async (docSnap) => {
+                const episode = { id: docSnap.id, ...docSnap.data() } as Episode;
+                if (episode.postId) {
+                    const postRef = doc(db, 'posts', episode.postId);
+                    const postSnap = await getDoc(postRef);
+                    if(postSnap.exists()) episode.post = postSnap.data() as Post;
+                }
+                return episode;
+            }));
+
             setEpisodes(episodesData);
             if (episodesData.length > 0 && !currentEpisode) {
                 setCurrentEpisode(episodesData[0]);
+                setCurrentPost(episodesData[0].post || null);
             }
         });
 
@@ -79,9 +96,14 @@ export default function SeriesDetailPage() {
             unsubSeries();
             unsubEpisodes();
         };
-    }, [seriesId, currentEpisode]);
+    }, [seriesId, currentEpisode, router]);
     
     const isOwner = user?.uid === series?.creatorId;
+    
+    const handleEpisodeSelect = (episode: Episode) => {
+        setCurrentEpisode(episode);
+        setCurrentPost(episode.post || null);
+    }
 
     if (loading) {
         return <SeriesPageSkeleton />;
@@ -90,6 +112,12 @@ export default function SeriesDetailPage() {
     if (!series) {
         return <div className="text-center p-8">Series not found.</div>;
     }
+    
+     if (series.seriesType === 'reel') {
+        // This is a fallback while the redirect happens
+        return <div className="flex items-center justify-center h-screen">Redirecting to reels...</div>;
+    }
+
 
     return (
         <main className="container mx-auto max-w-4xl p-0 sm:p-4">
@@ -100,9 +128,9 @@ export default function SeriesDetailPage() {
                             <ArrowLeft />
                         </Button>
                     </div>
-                    {currentEpisode ? (
+                    {currentPost?.videoUrl ? (
                          <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
-                            <video src={currentEpisode.videoUrl} controls autoPlay className="w-full h-full" key={currentEpisode.id} />
+                            <video src={currentPost.videoUrl} controls autoPlay className="w-full h-full" key={currentPost.id} />
                         </div>
                     ) : (
                         <div className="aspect-video w-full relative">
@@ -153,13 +181,17 @@ export default function SeriesDetailPage() {
                             {episodes.map(episode => (
                                 <div 
                                     key={episode.id} 
-                                    onClick={() => setCurrentEpisode(episode)}
+                                    onClick={() => handleEpisodeSelect(episode)}
                                     className="flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer"
                                 >
                                     <div className="relative w-24 aspect-video rounded-md bg-muted flex-shrink-0 overflow-hidden">
-                                        <div className="w-full h-full flex items-center justify-center">
-                                            <PlayCircle className="h-8 w-8 text-muted-foreground" />
-                                        </div>
+                                        {episode.post?.imageUrl ? (
+                                            <Image src={episode.post.imageUrl} alt={episode.title} fill className="object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center">
+                                                <PlayCircle className="h-8 w-8 text-muted-foreground" />
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex-1">
                                         <h3 className="font-semibold line-clamp-1">E{episode.episodeNumber}: {episode.title}</h3>

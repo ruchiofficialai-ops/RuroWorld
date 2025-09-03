@@ -1048,13 +1048,14 @@ interface CreateSeriesParams {
     title: string;
     description: string;
     coverImageFile: File;
+    seriesType: 'long-video' | 'reel';
     creatorId: string;
     creatorUsername: string;
     creatorPhotoURL: string;
 }
 
 export async function createSeries(params: CreateSeriesParams): Promise<Series> {
-    const { title, description, coverImageFile, creatorId, creatorUsername, creatorPhotoURL } = params;
+    const { title, description, coverImageFile, seriesType, creatorId, creatorUsername, creatorPhotoURL } = params;
 
     const coverImagePath = `series/${creatorId}/covers/${Date.now()}_${coverImageFile.name}`;
     const coverImageUrl = await uploadFile(coverImageFile, coverImagePath);
@@ -1065,6 +1066,7 @@ export async function createSeries(params: CreateSeriesParams): Promise<Series> 
         title,
         description,
         coverImageUrl,
+        seriesType,
         creatorId,
         creatorUsername,
         creatorPhotoURL,
@@ -1084,10 +1086,15 @@ interface AddEpisodeParams {
     title: string;
     description?: string;
     videoFile: File;
+    thumbnailFile: File | null;
+    postType: 'long-video' | 'reel';
+    authorId: string;
+    authorUsername: string;
+    authorAvatarUrl: string;
 }
 
 export async function addEpisodeToSeries(params: AddEpisodeParams) {
-    const { seriesId, title, description, videoFile } = params;
+    const { seriesId, title, description, videoFile, thumbnailFile, postType, authorId, authorUsername, authorAvatarUrl } = params;
 
     const seriesRef = doc(db, 'series', seriesId);
     
@@ -1100,24 +1107,60 @@ export async function addEpisodeToSeries(params: AddEpisodeParams) {
         const seriesData = seriesDoc.data();
         const newEpisodeNumber = (seriesData.episodesCount || 0) + 1;
 
-        const videoPath = `series/${seriesData.creatorId}/${seriesId}/episodes/${newEpisodeNumber}_${videoFile.name}`;
+        // 1. Create a Post document first
+        const postRef = doc(collection(db, 'posts'));
+        
+        const videoPath = `posts/${authorId}/${postType}s/${Date.now()}_${videoFile.name}`;
         const videoUrl = await uploadFile(videoFile, videoPath);
         
+        let thumbnailUrl = null;
+        if (postType === 'long-video' && thumbnailFile) {
+            const thumbnailPath = `posts/${authorId}/thumbnails/${Date.now()}_${thumbnailFile.name}`;
+            thumbnailUrl = await uploadFile(thumbnailFile, thumbnailPath);
+        }
+        
+        const postData = {
+            id: postRef.id,
+            authorId,
+            authorUsername,
+            authorAvatarUrl,
+            type: postType,
+            title,
+            textContent: description,
+            videoUrl,
+            imageUrl: thumbnailUrl,
+            tags: seriesData.tags || [],
+            likes: {},
+            likesCount: 0,
+            commentsCount: 0,
+            createdAt: serverTimestamp(),
+            seriesId: seriesId,
+            episodeNumber: newEpisodeNumber,
+        };
+        transaction.set(postRef, postData);
+        
+        // 2. Create the Episode document
         const newEpisodeRef = doc(collection(db, 'series', seriesId, 'episodes'));
         
-        const episodeData: Omit<Episode, 'id'> = {
+        const episodeData: Omit<Episode, 'id'|'post'> = {
             seriesId,
+            postId: postRef.id,
             episodeNumber: newEpisodeNumber,
             title,
             description,
-            videoUrl,
             createdAt: serverTimestamp() as Timestamp,
         };
         
         transaction.set(newEpisodeRef, episodeData);
+
+        // 3. Update the series metadata
         transaction.update(seriesRef, {
             episodesCount: increment(1),
             updatedAt: serverTimestamp(),
         });
+
+        // 4. Update the user's post count
+        const userRef = doc(db, 'users', authorId);
+        transaction.update(userRef, { postsCount: increment(1) });
     });
 }

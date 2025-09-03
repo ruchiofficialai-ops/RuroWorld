@@ -36,6 +36,8 @@ export interface Post {
   visibility?: 'public' | 'followers' | 'private' | 'close_friends';
   isArchived?: boolean;
   editedAt?: Timestamp;
+  seriesId?: string;
+  episodeNumber?: number;
 }
 
 export interface Story {
@@ -236,7 +238,9 @@ export interface Series {
     creatorId: string;
     creatorUsername: string;
     creatorPhotoURL: string;
+    seriesType: 'long-video' | 'reel';
     episodesCount: number;
+    tags?: string[];
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -244,10 +248,10 @@ export interface Series {
 export interface Episode {
     id: string;
     seriesId: string;
+    postId: string;
+    post?: Post;
     episodeNumber: number;
     title: string;
     description?: string;
-    videoUrl: string;
-    duration?: number; // in seconds
     createdAt: Timestamp;
 }

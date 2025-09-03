@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search, Store } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Store, Film } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -230,6 +230,11 @@ export default function ExplorePage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
+             <Button asChild variant="outline" size="icon">
+                <Link href="/series">
+                    <Film />
+                </Link>
+            </Button>
             <Button asChild variant="outline" size="icon">
                 <Link href="/market">
                     <Store />

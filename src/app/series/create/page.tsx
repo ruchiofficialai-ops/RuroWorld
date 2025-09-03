@@ -11,8 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Image as ImageIcon, Video, Clapperboard } from 'lucide-react';
 import Image from 'next/image';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { cn } from '@/lib/utils';
 
 export default function CreateSeriesPage() {
     const router = useRouter();
@@ -24,6 +26,7 @@ export default function CreateSeriesPage() {
     const [coverFile, setCoverFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [seriesType, setSeriesType] = useState<'long-video' | 'reel'>('long-video');
 
     const handleCoverChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -53,6 +56,7 @@ export default function CreateSeriesPage() {
                 creatorId: user.uid,
                 creatorUsername: userData.username,
                 creatorPhotoURL: userData.photoURL || '',
+                seriesType: seriesType,
             });
 
             toast({
@@ -88,7 +92,24 @@ export default function CreateSeriesPage() {
                             Start a new story. Fill in the details below to create your series.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-6">
+                        
+                        <div className="space-y-3">
+                            <Label>What kind of series is this?</Label>
+                            <RadioGroup defaultValue="long-video" onValueChange={(value) => setSeriesType(value as 'long-video' | 'reel')} className="grid grid-cols-2 gap-4">
+                                <Label htmlFor="r1" className={cn("border-2 rounded-lg p-4 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary", seriesType === 'long-video' && "border-primary bg-primary/10")}>
+                                     <RadioGroupItem value="long-video" id="r1" className="sr-only" />
+                                     <Clapperboard className="h-8 w-8" />
+                                     <span className="font-bold">Long Video Series</span>
+                                </Label>
+                                <Label htmlFor="r2" className={cn("border-2 rounded-lg p-4 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary", seriesType === 'reel' && "border-primary bg-primary/10")}>
+                                     <RadioGroupItem value="reel" id="r2" className="sr-only" />
+                                     <Video className="h-8 w-8" />
+                                     <span className="font-bold">Reels Series</span>
+                                </Label>
+                            </RadioGroup>
+                        </div>
+
                         <div className="space-y-2">
                             <Label htmlFor="title">Series Title</Label>
                             <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., The Midnight Mysteries" required />
