@@ -152,6 +152,71 @@ const HighlightsSection = ({ highlights, isOwnProfile }: { highlights: Highlight
     );
 };
 
+const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading, setIsActionLoading }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void>, isActionLoading: boolean, setIsActionLoading: (loading: boolean) => void }) => {
+    const totalSeriesViews = user.totalSeriesViews || 0;
+    const totalLongVideoViews = user.totalLongVideoViews || 0;
+    const eligibleEarnings = user.payoutEligibleEarnings || 0;
+
+    const payoutTiers = [
+        { amount: 6000 },
+        { amount: 10000 },
+        { amount: 50000 },
+        { amount: 100000 }
+    ];
+    
+    const handleRequest = async (amount: number) => {
+        setIsActionLoading(true);
+        await onPayoutRequest(amount);
+        setIsActionLoading(false);
+    };
+
+    return (
+        <div className="p-4 space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Creator Analytics</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="text-center p-4 rounded-lg bg-muted">
+                        <p className="text-sm text-muted-foreground">Total Series Views</p>
+                        <p className="text-3xl font-bold">{totalSeriesViews.toLocaleString()}</p>
+                    </div>
+                     <div className="text-center p-4 rounded-lg bg-muted">
+                        <p className="text-sm text-muted-foreground">Total Long Video Views</p>
+                        <p className="text-3xl font-bold">{totalLongVideoViews.toLocaleString()}</p>
+                    </div>
+                    <div className="md:col-span-2 text-center p-4 rounded-lg bg-gradient-to-r from-primary to-accent text-primary-foreground">
+                        <p className="text-sm">Eligible Earnings</p>
+                        <p className="text-3xl font-bold">₹{eligibleEarnings.toFixed(2)}</p>
+                    </div>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Request Payout</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-4">
+                   {payoutTiers.map(tier => (
+                        <Button 
+                            key={tier.amount}
+                            variant="outline" 
+                            className="h-auto flex-col p-4"
+                            disabled={isActionLoading || eligibleEarnings < tier.amount}
+                            onClick={() => handleRequest(tier.amount)}
+                        >
+                            {isActionLoading ? <Loader2 className="animate-spin" /> : (
+                                <>
+                                    <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
+                                </>
+                            )}
+                        </Button>
+                   ))}
+                </CardContent>
+            </Card>
+        </div>
+    )
+}
+
 
 export default function ProfilePage() {
   const { user: currentUser, userData: currentUserData, loading: userLoading, getUser } = useUser();
@@ -399,7 +464,6 @@ export default function ProfilePage() {
   const handlePayoutRequest = async (amount: number) => {
         if (!currentUser) return;
 
-        setIsActionLoading(true);
         try {
             await requestPayout(currentUser.uid, amount);
             const adminUser = await getUserByUsername('ruroworld');
@@ -428,8 +492,6 @@ export default function ProfilePage() {
         } catch (error: any) {
             console.error("Payout request failed:", error);
             toast({ title: 'Payout Request Failed', description: error.message, variant: 'destructive' });
-        } finally {
-            setIsActionLoading(false);
         }
     };
 
@@ -466,7 +528,7 @@ export default function ProfilePage() {
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} /> });
+    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} /> });
     TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p> });
     TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
   } else {
@@ -658,67 +720,4 @@ export default function ProfilePage() {
     )}
     </>
   );
-}
-
-const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void>, isActionLoading: boolean }) => {
-    const totalSeriesViews = user.totalSeriesViews || 0;
-    const totalLongVideoViews = user.totalLongVideoViews || 0;
-    const eligibleEarnings = user.payoutEligibleEarnings || 0;
-
-    const payoutTiers = [
-        { amount: 6000 },
-        { amount: 10000 },
-        { amount: 50000 },
-        { amount: 100000 }
-    ];
-    
-    const handleRequest = async (amount: number) => {
-        await onPayoutRequest(amount);
-    };
-
-    return (
-        <div className="p-4 space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Creator Analytics</CardTitle>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <div className="text-center p-4 rounded-lg bg-muted">
-                        <p className="text-sm text-muted-foreground">Total Series Views</p>
-                        <p className="text-3xl font-bold">{totalSeriesViews.toLocaleString()}</p>
-                    </div>
-                     <div className="text-center p-4 rounded-lg bg-muted">
-                        <p className="text-sm text-muted-foreground">Total Long Video Views</p>
-                        <p className="text-3xl font-bold">{totalLongVideoViews.toLocaleString()}</p>
-                    </div>
-                    <div className="md:col-span-2 text-center p-4 rounded-lg bg-gradient-to-r from-primary to-accent text-primary-foreground">
-                        <p className="text-sm">Eligible Earnings</p>
-                        <p className="text-3xl font-bold">₹{eligibleEarnings.toFixed(2)}</p>
-                    </div>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Request Payout</CardTitle>
-                </CardHeader>
-                <CardContent className="grid grid-cols-2 gap-4">
-                   {payoutTiers.map(tier => (
-                        <Button 
-                            key={tier.amount}
-                            variant="outline" 
-                            className="h-auto flex-col p-4"
-                            disabled={isActionLoading || eligibleEarnings < tier.amount}
-                            onClick={() => handleRequest(tier.amount)}
-                        >
-                            {isActionLoading ? <Loader2 className="animate-spin" /> : (
-                                <>
-                                    <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
-                                </>
-                            )}
-                        </Button>
-                   ))}
-                </CardContent>
-            </Card>
-        </div>
-    )
 }
