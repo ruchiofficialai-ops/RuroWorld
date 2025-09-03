@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
-import { chatWithAIFriend } from '@/ai/flows/ai-roleplay-flow';
+import { chatWithAIFriend, type ChatMessage } from '@/ai/flows/ai-roleplay-flow';
 import { convertTextToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +27,7 @@ export default function AIFriendPage() {
     const router = useRouter();
     const { toast } = useToast();
 
-    const [messages, setMessages] = useState<{ role: 'user' | 'model', content: string }[]>([]);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [currentMessage, setCurrentMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -40,9 +39,10 @@ export default function AIFriendPage() {
 
 
     const scrollToBottom = () => {
-        if (scrollAreaRef.current) {
-            scrollAreaRef.current.scrollTo({
-                top: scrollAreaRef.current.scrollHeight,
+        const scrollEl = scrollAreaRef.current?.querySelector('div');
+        if (scrollEl) {
+            scrollEl.scrollTo({
+                top: scrollEl.scrollHeight,
                 behavior: 'smooth'
             });
         }
@@ -76,6 +76,7 @@ export default function AIFriendPage() {
                 })
                 .catch(err => {
                     console.error("Audio generation failed:", err);
+                    toast({ title: "Audio generation failed", variant: "destructive" });
                 });
 
         } catch (error) {
@@ -153,7 +154,7 @@ export default function AIFriendPage() {
                                     <div className={cn(
                                         "p-3 rounded-2xl max-w-sm sm:max-w-md",
                                         "animated-gradient-background text-primary-foreground",
-                                        msg.role === 'user' ? "rounded-br-none" : "rounded-bl-none"
+                                        msg.role === 'user' ? "rounded-br-none bg-primary text-primary-foreground" : "rounded-bl-none bg-muted text-muted-foreground"
                                     )}>
                                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                                     </div>
