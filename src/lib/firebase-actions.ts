@@ -1076,7 +1076,8 @@ export async function runTransactionForPost(
     const userRef = doc(db, 'users', userId);
   
     await runTransaction(db, async (transaction) => {
-      transaction.set(postRef, { ...postData, id: postRef.id });
+      const sanitizedPostData = toSerializableObject(postData);
+      transaction.set(postRef, { ...sanitizedPostData, id: postRef.id });
       transaction.update(userRef, { postsCount: increment(1) });
     });
     return postRef.id;
