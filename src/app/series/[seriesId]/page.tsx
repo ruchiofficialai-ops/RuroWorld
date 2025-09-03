@@ -170,36 +170,50 @@ export default function SeriesDetailPage() {
                          <div className="flex justify-between items-center mb-4">
                             <h2 className="text-xl font-bold">Episodes ({series.episodesCount})</h2>
                             {isOwner && (
-                                <Button asChild>
+                                <Button asChild size="sm">
                                     <Link href={`/series/${seriesId}/add-episode`}>
                                         <PlusCircle className="mr-2 h-4 w-4" /> Add Episode
                                     </Link>
                                 </Button>
                             )}
                         </div>
-                         <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
-                            {episodes.map(episode => (
-                                <div 
-                                    key={episode.id} 
-                                    onClick={() => handleEpisodeSelect(episode)}
-                                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer"
-                                >
-                                    <div className="relative w-24 aspect-video rounded-md bg-muted flex-shrink-0 overflow-hidden">
-                                        {episode.post?.imageUrl ? (
-                                            <Image src={episode.post.imageUrl} alt={episode.title} fill className="object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center">
-                                                <PlayCircle className="h-8 w-8 text-muted-foreground" />
-                                            </div>
-                                        )}
+                        {episodes.length > 0 ? (
+                            <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
+                                {episodes.map(episode => (
+                                    <div 
+                                        key={episode.id} 
+                                        onClick={() => handleEpisodeSelect(episode)}
+                                        className="flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer"
+                                    >
+                                        <div className="relative w-24 aspect-video rounded-md bg-muted flex-shrink-0 overflow-hidden">
+                                            {episode.post?.imageUrl ? (
+                                                <Image src={episode.post.imageUrl} alt={episode.title} fill className="object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center">
+                                                    <PlayCircle className="h-8 w-8 text-muted-foreground" />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="font-semibold line-clamp-1">E{episode.episodeNumber}: {episode.title}</h3>
+                                            <p className="text-sm text-muted-foreground line-clamp-2">{episode.description}</p>
+                                        </div>
                                     </div>
-                                    <div className="flex-1">
-                                        <h3 className="font-semibold line-clamp-1">E{episode.episodeNumber}: {episode.title}</h3>
-                                        <p className="text-sm text-muted-foreground line-clamp-2">{episode.description}</p>
-                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            isOwner && (
+                                <div className="text-center p-8 border-2 border-dashed rounded-lg">
+                                    <h3 className="text-lg font-semibold">Your series is empty!</h3>
+                                    <p className="text-muted-foreground mb-4">Click the button below to add your first episode.</p>
+                                    <Button asChild>
+                                        <Link href={`/series/${seriesId}/add-episode`}>
+                                            <PlusCircle className="mr-2 h-4 w-4" /> Add First Episode
+                                        </Link>
+                                    </Button>
                                 </div>
-                            ))}
-                        </div>
+                            )
+                        )}
                     </div>
                 </CardContent>
             </Card>
