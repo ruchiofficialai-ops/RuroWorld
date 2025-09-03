@@ -1,5 +1,5 @@
 
-import type {Metadata} from 'next';
+import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { AppLayout } from '@/components/layout/app-layout';
 import { Toaster } from "@/components/ui/toaster";
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
   title: 'RuroWorld',
   description: 'Creative social media for Shayari lovers.',
   manifest: '/manifest.json',
-  themeColor: '#673AB7',
+};
+
+export const viewport: Viewport = {
+    themeColor: '#673AB7',
 };
 
 export default function RootLayout({
