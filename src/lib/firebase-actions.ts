@@ -277,7 +277,7 @@ interface SendMessageParams {
     text?: string;
     mediaUrl?: string;
     mediaType?: 'image' | 'video' | 'audio';
-    sharedPost?: Post;
+    sharedPost?: Partial<Post>;
     isVault?: boolean;
     isGroupChat?: boolean;
     groupName?: string | null;
@@ -291,14 +291,14 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
     text: text || '',
     mediaUrl: mediaUrl || null,
     mediaType: mediaType || null,
-    sharedPost: sharedPost ? toSerializableObject({
+    sharedPost: sharedPost ? {
         id: sharedPost.id,
         type: sharedPost.type,
         title: sharedPost.title || null,
         textContent: sharedPost.textContent || null,
         imageUrl: sharedPost.imageUrl || null,
         authorUsername: sharedPost.authorUsername || null,
-    }) : null,
+    } : null,
     createdAt: serverTimestamp(),
     isRead: false,
   });

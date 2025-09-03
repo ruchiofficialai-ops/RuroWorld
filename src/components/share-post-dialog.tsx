@@ -55,13 +55,23 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
 
         setIsSending(true);
         try {
+            // Simplify the post object to only include serializable data
+            const simplifiedPost = {
+                id: post.id,
+                type: post.type,
+                title: post.title || null,
+                textContent: post.textContent || null,
+                imageUrl: post.imageUrl || null,
+                authorUsername: post.authorUsername || null,
+            };
+
             const sendPromises = selectedUsers.map(receiverId => {
                 const chatId = [currentUser.uid, receiverId].sort().join('_');
                 return sendMessage({
                     chatId,
                     senderId: currentUser.uid,
                     receiverId,
-                    sharedPost: post
+                    sharedPost: simplifiedPost as Post // Pass the simplified object
                 });
             });
 
