@@ -184,26 +184,41 @@ export default function Home() {
     if (currentUser) {
         getFollowing(currentUser.uid).then(followingUsers => {
             const followedIds = [...followingUsers.map(u => u.uid), currentUser.uid];
-            if (followedIds.length > 0) {
-                 const storiesQuery = query(
+             if (followedIds.length === 0) return;
+
+            // Firestore 'in' queries are limited to 10 clauses.
+            // We'll chunk the followedIds array if it's too large.
+            const chunks = [];
+            for (let i = 0; i < followedIds.length; i += 10) {
+                chunks.push(followedIds.slice(i, i + 10));
+            }
+
+            const unsubscribers = chunks.map(chunk => {
+                const storiesQuery = query(
                     collection(db, 'stories'),
-                    where('authorId', 'in', followedIds),
+                    where('authorId', 'in', chunk),
                     where('expiresAt', '>', Timestamp.now())
                 );
-                unsubscribeStories = onSnapshot(storiesQuery, async (snapshot) => {
+                return onSnapshot(storiesQuery, async (snapshot) => {
                     const storiesData = await Promise.all(snapshot.docs.map(async (doc) => {
-                         const story = doc.data() as Story;
-                         // Attach user data to story object for easier rendering
-                         const storyAuthorData = await getUser(story.authorId);
-                         return { 
-                             ...story, 
-                             user: storyAuthorData, 
-                             createdAt: (story.createdAt as Timestamp).toDate().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                         };
+                        const story = doc.data() as Story;
+                        const storyAuthorData = await getUser(story.authorId);
+                        return { 
+                            ...story, 
+                            user: storyAuthorData || undefined, // Handle case where user might not be found
+                            createdAt: (story.createdAt as Timestamp)?.toDate()?.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                        };
                     }));
-                    setStories(storiesData);
+                    // Merge new stories with existing ones, preventing duplicates
+                    setStories(prevStories => {
+                        const existingStoryIds = new Set(prevStories.map(s => s.id));
+                        const newUniqueStories = storiesData.filter(s => s.user && !existingStoryIds.has(s.id));
+                        return [...prevStories, ...newUniqueStories];
+                    });
                 });
-            }
+            });
+            
+            unsubscribeStories = () => unsubscribers.forEach(unsub => unsub());
         });
     }
 
