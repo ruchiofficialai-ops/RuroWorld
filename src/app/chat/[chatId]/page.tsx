@@ -230,51 +230,41 @@ export default function ChatPage() {
         let unsubMyBlock: (() => void) | null = null;
         let unsubOtherBlock: (() => void) | null = null;
         let unsubChat: (() => void) | null = null;
+        let otherUserId: string | null = null;
 
         const setupChat = async () => {
             const chatDocId = chatId as string;
             let currentChatPath: string;
 
             if (isVaultChat) {
-                const otherUserId = chatId as string;
+                otherUserId = chatId as string;
                 currentChatPath = `users/${currentUser.uid}/vault_chats/${otherUserId}/messages`;
-                const userDocRef = doc(db, 'users', otherUserId);
-                unsubUser = onSnapshot(userDocRef, (docSnap) => {
-                    if (docSnap.exists()) setOtherUser(docSnap.data() as UserData);
-                    else router.push('/inbox');
-                });
             } else {
-                currentChatPath = `chats/${chatDocId}/messages`;
-                const chatDocRef = doc(db, 'chats', chatDocId);
-                unsubChat = onSnapshot(chatDocRef, async (chatSnap) => {
-                    if (chatSnap.exists()) {
-                        const data = chatSnap.data() as Chat;
-                        setChatData(data);
-                        if (!data.isGroup) {
-                            const otherUserId = data.participants.find(p => p !== currentUser.uid);
-                            if(otherUserId) {
-                                const userDocRef = doc(db, 'users', otherUserId);
-                                // No need for another snapshot listener here if we trust chatData
-                                const userSnap = await getDoc(userDocRef);
-                                if (userSnap.exists()) setOtherUser(userSnap.data() as UserData);
-                            }
-                        }
-                    } else {
-                         const otherUserId = chatDocId.replace(currentUser.uid, '').replace('_', '');
-                         if (otherUserId) {
-                             const userDocRef = doc(db, 'users', otherUserId);
-                             const userSnap = await getDoc(userDocRef);
-                             if (userSnap.exists()) setOtherUser(userSnap.data() as UserData);
+                 currentChatPath = `chats/${chatDocId}/messages`;
+                 const chatDocRef = doc(db, 'chats', chatDocId);
+                 unsubChat = onSnapshot(chatDocRef, async (chatSnap) => {
+                     if (chatSnap.exists()) {
+                         const data = chatSnap.data() as Chat;
+                         setChatData(data);
+                         if (!data.isGroup) {
+                             const foundOtherId = data.participants.find(p => p !== currentUser.uid);
+                             if (foundOtherId && foundOtherId !== otherUserId) {
+                                otherUserId = foundOtherId;
+                                setupUserListeners(otherUserId);
+                             }
                          }
-                    }
-                });
+                     } else {
+                         const idFromParams = chatDocId.replace(currentUser.uid, '').replace('_', '');
+                          if (idFromParams !== otherUserId) {
+                             otherUserId = idFromParams;
+                             setupUserListeners(otherUserId);
+                          }
+                     }
+                 });
             }
             
-            if (otherUser) {
-                const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, otherUser.uid);
-                unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
-                const otherBlockRef = doc(db, `users/${otherUser.uid}/blocked`, currentUser.uid);
-                unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
+            if (otherUserId) {
+                setupUserListeners(otherUserId);
             }
 
             const messagesQuery = query(collection(db, currentChatPath), orderBy("createdAt", "asc"));
@@ -310,6 +300,26 @@ export default function ChatPage() {
             });
         };
 
+        const setupUserListeners = (uid: string) => {
+            if (unsubUser) unsubUser();
+            const userDocRef = doc(db, 'users', uid);
+            unsubUser = onSnapshot(userDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    setOtherUser(docSnap.data() as UserData);
+                } else {
+                    router.push('/inbox');
+                }
+            });
+            
+            if (unsubMyBlock) unsubMyBlock();
+            const myBlockRef = doc(db, `users/${currentUser.uid}/blocked`, uid);
+            unsubMyBlock = onSnapshot(myBlockRef, (doc) => setIsBlockedByMe(doc.exists()));
+            
+            if (unsubOtherBlock) unsubOtherBlock();
+            const otherBlockRef = doc(db, `users/${uid}/blocked`, currentUser.uid);
+            unsubOtherBlock = onSnapshot(otherBlockRef, (doc) => setIsBlockedByOther(doc.exists()));
+        };
+
         setupChat();
 
         return () => {
@@ -320,7 +330,8 @@ export default function ChatPage() {
             unsubChat?.();
         }
         
-    }, [chatId, currentUser, isVaultChat]);
+    }, [chatId, currentUser, isVaultChat, router]);
+
 
     const productTitle = searchParams.get('productTitle');
     const productDetails = productTitle ? { title: productTitle } : null;
