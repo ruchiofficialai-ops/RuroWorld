@@ -25,6 +25,7 @@ export interface Post {
   likes: { [key: string]: boolean }; // Map of user UIDs to true
   likesCount: number;
   commentsCount: number;
+  viewsCount?: number; // Added for tracking views on video posts
   createdAt: Timestamp;
   style?: {
       backgroundColor: string;
@@ -96,6 +97,10 @@ export interface UserData {
         ifsc: string;
         name: string;
     };
+    totalSeriesViews?: number;
+    payoutEligibleEarnings?: number;
+    lastPayoutRequestAt?: Timestamp;
+
     // Marketplace fields
     rating?: number;
     contact?: string;
@@ -181,12 +186,14 @@ export interface Gift {
 
 export interface Transaction {
   id: string;
-  type: 'purchase' | 'gift' | 'payout';
+  type: 'purchase' | 'gift' | 'payout' | 'episode_unlock';
   fromUid?: string;
   toUid?: string;
   amountCoins?: number;
   amountINR?: number;
   giftId?: string;
+  seriesId?: string;
+  episodeId?: string;
   status: 'init' | 'success' | 'failed' | 'reversed';
   gatewayRef?: string;
   createdAt: Timestamp;
@@ -243,6 +250,7 @@ export interface Series {
     tags?: string[];
     createdAt: Timestamp;
     updatedAt: Timestamp;
+    totalViews?: number;
 }
 
 export interface Episode {

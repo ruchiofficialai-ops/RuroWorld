@@ -5,17 +5,17 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins } from "lucide-react";
-import type { Post, UserData, Product, Highlight } from "@/types";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart } from "lucide-react";
+import type { Post, UserData, Product, Highlight, Series } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd } from "@/lib/firebase-actions";
+import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd, requestPayout, sendMessage, getUserByUsername } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -401,6 +401,45 @@ export default function ProfilePage() {
     // toast({ title: "1 Coin Added!", description: "You have received 1 coin." });
   }
 
+  const handlePayoutRequest = async (amount: number) => {
+        if (!currentUser) return;
+
+        try {
+            // First, trigger the server action to request payout
+            await requestPayout(currentUser.uid, amount);
+
+            // Then, handle the chat creation and messaging
+            const adminUser = await getUserByUsername('ruroworld');
+            if (adminUser) {
+                const chatId = [currentUser.uid, adminUser.uid].sort().join('_');
+                
+                // User's request message
+                await sendMessage({
+                    chatId,
+                    senderId: currentUser.uid,
+                    receiverId: adminUser.uid,
+                    text: `Namaste, I am requesting a payout of ₹${amount}.`
+                });
+
+                // Automated system reply
+                await sendMessage({
+                    chatId,
+                    senderId: 'system',
+                    text: `Request received. Please wait 48 hours. Our team will review your account and process the payment.`,
+                    isSystemMessage: true
+                });
+
+                toast({ title: 'Payout Request Sent!', description: 'Your request has been sent to the admin. Check your chat for confirmation.' });
+                router.push(`/chat/${adminUser.uid}`);
+            } else {
+                toast({ title: 'Admin not found', variant: 'destructive' });
+            }
+        } catch (error: any) {
+            console.error("Payout request failed:", error);
+            toast({ title: 'Payout Request Failed', description: error.message, variant: 'destructive' });
+        }
+    };
+
 
   if (userLoading || !profileUser || !profileUser.username) {
     return (
@@ -434,6 +473,7 @@ export default function ProfilePage() {
   ];
 
   if (isOwnProfile) {
+    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} /> });
     TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p> });
     TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
   } else {
@@ -604,7 +644,7 @@ export default function ProfilePage() {
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                 {TABS.filter(t => t.content).map((tab) => (
+                 {TABS.map((tab) => (
                   <TabsContent key={tab.value} value={tab.value} className="p-0.5 sm:p-1">
                     {tab.content}
                   </TabsContent>
@@ -628,4 +668,55 @@ export default function ProfilePage() {
     )}
     </>
   );
+}
+
+const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutRequest: (amount: number) => void }) => {
+    const totalViews = user.totalSeriesViews || 0;
+    const totalEarnings = user.payoutEligibleEarnings || 0;
+
+    const payoutTiers = [
+        { amount: 100, views: 10000 },
+        { amount: 500, views: 50000 },
+        { amount: 1000, views: 100000 },
+        { amount: 10000, views: 1000000 }
+    ];
+
+    return (
+        <div className="p-4 space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Creator Analytics</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-4">
+                    <div className="text-center p-4 rounded-lg bg-muted">
+                        <p className="text-sm text-muted-foreground">Total Series Views</p>
+                        <p className="text-3xl font-bold">{totalViews.toLocaleString()}</p>
+                    </div>
+                    <div className="text-center p-4 rounded-lg bg-muted">
+                        <p className="text-sm text-muted-foreground">Eligible Earnings</p>
+                        <p className="text-3xl font-bold">₹{totalEarnings.toFixed(2)}</p>
+                    </div>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Request Payout</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-4">
+                   {payoutTiers.map(tier => (
+                        <Button 
+                            key={tier.amount}
+                            variant="outline" 
+                            className="h-auto flex-col p-4"
+                            disabled={totalEarnings < tier.amount}
+                            onClick={() => onPayoutRequest(tier.amount)}
+                        >
+                            <span className="text-xl font-bold">₹{tier.amount}</span>
+                            <span className="text-xs text-muted-foreground">{tier.views.toLocaleString()} views</span>
+                        </Button>
+                   ))}
+                </CardContent>
+            </Card>
+        </div>
+    )
 }

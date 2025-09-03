@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { doc, onSnapshot, collection, query, orderBy, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, orderBy, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Series, Episode, Post } from '@/types';
 import { useUser } from '@/hooks/use-user';
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/accordion";
 import { VerifiedTick } from '@/components/verified-tick';
 import { useToast } from '@/hooks/use-toast';
-import { unlockEpisode } from '@/lib/firebase-actions';
+import { unlockEpisode, incrementVideoView } from '@/lib/firebase-actions';
 import { cn } from '@/lib/utils';
 import {
   AlertDialog,
@@ -72,6 +72,7 @@ export default function SeriesDetailPage() {
     const [isUnlocking, setIsUnlocking] = useState(false);
     const [showUnlockAlert, setShowUnlockAlert] = useState(false);
     const [episodeToUnlock, setEpisodeToUnlock] = useState<Episode | null>(null);
+    const videoViewedRef = useRef(false);
 
     useEffect(() => {
         if (!seriesId) return;
@@ -106,12 +107,7 @@ export default function SeriesDetailPage() {
             setEpisodes(episodesData);
             if (episodesData.length > 0 && !currentEpisode) {
                 const firstEpisode = episodesData[0];
-                setCurrentEpisode(firstEpisode);
-                if(firstEpisode.unlockedBy?.includes(user?.uid || '') || isOwner) {
-                   setCurrentPost(firstEpisode.post || null);
-                } else {
-                   setCurrentPost(null);
-                }
+                handleEpisodeSelect(firstEpisode, true);
             }
         });
 
@@ -123,16 +119,26 @@ export default function SeriesDetailPage() {
     
     const isOwner = user?.uid === series?.creatorId;
     
-    const handleEpisodeSelect = (episode: Episode) => {
+    const handleEpisodeSelect = (episode: Episode, isInitialLoad = false) => {
         setCurrentEpisode(episode);
+        videoViewedRef.current = false;
         if(isOwner || episode.unlockedBy?.includes(user?.uid || '')) {
             setCurrentPost(episode.post || null);
         } else {
             setCurrentPost(null);
-            setEpisodeToUnlock(episode);
-            setShowUnlockAlert(true);
+            if (!isInitialLoad) {
+                setEpisodeToUnlock(episode);
+                setShowUnlockAlert(true);
+            }
         }
     }
+
+    const handleVideoPlay = () => {
+        if (!videoViewedRef.current && currentPost) {
+            incrementVideoView(currentPost.id, currentPost.seriesId);
+            videoViewedRef.current = true;
+        }
+    };
     
     const handleUnlockEpisode = async () => {
         if(!user || !episodeToUnlock || !userData) {
@@ -185,7 +191,7 @@ export default function SeriesDetailPage() {
                     </div>
                     {currentPost?.videoUrl ? (
                          <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
-                            <video src={currentPost.videoUrl} controls autoPlay className="w-full h-full" key={currentPost.id} />
+                            <video src={currentPost.videoUrl} controls autoPlay className="w-full h-full" key={currentPost.id} onPlay={handleVideoPlay}/>
                         </div>
                     ) : (
                         <div className="aspect-video w-full relative">
@@ -198,6 +204,7 @@ export default function SeriesDetailPage() {
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6">
                     <h1 className="text-2xl sm:text-3xl font-bold">{currentEpisode ? `${series.title} - E${currentEpisode.episodeNumber}: ${currentEpisode.title}` : series.title}</h1>
+                     <p className="text-sm text-muted-foreground mt-1">{currentPost?.viewsCount || 0} views</p>
                     
                     <div className="flex items-center gap-3 my-4">
                         <Link href={`/profile/${series.creatorId}`} className="flex-shrink-0">
@@ -265,7 +272,7 @@ export default function SeriesDetailPage() {
                                 )})}
                             </div>
                         ) : (
-                            isOwner && (
+                             isOwner && (
                                 <div className="text-center p-8 border-2 border-dashed rounded-lg">
                                     <h3 className="text-lg font-semibold">Your series is empty!</h3>
                                     <p className="text-muted-foreground mb-4">Click the button below to add your first episode.</p>
@@ -285,9 +292,9 @@ export default function SeriesDetailPage() {
         <AlertDialog open={showUnlockAlert} onOpenChange={setShowUnlockAlert}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Unlock Episode?</AlertDialogTitle>
+                    <AlertDialogTitle>Unlock Episode {episodeToUnlock?.episodeNumber}: {episodeToUnlock?.title}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This episode costs {EPISODE_COST} coins to watch. Your current balance is {userData?.coinsBalance || 0} coins.
+                        This episode costs {EPISODE_COST} coins to watch. Your current balance is {userData?.coinsBalance || 0} coins. This purchase is final.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

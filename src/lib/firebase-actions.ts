@@ -3,7 +3,7 @@
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -280,13 +280,14 @@ interface SendMessageParams {
     isVault?: boolean;
     isGroupChat?: boolean;
     groupName?: string | null;
+    isSystemMessage?: boolean;
 }
 
-export async function sendMessage({ chatId, senderId, receiverId, participantIds, text, mediaUrl, mediaType, sharedPost, isVault = false, isGroupChat = false, groupName = null }: SendMessageParams) {
+export async function sendMessage({ chatId, senderId, receiverId, participantIds, text, mediaUrl, mediaType, sharedPost, isVault = false, isGroupChat = false, groupName = null, isSystemMessage = false }: SendMessageParams) {
   const batch = writeBatch(db);
 
   const getMessagePayload = () => ({
-    senderId,
+    senderId: isSystemMessage ? 'system' : senderId,
     text: text || '',
     mediaUrl: mediaUrl || null,
     mediaType: mediaType || null,
@@ -327,14 +328,14 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
           participants: allParticipants,
           lastMessage: lastMessageText,
           lastMessageTimestamp: serverTimestamp(),
-          lastMessageSenderId: senderId,
+          lastMessageSenderId: isSystemMessage ? 'system' : senderId,
           isGroup: isGroupChat,
           groupName: groupName,
       }, { merge: true });
       
       
       allParticipants?.forEach(participantId => {
-          if (!participantId || participantId === senderId) return;
+          if (!participantId || participantId === senderId || isSystemMessage) return;
           const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
           batch.set(notificationRef, {
             type: 'message',
@@ -1131,6 +1132,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
             likes: {},
             likesCount: 0,
             commentsCount: 0,
+            viewsCount: 0,
             createdAt: serverTimestamp(),
             seriesId: seriesId,
             episodeNumber: newEpisodeNumber,
@@ -1146,7 +1148,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
             episodeNumber: newEpisodeNumber,
             title,
             description,
-            unlockedBy: [],
+            unlockedBy: [authorId], // Creator has it unlocked by default
             createdAt: serverTimestamp() as Timestamp,
         };
         
@@ -1201,6 +1203,19 @@ export async function unlockEpisode(userId: string, seriesId: string, episodeId:
             unlockedBy: arrayUnion(userId),
         });
         
+        // Record the transaction
+        const txRef = doc(collection(db, 'transactions'));
+        const txData: Omit<Transaction, 'id'> = {
+            type: 'episode_unlock',
+            fromUid: userId,
+            seriesId,
+            episodeId,
+            amountCoins: -EPISODE_COST,
+            status: 'success',
+            createdAt: serverTimestamp() as Timestamp,
+        };
+        transaction.set(txRef, txData);
+        
         // Give coins to creator
         const seriesData = (await getDoc(doc(db, 'series', seriesId))).data();
         if (seriesData && seriesData.creatorId) {
@@ -1232,5 +1247,64 @@ export async function addWatchedAd(userId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
     await updateDoc(userRef, {
         coinsBalance: increment(1)
+    });
+}
+
+export async function incrementVideoView(postId: string, seriesId?: string) {
+    const batch = writeBatch(db);
+    const postRef = doc(db, 'posts', postId);
+    
+    batch.update(postRef, { viewsCount: increment(1) });
+
+    // Also increment total views on the series and creator's profile
+    if (seriesId) {
+        const seriesRef = doc(db, 'series', seriesId);
+        const seriesSnap = await getDoc(seriesRef);
+        if (seriesSnap.exists()) {
+            const seriesData = seriesSnap.data();
+            const creatorRef = doc(db, 'users', seriesData.creatorId);
+            batch.update(seriesRef, { totalViews: increment(1) });
+            batch.update(creatorRef, {
+                totalSeriesViews: increment(1),
+                payoutEligibleEarnings: increment(0.01) // 1 paisa
+            });
+        }
+    }
+    
+    await batch.commit();
+}
+
+
+export async function requestPayout(userId: string, amount: number) {
+    const userRef = doc(db, 'users', userId);
+
+    return runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+            throw new Error("User not found.");
+        }
+
+        const userData = userDoc.data();
+        const currentEarnings = userData.payoutEligibleEarnings || 0;
+
+        if (currentEarnings < amount) {
+            throw new Error("Insufficient earnings for this payout amount.");
+        }
+        
+        // Create payout request
+        const payoutRef = doc(collection(db, 'payouts'));
+        const payoutData: Omit<Payout, 'id'> = {
+            creatorUid: userId,
+            amountINR: amount,
+            status: 'requested',
+            createdAt: serverTimestamp() as Timestamp,
+        };
+        transaction.set(payoutRef, payoutData);
+
+        // Deduct from user's eligible earnings
+        transaction.update(userRef, {
+            payoutEligibleEarnings: increment(-amount),
+            lastPayoutRequestAt: serverTimestamp()
+        });
     });
 }

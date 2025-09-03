@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { doc, getDoc, collection, query, where, getDocs, limit, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -16,7 +16,7 @@ import { PostCard } from '@/components/post-card';
 import { CommentSection } from '@/components/comment-section';
 import { saveVideoForOffline, isVideoOffline } from '@/lib/indexeddb';
 import { useToast } from '@/hooks/use-toast';
-import { likePost, unlikePost, followUser, unfollowUser, cancelFollowRequest, downloadOriginalFile } from '@/lib/firebase-actions';
+import { likePost, unlikePost, followUser, unfollowUser, cancelFollowRequest, downloadOriginalFile, incrementVideoView } from '@/lib/firebase-actions';
 import { useUser } from '@/hooks/use-user';
 import { cartoonPosts } from '@/lib/dummy-data';
 import { cn } from '@/lib/utils';
@@ -72,6 +72,7 @@ export default function WatchPage() {
     const [followRequestSent, setFollowRequestSent] = useState(false);
 
     const isDummyPost = cartoonPosts.some(p => p.id === postId);
+    const videoViewedRef = useRef(false);
 
      useEffect(() => {
         if (!postId) return;
@@ -203,6 +204,13 @@ export default function WatchPage() {
         }
     }
 
+    const handleVideoPlay = () => {
+        if (!videoViewedRef.current && post && !isDummyPost) {
+            incrementVideoView(post.id, post.seriesId);
+            videoViewedRef.current = true;
+        }
+    };
+
     const getFollowButton = () => {
         if (!user || !authorData || user.uid === authorData.uid) return null;
         if (isDummyPost) {
@@ -243,7 +251,7 @@ export default function WatchPage() {
                 <div className="col-span-12 lg:col-span-8">
                     {post.videoUrl ? (
                          <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
-                            <video src={post.videoUrl} controls autoPlay className="w-full h-full" />
+                            <video src={post.videoUrl} controls autoPlay className="w-full h-full" onPlay={handleVideoPlay} />
                         </div>
                     ) : (
                         <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center">
@@ -251,6 +259,7 @@ export default function WatchPage() {
                         </div>
                     )}
                     <h1 className="text-2xl font-bold mt-4">{post.title}</h1>
+                    <p className="text-sm text-muted-foreground">{post.viewsCount || 0} views</p>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-4 gap-4">
                         <div className="flex items-center gap-3">
                             <Link href={`/profile/${post.authorId}`}>
