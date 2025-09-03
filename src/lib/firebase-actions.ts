@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -169,6 +170,12 @@ export async function likePost(userId: string, postId: string, authorId: string,
             throw "Post does not exist!";
         }
         
+        const postData = postDoc.data();
+        // Check if the user has already liked the post to prevent double-counting
+        if (postData.likes?.[userId]) {
+            return; // Do nothing if already liked
+        }
+
         transaction.update(postRef, {
             [`likes.${userId}`]: true,
             likesCount: increment(1)
@@ -1030,3 +1037,47 @@ export async function createHighlight({ userId, title, coverImageFile, postIds }
 
     return { id: highlightRef.id, ...highlightData };
 }
+
+export async function runTransactionForPost(
+    postId: string,
+    updateLogic: (
+      transaction: any,
+      postRef: any,
+      postData: any,
+      userRef?: any,
+      userData?: any
+    ) => void,
+    userId?: string,
+  ) {
+    const postRef = doc(db, 'posts', postId);
+    const userRef = userId ? doc(db, 'users', userId) : undefined;
+  
+    await runTransaction(db, async (transaction) => {
+      const postSnap = await transaction.get(postRef);
+      if (!postSnap.exists()) {
+        throw 'Post does not exist!';
+      }
+      const postData = postSnap.data();
+      let userSnap, userData;
+  
+      if (userRef) {
+        userSnap = await transaction.get(userRef);
+        if (!userSnap.exists()) {
+          throw 'User does not exist!';
+        }
+        userData = userSnap.data();
+      }
+      updateLogic(transaction, postRef, postData, userRef, userData);
+    });
+  }
+
+  export async function createPost(postData: any, userId: string) {
+    const postRef = doc(collection(db, 'posts'));
+    const userRef = doc(db, 'users', userId);
+  
+    await runTransaction(db, async (transaction) => {
+      transaction.set(postRef, { ...postData, id: postRef.id });
+      transaction.update(userRef, { postsCount: increment(1) });
+    });
+    return postRef.id;
+  }
