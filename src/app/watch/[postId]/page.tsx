@@ -206,8 +206,8 @@ export default function WatchPage() {
     }
 
     const handleVideoPlay = () => {
-        if (!videoViewedRef.current && post && !isDummyPost && user && post.seriesId) {
-            incrementVideoView(post.id, user.uid, post.seriesId);
+        if (!videoViewedRef.current && post && !isDummyPost && user && (post.seriesId || post.type === 'long-video')) {
+            incrementVideoView(post.id, user.uid, post.type, post.seriesId);
             videoViewedRef.current = true;
         }
     };

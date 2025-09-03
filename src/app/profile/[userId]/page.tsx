@@ -661,8 +661,9 @@ export default function ProfilePage() {
 }
 
 const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void>, isActionLoading: boolean }) => {
-    const totalViews = user.totalSeriesViews || 0;
-    const totalEarnings = user.payoutEligibleEarnings || 0;
+    const totalSeriesViews = user.totalSeriesViews || 0;
+    const totalLongVideoViews = user.totalLongVideoViews || 0;
+    const eligibleEarnings = user.payoutEligibleEarnings || 0;
 
     const payoutTiers = [
         { amount: 6000 },
@@ -671,8 +672,6 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserDa
         { amount: 100000 }
     ];
     
-    const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 4);
-
     const handleRequest = async (amount: number) => {
         await onPayoutRequest(amount);
     };
@@ -683,14 +682,18 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserDa
                 <CardHeader>
                     <CardTitle>Creator Analytics</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-2 gap-4">
-                    <div className="text-center p-4 rounded-lg bg-muted">
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="text-center p-4 rounded-lg bg-muted">
                         <p className="text-sm text-muted-foreground">Total Series Views</p>
-                        <p className="text-3xl font-bold">{totalViews.toLocaleString()}</p>
+                        <p className="text-3xl font-bold">{totalSeriesViews.toLocaleString()}</p>
                     </div>
-                    <div className="text-center p-4 rounded-lg bg-muted">
-                        <p className="text-sm text-muted-foreground">Eligible Earnings</p>
-                        <p className="text-3xl font-bold">₹{totalEarnings.toFixed(2)}</p>
+                     <div className="text-center p-4 rounded-lg bg-muted">
+                        <p className="text-sm text-muted-foreground">Total Long Video Views</p>
+                        <p className="text-3xl font-bold">{totalLongVideoViews.toLocaleString()}</p>
+                    </div>
+                    <div className="md:col-span-2 text-center p-4 rounded-lg bg-gradient-to-r from-primary to-accent text-primary-foreground">
+                        <p className="text-sm">Eligible Earnings</p>
+                        <p className="text-3xl font-bold">₹{eligibleEarnings.toFixed(2)}</p>
                     </div>
                 </CardContent>
             </Card>
@@ -704,13 +707,12 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserDa
                             key={tier.amount}
                             variant="outline" 
                             className="h-auto flex-col p-4"
-                            disabled={isActionLoading || totalEarnings < tier.amount}
+                            disabled={isActionLoading || eligibleEarnings < tier.amount}
                             onClick={() => handleRequest(tier.amount)}
                         >
                             {isActionLoading ? <Loader2 className="animate-spin" /> : (
                                 <>
                                     <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
-                                    <span className="text-xs text-muted-foreground">~{requiredViewsForAmount(tier.amount).toLocaleString()} views</span>
                                 </>
                             )}
                         </Button>

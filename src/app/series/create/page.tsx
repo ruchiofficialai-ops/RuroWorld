@@ -15,6 +15,7 @@ import { ArrowLeft, Loader2, Image as ImageIcon, Video, Clapperboard } from 'luc
 import Image from 'next/image';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
+import { CreatorAgreementDialog } from '@/components/creator-agreement-dialog';
 
 export default function CreateSeriesPage() {
     const router = useRouter();
@@ -27,6 +28,7 @@ export default function CreateSeriesPage() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [seriesType, setSeriesType] = useState<'long-video' | 'reel'>('long-video');
+    const [showAgreement, setShowAgreement] = useState(true);
 
     const handleCoverChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -76,6 +78,15 @@ export default function CreateSeriesPage() {
             setIsSubmitting(false);
         }
     };
+
+    if (showAgreement) {
+        return (
+            <CreatorAgreementDialog
+                onAccept={() => setShowAgreement(false)}
+                onCancel={() => router.back()}
+            />
+        )
+    }
 
     return (
         <main className="container mx-auto max-w-2xl p-4">

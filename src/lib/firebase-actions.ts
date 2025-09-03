@@ -1172,7 +1172,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
 export async function unlockEpisode(userId: string, seriesId: string, episodeId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
     const episodeRef = doc(db, 'series', seriesId, 'episodes', episodeId);
-    const EPISODE_COST = 2; // Updated cost
+    const EPISODE_COST = 2;
 
     await runTransaction(db, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -1245,48 +1245,85 @@ export async function grantCoinsToUser(adminId: string, targetUserId: string, am
 }
 
 export async function addWatchedAd(userId: string): Promise<void> {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-        coinsBalance: increment(1)
-    });
+    // This function is currently unused as per the new requirement.
+    // Keeping it here in case ads are implemented in the future.
 }
 
-export async function incrementVideoView(postId: string, userId: string, seriesId?: string) {
-    if (!seriesId) return; // Only count views for series episodes
-
-    // Use a transaction to ensure atomicity
+export async function incrementVideoView(postId: string, userId: string, postType: 'long-video' | 'reel', seriesId?: string) {
     await runTransaction(db, async (transaction) => {
-        const seriesRef = doc(db, 'series', seriesId);
-        const viewerRef = doc(db, `series/${seriesId}/viewers`, userId);
+        let creatorRef: any;
+        let creatorSnap: any;
+        let earningsIncrement = 0;
+        let viewCountIncrement = 0;
+        let collectionName;
+        let docId;
 
-        const viewerDoc = await transaction.get(viewerRef);
-        if (viewerDoc.exists()) {
-            // User has already viewed this series, do nothing.
+        // Determine the collection and document for viewership tracking
+        if (seriesId) {
+            collectionName = 'series';
+            docId = seriesId;
+        } else if (postType === 'long-video') {
+            collectionName = 'posts';
+            docId = postId;
+        } else {
+            // Not a monetizable video type
+            return;
+        }
+        
+        const viewershipRef = doc(db, `${collectionName}/${docId}/viewers`, userId);
+        const viewershipSnap = await transaction.get(viewershipRef);
+
+        if (viewershipSnap.exists()) {
+            // User has already been counted for this series or video.
             return;
         }
 
-        // User is viewing the series for the first time.
-        // 1. Mark the user as a viewer for the series.
-        transaction.set(viewerRef, { viewedAt: serverTimestamp() });
+        // Mark the user as having viewed this content
+        transaction.set(viewershipRef, { viewedAt: serverTimestamp() });
 
-        // 2. Increment the series's total view count and creator's earnings.
-        const seriesDoc = await transaction.get(seriesRef);
-        if (seriesDoc.exists()) {
-            const seriesData = seriesDoc.data();
-            const creatorRef = doc(db, 'users', seriesData.creatorId);
-
-            // Increment series total views
+        if (seriesId) {
+            // Series view logic
+            const seriesRef = doc(db, 'series', seriesId);
+            const seriesSnap = await transaction.get(seriesRef);
+            if (!seriesSnap.exists()) return;
+            const seriesData = seriesSnap.data();
+            creatorRef = doc(db, 'users', seriesData.creatorId);
+            creatorSnap = await transaction.get(creatorRef);
+            if (!creatorSnap.exists()) return;
+            
+            // Increment series view count
             transaction.update(seriesRef, { totalViews: increment(1) });
+            earningsIncrement = 4; // ₹4 per unique series viewer
+            viewCountIncrement = 1; // 1 view for the whole series
 
-            // Increment creator's total views and earnings
+             transaction.update(creatorRef, {
+                totalSeriesViews: increment(viewCountIncrement),
+                payoutEligibleEarnings: increment(earningsIncrement)
+            });
+
+        } else if (postType === 'long-video') {
+            // Standalone long video view logic
+            const postRef = doc(db, 'posts', postId);
+            const postSnap = await transaction.get(postRef);
+            if (!postSnap.exists()) return;
+            const postData = postSnap.data();
+            
+            creatorRef = doc(db, 'users', postData.authorId);
+            creatorSnap = await transaction.get(creatorRef);
+            if (!creatorSnap.exists() || !creatorSnap.data().isCreator) return; // Only count for verified creators
+
+            // Increment post view count and creator earnings
+            transaction.update(postRef, { viewsCount: increment(1) });
+            earningsIncrement = 0.005; // ₹0.01 per 2 views = 0.005 per view
+            viewCountIncrement = 1;
+
             transaction.update(creatorRef, {
-                totalSeriesViews: increment(1),
-                payoutEligibleEarnings: increment(4) // 4 rupees per series view
+                totalLongVideoViews: increment(viewCountIncrement),
+                payoutEligibleEarnings: increment(earningsIncrement)
             });
         }
     });
 }
-
 
 
 export async function requestPayout(userId: string, amount: number) {

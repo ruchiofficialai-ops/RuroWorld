@@ -13,6 +13,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { uploadFile } from '@/lib/storage-service';
 import Image from 'next/image';
+import { CreatorAgreementDialog } from '@/components/creator-agreement-dialog';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -30,6 +31,7 @@ export default function CreateReelPage() {
   const { user, userData } = useUser();
   const router = useRouter();
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const [showAgreement, setShowAgreement] = useState(true);
 
   const handleVideoChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -125,6 +127,15 @@ export default function CreateReelPage() {
       setIsPosting(false);
     }
   };
+
+  if (showAgreement) {
+      return (
+          <CreatorAgreementDialog
+              onAccept={() => setShowAgreement(false)}
+              onCancel={() => router.back()}
+          />
+      )
+  }
 
   return (
     <main className="container mx-auto max-w-2xl p-4">

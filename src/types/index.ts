@@ -99,6 +99,7 @@ export interface UserData {
         name: string;
     };
     totalSeriesViews?: number;
+    totalLongVideoViews?: number;
     payoutEligibleEarnings?: number;
     lastPayoutRequestAt?: Timestamp;
 
