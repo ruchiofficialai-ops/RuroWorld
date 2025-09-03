@@ -11,17 +11,16 @@ import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase
 
 // Helper to convert Timestamp to a serializable format
 const toSerializableObject = (obj: any): any => {
-    if (obj === null || typeof obj !== 'object') {
+    if (obj === null || obj === undefined || typeof obj !== 'object') {
         return obj;
     }
 
-    if (obj instanceof Date) {
-        return obj.toISOString();
+    if (obj instanceof Timestamp) {
+        return obj.toDate().toISOString();
     }
     
-    // Check if it's a Firestore Timestamp by checking for toDate method
-    if (obj && typeof obj.toDate === 'function') { 
-        return obj.toDate().toISOString();
+    if (obj instanceof Date) {
+        return obj.toISOString();
     }
 
     if (Array.isArray(obj)) {
@@ -371,7 +370,7 @@ export async function getFollowing(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => doc.data() as UserData);
+  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 export async function getFollowers(userId: string): Promise<UserData[]> {
@@ -383,7 +382,7 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => doc.data() as UserData);
+  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 // VAULT FUNCTIONS
@@ -409,7 +408,7 @@ export async function getHiddenChats(userId: string): Promise<UserData[]> {
 
     const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
     const userDocs = await getDocs(usersQuery);
-    return userDocs.docs.map(doc => doc.data() as UserData);
+    return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
@@ -430,7 +429,7 @@ export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'):
       orderBy('createdAt', 'desc')
     );
     const snapshot = await getDocs(mediaQuery);
-    return snapshot.docs.map(doc => doc.data() as HiddenMedia);
+    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as HiddenMedia);
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
@@ -467,7 +466,7 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     });
 
     // Combine with owners at the front, and return up to 10
-    return [...owners, ...others].slice(0, 10);
+    return [...owners, ...others].slice(0, 10).map(toSerializableObject);
 }
 
 export async function getTopUsers(): Promise<UserData[]> {
@@ -477,7 +476,7 @@ export async function getTopUsers(): Promise<UserData[]> {
 
     if (snapshot.empty) return [];
     
-    return snapshot.docs.map(doc => doc.data() as UserData);
+    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
 }
 
 
@@ -1072,12 +1071,13 @@ export async function runTransactionForPost(
   }
 
   export async function createPost(postData: any, userId: string) {
+    const batch = writeBatch(db);
     const postRef = doc(collection(db, 'posts'));
     const userRef = doc(db, 'users', userId);
   
-    await runTransaction(db, async (transaction) => {
-      transaction.set(postRef, { ...postData, id: postRef.id });
-      transaction.update(userRef, { postsCount: increment(1) });
-    });
+    batch.set(postRef, { ...postData, id: postRef.id });
+    batch.update(userRef, { postsCount: increment(1) });
+    
+    await batch.commit();
     return postRef.id;
   }
