@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { VerifiedTick } from './verified-tick';
 import React from 'react';
 
-const MemoizedUserCard = ({ user, className, onClick }: { user: UserData, className?: string, onClick?: () => void }) => {
+const MemoizedUserCard = ({ user, className, onClick }: { user: UserData, className?: string, onClick?: (e: React.MouseEvent<HTMLDivElement>) => void }) => {
   const content = (
       <Card className={cn("p-4 hover:bg-muted/50 transition-colors cursor-pointer", className)}>
         <div className="flex items-center gap-4">

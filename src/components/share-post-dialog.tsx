@@ -13,6 +13,7 @@ import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Send, Gift, Share2, Copy } from 'lucide-react';
 import { Input } from './ui/input';
+import { cn } from '@/lib/utils';
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-1">
@@ -145,10 +146,13 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                         {!loading && filteredFollowers.map(follower => (
                             <div 
                                 key={follower.uid} 
-                                onClick={() => handleToggleUser(follower.uid)}
-                                className={`rounded-lg ${selectedUsers.includes(follower.uid) ? 'ring-2 ring-primary' : ''}`}
+                                className={cn("rounded-lg", selectedUsers.includes(follower.uid) && 'ring-2 ring-primary bg-primary/10')}
                             >
-                                <UserCard user={follower} className="border-none shadow-none" />
+                                <UserCard 
+                                    user={follower} 
+                                    className="border-none shadow-none"
+                                    onClick={() => handleToggleUser(follower.uid)}
+                                />
                             </div>
                         ))}
                          {!loading && followers.length === 0 && (
