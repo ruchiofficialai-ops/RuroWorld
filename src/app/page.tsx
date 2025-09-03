@@ -279,10 +279,6 @@ export default function Home() {
             <Logo className="h-8" />
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => router.push('/ai-friend')}>
-                <Bot className="h-6 w-6"/>
-                <span className="sr-only">AI Friend</span>
-            </Button>
             <NotificationsPanel />
             <Button variant="ghost" size="icon" onClick={handleInboxClick}>
                 <Send className="h-6 w-6"/>
