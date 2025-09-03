@@ -321,9 +321,20 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     handleOnlineStatus();
 
     window.addEventListener('offline', handleOnlineStatus);
+    window.addEventListener('online', () => {
+        // Optional: Redirect back home or refresh when connection is restored
+        if(pathname === '/downloads') {
+             router.push('/');
+        }
+    });
 
     return () => {
         window.removeEventListener('offline', handleOnlineStatus);
+        window.removeEventListener('online', () => {
+             if(pathname === '/downloads') {
+                 router.push('/');
+            }
+        });
     };
   }, [pathname, router]);
   
