@@ -674,12 +674,17 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
     const totalViews = user.totalSeriesViews || 0;
     const totalEarnings = user.payoutEligibleEarnings || 0;
 
+    // Updated tiers based on new request
     const payoutTiers = [
-        { amount: 100, views: 10000 },
-        { amount: 500, views: 50000 },
-        { amount: 1000, views: 100000 },
-        { amount: 10000, views: 1000000 }
+        { amount: 6000 },
+        { amount: 10000 },
+        { amount: 50000 },
+        { amount: 100000 }
     ];
+    
+    // Updated earning rate: 3 paisa per view (0.03 INR)
+    const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 0.03);
+
 
     return (
         <div className="p-4 space-y-6">
@@ -711,8 +716,8 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
                             disabled={totalEarnings < tier.amount}
                             onClick={() => onPayoutRequest(tier.amount)}
                         >
-                            <span className="text-xl font-bold">₹{tier.amount}</span>
-                            <span className="text-xs text-muted-foreground">{tier.views.toLocaleString()} views</span>
+                            <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
+                            <span className="text-xs text-muted-foreground">~{requiredViewsForAmount(tier.amount).toLocaleString()} views</span>
                         </Button>
                    ))}
                 </CardContent>

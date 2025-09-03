@@ -3,7 +3,7 @@
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -1266,7 +1266,7 @@ export async function incrementVideoView(postId: string, seriesId?: string) {
             batch.update(seriesRef, { totalViews: increment(1) });
             batch.update(creatorRef, {
                 totalSeriesViews: increment(1),
-                payoutEligibleEarnings: increment(0.01) // 1 paisa
+                payoutEligibleEarnings: increment(0.03) // 3 paisa
             });
         }
     }
