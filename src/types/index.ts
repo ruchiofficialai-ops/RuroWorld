@@ -1,5 +1,4 @@
 
-
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -166,6 +165,7 @@ export interface Comment {
     mediaUrl?: string;
     mediaType?: 'image' | 'video' | 'audio';
     sharedPost?: Post;
+    isSystemMessage?: boolean;
 }
 
 export interface OfflineVideo {
@@ -270,4 +270,17 @@ export interface Episode {
     description?: string;
     createdAt: Timestamp;
     unlockedBy?: string[];
+}
+
+export interface DareGame {
+    chatId: string;
+    players: { uid: string, dareTitle?: 'Dare King' | 'Dare Queen' | 'Noob Panda' }[];
+    status: 'waiting' | 'spinning' | 'dare_pending' | 'dare_given';
+    isSpinning: boolean;
+    finalRotation?: number;
+    winner?: { uid: string, username: string };
+    dareGiver?: { uid: string, username: string };
+    dareClaimed?: boolean;
+    dareText?: string;
+    lastActivity: Timestamp;
 }

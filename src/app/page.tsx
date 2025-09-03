@@ -1,9 +1,10 @@
+
 'use client';
 
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
-import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard, UserPlus, Bot } from "lucide-react";
+import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard, UserPlus, Bot, Dices } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
@@ -255,7 +256,7 @@ export default function Home() {
     const newCount = allTabClickCount + 1;
     setAllTabClickCount(newCount);
     if (newCount === 3) {
-        router.push('/secret-dare');
+        router.push('/inbox/create-group?source=dare');
         setAllTabClickCount(0);
     }
   };

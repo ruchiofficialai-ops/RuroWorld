@@ -8,7 +8,7 @@ import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/fi
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, grantCoinsToUser, toggleSellerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post, Chat, Product } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star, Coins, Store } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star, Coins, Store, Dices } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -94,6 +94,14 @@ const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' | 'au
 
 const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
     
+    if (message.isSystemMessage) {
+        return (
+            <div className="text-center text-xs text-muted-foreground my-2">
+                {message.text}
+            </div>
+        )
+    }
+
     if (message.sharedPost) {
         return (
              <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
@@ -615,6 +623,12 @@ export default function ChatPage() {
                             <DropdownMenuItem onClick={() => router.push(`/profile/${otherUser.uid}`)}>
                                 <User className="mr-2 h-4 w-4" />
                                 <span>View Profile</span>
+                            </DropdownMenuItem>
+                        )}
+                        {isGroupChat && (
+                             <DropdownMenuItem onClick={() => router.push(`/secret-dare?chatId=${chatId}`)}>
+                                <Dices className="mr-2 h-4 w-4" />
+                                <span>Dare Game</span>
                             </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onClick={() => router.push(`/chat/${chatId}/details`)}>

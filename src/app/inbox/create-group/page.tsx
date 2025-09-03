@@ -88,6 +88,7 @@ export default function CreateGroupPage() {
                 participantIds,
                 text: `${currentUserData.displayName || currentUserData.username} created the group "${groupName}"`,
                 isGroupChat: true,
+                isSystemMessage: true,
                 groupName,
             });
 
@@ -95,7 +96,12 @@ export default function CreateGroupPage() {
                 title: "Group Created!",
                 description: `You can now chat with your new group.`
             });
-            router.push(`/chat/${chatId}`);
+            
+            if(groupName === 'Dare Game') {
+                router.push(`/secret-dare?chatId=${chatId}`);
+            } else {
+                router.push(`/chat/${chatId}`);
+            }
 
         } catch (error) {
             console.error("Failed to create group: ", error);
