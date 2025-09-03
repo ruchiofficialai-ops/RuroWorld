@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -95,7 +96,7 @@ const coinPacks = [
   { amount: 10, price: 19 },
   { amount: 25, price: 49 },
   { amount: 45, price: 99 },
-  { amount: 120, price: 199 },
+  { amount: 101, price: 199 },
   { amount: 350, price: 499 },
 ]
 

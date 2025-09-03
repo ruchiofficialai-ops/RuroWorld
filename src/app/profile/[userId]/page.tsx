@@ -153,7 +153,7 @@ const HighlightsSection = ({ highlights, isOwnProfile }: { highlights: Highlight
 
 
 export default function ProfilePage() {
-  const { user: currentUser, userData: currentUserData, loading: userLoading } = useUser();
+  const { user: currentUser, userData: currentUserData, loading: userLoading, getUser } = useUser();
   const router = useRouter();
   const paramsFromHook = useParams();
   const { toast } = useToast();
@@ -393,17 +393,10 @@ export default function ProfilePage() {
       }
   };
   
-  const handleWatchAd = async () => {
-    if (!currentUser) return;
-    toast({ title: "Coming Soon!", description: "This feature will be available shortly." });
-    // In the future, this would be:
-    // await addWatchedAd(currentUser.uid);
-    // toast({ title: "1 Coin Added!", description: "You have received 1 coin." });
-  }
-
   const handlePayoutRequest = async (amount: number) => {
         if (!currentUser) return;
 
+        setIsActionLoading(true);
         try {
             await requestPayout(currentUser.uid, amount);
             const adminUser = await getUserByUsername('ruroworld');
@@ -432,6 +425,8 @@ export default function ProfilePage() {
         } catch (error: any) {
             console.error("Payout request failed:", error);
             toast({ title: 'Payout Request Failed', description: error.message, variant: 'destructive' });
+        } finally {
+            setIsActionLoading(false);
         }
     };
 
@@ -468,7 +463,7 @@ export default function ProfilePage() {
   ];
 
   if (isOwnProfile) {
-    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} /> });
+    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} /> });
     TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p> });
     TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
   } else {
@@ -548,9 +543,6 @@ export default function ProfilePage() {
                         <Button variant="ghost" size="icon" className="w-8 h-8" asChild>
                             <Link href="/settings"><Settings className="h-5 w-5"/></Link>
                         </Button>
-                         <Button variant="outline" size="sm" onClick={handleWatchAd}>
-                            <Coins className="mr-2 h-4 w-4 text-yellow-500"/> Watch Ad for Coin
-                         </Button>
                     </>
                 ) : (
                     <>
@@ -665,10 +657,9 @@ export default function ProfilePage() {
   );
 }
 
-const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void> }) => {
+const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void>, isActionLoading: boolean }) => {
     const totalViews = user.totalSeriesViews || 0;
     const totalEarnings = user.payoutEligibleEarnings || 0;
-    const [isRequestingPayout, setIsRequestingPayout] = useState(false);
 
     const payoutTiers = [
         { amount: 6000 },
@@ -680,10 +671,7 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
     const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 0.03);
 
     const handleRequest = async (amount: number) => {
-        setIsRequestingPayout(true);
         await onPayoutRequest(amount);
-        // The user data will refresh via onSnapshot, so we don't need to manually reset state here.
-        setIsRequestingPayout(false);
     };
 
     return (
@@ -713,10 +701,10 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
                             key={tier.amount}
                             variant="outline" 
                             className="h-auto flex-col p-4"
-                            disabled={isRequestingPayout || totalEarnings < tier.amount}
+                            disabled={isActionLoading || totalEarnings < tier.amount}
                             onClick={() => handleRequest(tier.amount)}
                         >
-                            {isRequestingPayout ? <Loader2 className="animate-spin" /> : (
+                            {isActionLoading ? <Loader2 className="animate-spin" /> : (
                                 <>
                                     <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
                                     <span className="text-xs text-muted-foreground">~{requiredViewsForAmount(tier.amount).toLocaleString()} views</span>
