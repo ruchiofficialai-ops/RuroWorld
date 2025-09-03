@@ -7,8 +7,10 @@ import { db } from '@/lib/firebase';
 import type { Product } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
+import { Search, Wrench, LifeBuoy } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
+import Link from 'next/link';
+import { Card, CardContent } from '@/components/ui/card';
 
 const ProductGridSkeleton = () => (
   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -51,15 +53,41 @@ export default function MarketPage() {
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
         <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
             <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Marketplace</h1>
-            <div className="relative w-full max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search for products..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                />
-            </div>
+        </div>
+
+        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Link href="/local-services">
+                 <Card className="glass-card hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1">
+                    <CardContent className="p-4 flex items-center gap-3">
+                        <Wrench className="h-8 w-8 text-primary"/>
+                        <div>
+                            <h2 className="font-bold">Local Services</h2>
+                            <p className="text-xs text-muted-foreground">Find local professionals.</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </Link>
+             <Link href="/emergency">
+                <Card className="glass-card bg-destructive/10 hover:shadow-destructive/20 hover:border-destructive/50 transition-all duration-300 transform hover:-translate-y-1">
+                    <CardContent className="p-4 flex items-center gap-3">
+                        <LifeBuoy className="h-8 w-8 text-destructive"/>
+                        <div>
+                            <h2 className="font-bold text-destructive">Emergency Help</h2>
+                            <p className="text-xs text-muted-foreground">Get help quickly.</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </Link>
+        </div>
+        
+        <div className="relative w-full max-w-sm mb-6">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+                placeholder="Search for products..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+            />
         </div>
 
         {loading ? (

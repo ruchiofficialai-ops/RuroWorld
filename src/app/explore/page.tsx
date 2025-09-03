@@ -243,31 +243,6 @@ export default function ExplorePage() {
         </div>
       </div>
       
-       <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Link href="/local-services">
-                 <Card className="glass-card hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1">
-                    <CardContent className="p-6 flex items-center gap-4">
-                        <Wrench className="h-10 w-10 text-primary"/>
-                        <div>
-                            <h2 className="font-bold text-lg">Local Services</h2>
-                            <p className="text-sm text-muted-foreground">Find local professionals near you.</p>
-                        </div>
-                    </CardContent>
-                </Card>
-            </Link>
-             <Link href="/emergency">
-                <Card className="glass-card bg-destructive/10 hover:shadow-destructive/20 hover:border-destructive/50 transition-all duration-300 transform hover:-translate-y-1">
-                    <CardContent className="p-6 flex items-center gap-4">
-                        <LifeBuoy className="h-10 w-10 text-destructive"/>
-                        <div>
-                            <h2 className="font-bold text-lg text-destructive">Emergency Help</h2>
-                            <p className="text-sm text-muted-foreground">Get help quickly in an emergency.</p>
-                        </div>
-                    </CardContent>
-                </Card>
-            </Link>
-        </div>
-
       <div className="space-y-8">
         {loading ? (
             <ExploreGridSkeleton />
