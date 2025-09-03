@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart, Loader2 } from "lucide-react";
 import type { Post, UserData, Product, Highlight, Series } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -405,15 +405,11 @@ export default function ProfilePage() {
         if (!currentUser) return;
 
         try {
-            // First, trigger the server action to request payout
             await requestPayout(currentUser.uid, amount);
-
-            // Then, handle the chat creation and messaging
             const adminUser = await getUserByUsername('ruroworld');
             if (adminUser) {
                 const chatId = [currentUser.uid, adminUser.uid].sort().join('_');
                 
-                // User's request message
                 await sendMessage({
                     chatId,
                     senderId: currentUser.uid,
@@ -421,7 +417,6 @@ export default function ProfilePage() {
                     text: `Namaste, I am requesting a payout of ₹${amount}.`
                 });
 
-                // Automated system reply
                 await sendMessage({
                     chatId,
                     senderId: 'system',
@@ -670,9 +665,10 @@ export default function ProfilePage() {
   );
 }
 
-const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutRequest: (amount: number) => void }) => {
+const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void> }) => {
     const totalViews = user.totalSeriesViews || 0;
     const totalEarnings = user.payoutEligibleEarnings || 0;
+    const [isRequestingPayout, setIsRequestingPayout] = useState(false);
 
     const payoutTiers = [
         { amount: 6000 },
@@ -683,6 +679,12 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
     
     const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 0.03);
 
+    const handleRequest = async (amount: number) => {
+        setIsRequestingPayout(true);
+        await onPayoutRequest(amount);
+        // The user data will refresh via onSnapshot, so we don't need to manually reset state here.
+        setIsRequestingPayout(false);
+    };
 
     return (
         <div className="p-4 space-y-6">
@@ -711,11 +713,15 @@ const AnalyticsTab = ({ user, onPayoutRequest }: { user: UserData, onPayoutReque
                             key={tier.amount}
                             variant="outline" 
                             className="h-auto flex-col p-4"
-                            disabled={totalEarnings < tier.amount}
-                            onClick={() => onPayoutRequest(tier.amount)}
+                            disabled={isRequestingPayout || totalEarnings < tier.amount}
+                            onClick={() => handleRequest(tier.amount)}
                         >
-                            <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
-                            <span className="text-xs text-muted-foreground">~{requiredViewsForAmount(tier.amount).toLocaleString()} views</span>
+                            {isRequestingPayout ? <Loader2 className="animate-spin" /> : (
+                                <>
+                                    <span className="text-xl font-bold">₹{tier.amount.toLocaleString()}</span>
+                                    <span className="text-xs text-muted-foreground">~{requiredViewsForAmount(tier.amount).toLocaleString()} views</span>
+                                </>
+                            )}
                         </Button>
                    ))}
                 </CardContent>
