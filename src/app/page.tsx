@@ -184,41 +184,27 @@ export default function Home() {
     if (currentUser) {
         getFollowing(currentUser.uid).then(followingUsers => {
             const followedIds = [...followingUsers.map(u => u.uid), currentUser.uid];
-             if (followedIds.length === 0) return;
+            if (followedIds.length === 0) return;
 
-            // Firestore 'in' queries are limited to 10 clauses.
-            // We'll chunk the followedIds array if it's too large.
-            const chunks = [];
-            for (let i = 0; i < followedIds.length; i += 10) {
-                chunks.push(followedIds.slice(i, i + 10));
-            }
+            const storiesQuery = query(
+                collection(db, 'stories'),
+                where('authorId', 'in', followedIds),
+                where('expiresAt', '>', Timestamp.now())
+            );
 
-            const unsubscribers = chunks.map(chunk => {
-                const storiesQuery = query(
-                    collection(db, 'stories'),
-                    where('authorId', 'in', chunk),
-                    where('expiresAt', '>', Timestamp.now())
-                );
-                return onSnapshot(storiesQuery, async (snapshot) => {
-                    const storiesData = await Promise.all(snapshot.docs.map(async (doc) => {
-                        const story = doc.data() as Story;
-                        const storyAuthorData = await getUser(story.authorId);
-                        return { 
-                            ...story, 
-                            user: storyAuthorData || undefined, // Handle case where user might not be found
-                            createdAt: (story.createdAt as Timestamp)?.toDate()?.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                        };
-                    }));
-                    // Merge new stories with existing ones, preventing duplicates
-                    setStories(prevStories => {
-                        const existingStoryIds = new Set(prevStories.map(s => s.id));
-                        const newUniqueStories = storiesData.filter(s => s.user && !existingStoryIds.has(s.id));
-                        return [...prevStories, ...newUniqueStories];
-                    });
-                });
+            unsubscribeStories = onSnapshot(storiesQuery, async (snapshot) => {
+                const storiesData = await Promise.all(snapshot.docs.map(async (doc) => {
+                    const story = doc.data() as Story;
+                    const storyAuthorData = await getUser(story.authorId);
+                    return {
+                        ...story,
+                        user: storyAuthorData || undefined, // Handle case where user might not be found
+                        createdAt: (story.createdAt as Timestamp)?.toDate()?.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                    };
+                }));
+                // Merge new stories with existing ones, preventing duplicates
+                setStories(storiesData.filter(s => s.user));
             });
-            
-            unsubscribeStories = () => unsubscribers.forEach(unsub => unsub());
         });
     }
 
