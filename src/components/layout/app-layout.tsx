@@ -45,7 +45,7 @@ const BottomNavBar = memo(() => {
   const { user } = useUser();
   const router = useRouter();
 
-  const [navClickCount, setNavClickCount] = useState(0);
+  const navClickCount = useRef(0);
   const navClickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const finalNavItems = navItems.map(item => {
@@ -66,16 +66,25 @@ const BottomNavBar = memo(() => {
     if (navClickTimeoutRef.current) {
         clearTimeout(navClickTimeoutRef.current);
     }
-    const newCount = navClickCount + 1;
-    setNavClickCount(newCount);
-    if(newCount === 3) {
+    navClickCount.current += 1;
+
+    if(navClickCount.current === 3) {
         router.push('/prank');
-        setNavClickCount(0);
+        navClickCount.current = 0;
+    } else {
+        navClickTimeoutRef.current = setTimeout(() => {
+            navClickCount.current = 0;
+        }, 1500); // Reset after 1.5 seconds if not clicked 3 times
     }
-     navClickTimeoutRef.current = setTimeout(() => {
-        setNavClickCount(0);
-    }, 1500);
   };
+  
+    useEffect(() => {
+    return () => {
+      if (navClickTimeoutRef.current) {
+        clearTimeout(navClickTimeoutRef.current);
+      }
+    };
+  }, []);
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/80 backdrop-blur-sm md:hidden shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
@@ -84,7 +93,11 @@ const BottomNavBar = memo(() => {
           <Link 
             href={item.href} 
             key={item.label} 
-            onClick={handleNavClick}
+            onClick={(e) => {
+              e.preventDefault(); // Prevent default navigation
+              handleNavClick(); // Handle our custom logic
+              router.push(item.href); // Then navigate
+            }}
             className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
             <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-foreground/70')} />
