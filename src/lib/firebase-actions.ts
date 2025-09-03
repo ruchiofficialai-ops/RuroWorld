@@ -20,7 +20,7 @@ const toSerializableObject = (obj: any): any => {
     }
     
     // Check if it's a Firestore Timestamp by checking for toDate method
-    if (typeof obj.toDate === 'function') { 
+    if (obj && typeof obj.toDate === 'function') { 
         return obj.toDate().toISOString();
     }
 
@@ -371,7 +371,7 @@ export async function getFollowing(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+  return userDocs.docs.map(doc => doc.data() as UserData);
 }
 
 export async function getFollowers(userId: string): Promise<UserData[]> {
@@ -383,7 +383,7 @@ export async function getFollowers(userId: string): Promise<UserData[]> {
 
   const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
   const userDocs = await getDocs(usersQuery);
-  return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+  return userDocs.docs.map(doc => doc.data() as UserData);
 }
 
 // VAULT FUNCTIONS
@@ -409,7 +409,7 @@ export async function getHiddenChats(userId: string): Promise<UserData[]> {
 
     const usersQuery = query(collection(db, 'users'), where('uid', 'in', userIds));
     const userDocs = await getDocs(usersQuery);
-    return userDocs.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+    return userDocs.docs.map(doc => doc.data() as UserData);
 }
 
 export async function addHiddenMedia(userId: string, type: 'photos' | 'videos', mediaData: { url: string, name: string }) {
@@ -430,7 +430,7 @@ export async function getHiddenMedia(userId: string, type: 'photos' | 'videos'):
       orderBy('createdAt', 'desc')
     );
     const snapshot = await getDocs(mediaQuery);
-    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as HiddenMedia);
+    return snapshot.docs.map(doc => doc.data() as HiddenMedia);
 }
 
 export async function deleteHiddenMedia(userId: string, type: 'photos' | 'videos', mediaId: string) {
@@ -450,7 +450,7 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const followingIds = new Set(followingSnapshot.docs.map(doc => doc.id));
     followingIds.add(currentUserId);
     
-    const allUsers = snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+    const allUsers = snapshot.docs.map(doc => doc.data() as UserData);
     
     // Separate owners and other users
     const owners: UserData[] = [];
@@ -477,7 +477,7 @@ export async function getTopUsers(): Promise<UserData[]> {
 
     if (snapshot.empty) return [];
     
-    return snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
+    return snapshot.docs.map(doc => doc.data() as UserData);
 }
 
 
@@ -1076,8 +1076,7 @@ export async function runTransactionForPost(
     const userRef = doc(db, 'users', userId);
   
     await runTransaction(db, async (transaction) => {
-      const sanitizedPostData = toSerializableObject(postData);
-      transaction.set(postRef, { ...sanitizedPostData, id: postRef.id });
+      transaction.set(postRef, { ...postData, id: postRef.id });
       transaction.update(userRef, { postsCount: increment(1) });
     });
     return postRef.id;
