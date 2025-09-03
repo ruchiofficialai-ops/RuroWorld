@@ -55,6 +55,24 @@ import { cartoonPosts } from "@/lib/dummy-data";
 import { VerifiedTick } from "./verified-tick";
 
 
+const MentionedText = ({ text }: { text: string }) => {
+    const parts = text.split(/(@\w+)/g);
+    return (
+        <>
+            {parts.map((part, i) =>
+                part.startsWith('@') ? (
+                    <Link key={i} href={`/profile/${part.substring(1)}`} className="text-primary font-semibold hover:underline">
+                        {part}
+                    </Link>
+                ) : (
+                    <span key={i}>{part}</span>
+                )
+            )}
+        </>
+    );
+};
+
+
 const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: Post; className?: string; isDetailedView?: boolean }) => {
   const { user, userData } = useUser();
   const { toast } = useToast();
@@ -340,7 +358,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
                isDetailedView ? 'text-base' : 'line-clamp-5',
                post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
             )}>
-            {post.textContent}
+            {post.textContent && <MentionedText text={post.textContent} />}
           </p>
         </div>
       )}
@@ -445,7 +463,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
                     <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1">
                         {post.authorUsername}
                     </Link>
-                    <span className="ml-2 whitespace-pre-wrap">{post.textContent}</span>
+                    <span className="ml-2 whitespace-pre-wrap">{post.textContent && <MentionedText text={post.textContent} />}</span>
                 </p>
             )}
             {!isDetailedView && commentsCount > 0 && 

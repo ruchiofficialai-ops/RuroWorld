@@ -15,6 +15,25 @@ import { addComment } from '@/lib/firebase-actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { ScrollArea } from './ui/scroll-area';
+import Link from 'next/link';
+
+const MentionedText = ({ text }: { text: string }) => {
+    const parts = text.split(/(@\w+)/g);
+    return (
+        <>
+            {parts.map((part, i) =>
+                part.startsWith('@') ? (
+                    <Link key={i} href={`/profile/${part.substring(1)}`} className="text-primary font-semibold hover:underline">
+                        {part}
+                    </Link>
+                ) : (
+                    <span key={i}>{part}</span>
+                )
+            )}
+        </>
+    );
+};
+
 
 const Comment = ({ comment, postId, collectionType }: { comment: CommentType, postId: string, collectionType: 'posts' | 'products' }) => {
     const [showReplyInput, setShowReplyInput] = useState(false);
@@ -29,7 +48,9 @@ const Comment = ({ comment, postId, collectionType }: { comment: CommentType, po
                 <div className="flex-1">
                     <p className="text-sm">
                         <span className="font-bold">{comment.author?.username}</span>
-                        <span className="ml-2">{comment.text}</span>
+                        <span className="ml-2">
+                             {comment.text && <MentionedText text={comment.text} />}
+                        </span>
                     </p>
                     <div className="flex items-center space-x-3 text-xs text-muted-foreground mt-1">
                         <span>{comment.createdAt ? formatDistanceToNow(comment.createdAt.toDate()) : ''}</span>

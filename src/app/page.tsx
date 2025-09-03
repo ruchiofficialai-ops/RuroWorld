@@ -23,7 +23,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/use-user";
-import { getNewUsers } from "@/lib/firebase-actions";
+import { getNewUsers, getFollowing } from "@/lib/firebase-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { differenceInDays } from "date-fns";
@@ -152,7 +152,7 @@ export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const { user: currentUser } = useUser();
+  const { user: currentUser, getUser } = useUser();
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [inboxClickCount, setInboxClickCount] = useState(0);
   const [allTabClickCount, setAllTabClickCount] = useState(0);
@@ -161,28 +161,57 @@ export default function Home() {
 
 
   useEffect(() => {
+    // Fetch posts
     const q = query(
       collection(db, "posts"),
       orderBy("createdAt", "desc")
     );
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubscribePosts = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
         const data = doc.data();
         return {
           id: doc.id,
           ...data,
         } as Post
-      }).filter(post => !post.isArchived); // Filter out archived posts on the client
+      }).filter(post => !post.isArchived);
       
       setFeedPosts(postsData);
       setLoading(false);
     });
-    
-    // For now, stories are empty until the feature is fully built
-    setStories([]);
 
-    return () => unsubscribe();
-  }, []);
+    // Fetch stories from followed users
+    let unsubscribeStories = () => {};
+    if (currentUser) {
+        getFollowing(currentUser.uid).then(followingUsers => {
+            const followedIds = [...followingUsers.map(u => u.uid), currentUser.uid];
+            if (followedIds.length > 0) {
+                 const storiesQuery = query(
+                    collection(db, 'stories'),
+                    where('authorId', 'in', followedIds),
+                    where('expiresAt', '>', Timestamp.now())
+                );
+                unsubscribeStories = onSnapshot(storiesQuery, async (snapshot) => {
+                    const storiesData = await Promise.all(snapshot.docs.map(async (doc) => {
+                         const story = doc.data() as Story;
+                         // Attach user data to story object for easier rendering
+                         const storyAuthorData = await getUser(story.authorId);
+                         return { 
+                             ...story, 
+                             user: storyAuthorData, 
+                             createdAt: (story.createdAt as Timestamp).toDate().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                         };
+                    }));
+                    setStories(storiesData);
+                });
+            }
+        });
+    }
+
+    return () => {
+        unsubscribePosts();
+        unsubscribeStories();
+    }
+  }, [currentUser, getUser]);
 
   useEffect(() => {
     if (logoClickCount > 0 || inboxClickCount > 0 || allTabClickCount > 0) {
