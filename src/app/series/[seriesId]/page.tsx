@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, PlusCircle, PlayCircle, Lock } from 'lucide-react';
+import { ArrowLeft, PlusCircle, PlayCircle, Lock, Coins } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -21,6 +21,21 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { VerifiedTick } from '@/components/verified-tick';
+import { useToast } from '@/hooks/use-toast';
+import { unlockEpisode } from '@/lib/firebase-actions';
+import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+const EPISODE_COST = 5;
 
 const SeriesPageSkeleton = () => (
     <div className="space-y-6">
@@ -46,14 +61,17 @@ export default function SeriesDetailPage() {
     const params = useParams();
     const router = useRouter();
     const { seriesId } = params;
-    const { user } = useUser();
+    const { user, userData } = useUser();
+    const { toast } = useToast();
 
     const [series, setSeries] = useState<Series | null>(null);
     const [episodes, setEpisodes] = useState<Episode[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
     const [currentPost, setCurrentPost] = useState<Post | null>(null);
-
+    const [isUnlocking, setIsUnlocking] = useState(false);
+    const [showUnlockAlert, setShowUnlockAlert] = useState(false);
+    const [episodeToUnlock, setEpisodeToUnlock] = useState<Episode | null>(null);
 
     useEffect(() => {
         if (!seriesId) return;
@@ -87,8 +105,13 @@ export default function SeriesDetailPage() {
 
             setEpisodes(episodesData);
             if (episodesData.length > 0 && !currentEpisode) {
-                setCurrentEpisode(episodesData[0]);
-                setCurrentPost(episodesData[0].post || null);
+                const firstEpisode = episodesData[0];
+                setCurrentEpisode(firstEpisode);
+                if(firstEpisode.unlockedBy?.includes(user?.uid || '') || isOwner) {
+                   setCurrentPost(firstEpisode.post || null);
+                } else {
+                   setCurrentPost(null);
+                }
             }
         });
 
@@ -96,14 +119,45 @@ export default function SeriesDetailPage() {
             unsubSeries();
             unsubEpisodes();
         };
-    }, [seriesId, currentEpisode, router]);
+    }, [seriesId, user]);
     
     const isOwner = user?.uid === series?.creatorId;
     
     const handleEpisodeSelect = (episode: Episode) => {
         setCurrentEpisode(episode);
-        setCurrentPost(episode.post || null);
+        if(isOwner || episode.unlockedBy?.includes(user?.uid || '')) {
+            setCurrentPost(episode.post || null);
+        } else {
+            setCurrentPost(null);
+            setEpisodeToUnlock(episode);
+            setShowUnlockAlert(true);
+        }
     }
+    
+    const handleUnlockEpisode = async () => {
+        if(!user || !episodeToUnlock || !userData) {
+            toast({ title: "You must be logged in to unlock episodes.", variant: "destructive" });
+            return;
+        }
+        if (userData.coinsBalance === undefined || userData.coinsBalance < EPISODE_COST) {
+            toast({ title: "Not enough coins!", description: "Watch ads or buy coins from settings.", variant: "destructive" });
+            setShowUnlockAlert(false);
+            return;
+        }
+
+        setIsUnlocking(true);
+        try {
+            await unlockEpisode(user.uid, seriesId as string, episodeToUnlock.id);
+            toast({ title: "Episode Unlocked!", description: "You can now watch this episode." });
+            setCurrentPost(episodeToUnlock.post || null); // Show the post immediately
+        } catch (error: any) {
+            toast({ title: "Unlock Failed", description: error.message, variant: "destructive" });
+        } finally {
+            setIsUnlocking(false);
+            setShowUnlockAlert(false);
+        }
+    };
+
 
     if (loading) {
         return <SeriesPageSkeleton />;
@@ -120,6 +174,7 @@ export default function SeriesDetailPage() {
 
 
     return (
+        <>
         <main className="container mx-auto max-w-4xl p-0 sm:p-4">
             <Card className="glass-card shadow-lg border-none overflow-hidden">
                 <CardHeader className="p-4 sm:p-6 relative">
@@ -135,7 +190,9 @@ export default function SeriesDetailPage() {
                     ) : (
                         <div className="aspect-video w-full relative">
                             <Image src={series.coverImageUrl} alt={series.title} fill className="object-cover" />
-                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-center">
+                               {currentEpisode && !isOwner && <Lock className="h-16 w-16 text-white/70" />}
+                             </div>
                         </div>
                     )}
                 </CardHeader>
@@ -179,11 +236,16 @@ export default function SeriesDetailPage() {
                         </div>
                         {episodes.length > 0 ? (
                             <div className="space-y-2 max-h-80 overflow-y-auto pr-2">
-                                {episodes.map(episode => (
-                                    <div 
+                                {episodes.map(episode => {
+                                    const isUnlocked = isOwner || episode.unlockedBy?.includes(user?.uid || '');
+                                    return (
+                                     <div 
                                         key={episode.id} 
                                         onClick={() => handleEpisodeSelect(episode)}
-                                        className="flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer"
+                                        className={cn(
+                                            "flex items-center gap-4 p-2 rounded-lg hover:bg-muted/50 cursor-pointer",
+                                            currentEpisode?.id === episode.id && "bg-muted/70"
+                                        )}
                                     >
                                         <div className="relative w-24 aspect-video rounded-md bg-muted flex-shrink-0 overflow-hidden">
                                             {episode.post?.imageUrl ? (
@@ -193,13 +255,14 @@ export default function SeriesDetailPage() {
                                                     <PlayCircle className="h-8 w-8 text-muted-foreground" />
                                                 </div>
                                             )}
+                                             {!isUnlocked && <div className="absolute inset-0 bg-black/60 flex items-center justify-center"><Lock className="h-6 w-6 text-white"/></div>}
                                         </div>
                                         <div className="flex-1">
                                             <h3 className="font-semibold line-clamp-1">E{episode.episodeNumber}: {episode.title}</h3>
                                             <p className="text-sm text-muted-foreground line-clamp-2">{episode.description}</p>
                                         </div>
                                     </div>
-                                ))}
+                                )})}
                             </div>
                         ) : (
                             isOwner && (
@@ -218,5 +281,23 @@ export default function SeriesDetailPage() {
                 </CardContent>
             </Card>
         </main>
+        
+        <AlertDialog open={showUnlockAlert} onOpenChange={setShowUnlockAlert}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Unlock Episode?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This episode costs {EPISODE_COST} coins to watch. Your current balance is {userData?.coinsBalance || 0} coins.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleUnlockEpisode} disabled={isUnlocking}>
+                        <Coins className="mr-2 h-4 w-4" /> Unlock for {EPISODE_COST} Coins
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        </>
     );
 }

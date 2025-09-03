@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins } from "lucide-react";
 import type { Post, UserData, Product, Highlight } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
@@ -15,7 +15,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
+import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -23,7 +23,7 @@ import { UserCard } from "@/components/user-card";
 import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { ProductCard } from "@/components/product-card";
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -47,7 +47,7 @@ const PostGrid = ({ items, type = 'post', pinnedPostId }: { items: Post[], type?
     return (
         <div className={cn("grid grid-cols-3 gap-0.5 sm:gap-1", type === 'reel' && 'sm:gap-0.5')}>
             {sortedItems.map((item) => {
-                const href = type === 'reel' ? `/reels` : `/post/${item.id}`; // Reels will go to the main reels viewer
+                const href = type === 'reel' ? `/reels` : (item.seriesId ? `/series/${item.seriesId}` : `/post/${item.id}`);
                 const isPinned = item.id === pinnedPostId;
                 const mediaUrl = item.imageUrl || item.videoUrl;
                 
@@ -392,6 +392,14 @@ export default function ProfilePage() {
           });
       }
   };
+  
+  const handleWatchAd = async () => {
+    if (!currentUser) return;
+    toast({ title: "Coming Soon!", description: "This feature will be available shortly." });
+    // In the future, this would be:
+    // await addWatchedAd(currentUser.uid);
+    // toast({ title: "1 Coin Added!", description: "You have received 1 coin." });
+  }
 
 
   if (userLoading || !profileUser || !profileUser.username) {
@@ -505,6 +513,9 @@ export default function ProfilePage() {
                         <Button variant="ghost" size="icon" className="w-8 h-8" asChild>
                             <Link href="/settings"><Settings className="h-5 w-5"/></Link>
                         </Button>
+                         <Button variant="outline" size="sm" onClick={handleWatchAd}>
+                            <Coins className="mr-2 h-4 w-4 text-yellow-500"/> Watch Ad for Coin
+                         </Button>
                     </>
                 ) : (
                     <>

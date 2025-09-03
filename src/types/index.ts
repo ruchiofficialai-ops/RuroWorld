@@ -86,7 +86,7 @@ export interface UserData {
     pinnedPostId?: string | null;
 
     // Monetization fields
-    coinsBalance?: number;
+    coinsBalance: number;
     walletBalanceINR?: number;
     isCreator?: boolean;
     kycStatus?: 'none' | 'pending' | 'verified' | 'rejected';
@@ -254,4 +254,5 @@ export interface Episode {
     title: string;
     description?: string;
     createdAt: Timestamp;
+    unlockedBy?: string[];
 }

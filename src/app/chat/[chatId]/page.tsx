@@ -6,9 +6,9 @@ import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus } from "@/lib/firebase-actions";
+import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, grantCoinsToUser } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post, Chat, Product } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -415,46 +415,39 @@ export default function ChatPage() {
         }
     }
 
-    const handleAdminAction = async (action: 'owner' | 'verified' | 'premium', plan?: number) => {
-      if (!currentUserData?.isOwner || !otherUser) return;
-      
-      let promise;
-      let status;
-      let type;
-      
-      switch(action) {
-          case 'owner':
-              promise = toggleOwnerStatus(currentUser.uid, otherUser.uid);
-              status = otherUser.isOwner ? 'revoked' : 'granted';
-              type = 'Golden Tick';
-              break;
-          case 'verified':
-              promise = toggleVerifiedStatus(currentUser.uid, otherUser.uid);
-              status = otherUser.isVerified ? 'revoked' : 'granted';
-              type = 'Blue Tick';
-              break;
-          case 'premium':
-              promise = togglePremiumStatus(currentUser.uid, otherUser.uid, plan);
-              status = otherUser.isPremium ? 'revoked' : 'granted';
-              type = 'Premium Badge';
-              break;
-      }
+    const handleAdminAction = async (action: 'owner' | 'verified' | 'premium' | 'grant_coins', value?: number) => {
+        if (!currentUserData?.isOwner || !otherUser) return;
 
-      try {
-          await promise;
-          toast({
-              title: 'Success!',
-              description: `${type} for @${otherUser.username} has been ${status}.`,
-          });
-      } catch (error: any) {
-          console.error(`Error toggling ${action} status:`, error);
-          toast({
-              title: 'Action Failed',
-              description: error.message || 'Could not update user status.',
-              variant: 'destructive',
-          });
-      }
-  };
+        try {
+            let successMessage = '';
+            switch (action) {
+                case 'owner':
+                    await toggleOwnerStatus(currentUser.uid, otherUser.uid);
+                    successMessage = `Golden Tick for @${otherUser.username} has been ${otherUser.isOwner ? 'revoked' : 'granted'}.`;
+                    break;
+                case 'verified':
+                    await toggleVerifiedStatus(currentUser.uid, otherUser.uid);
+                    successMessage = `Blue Tick for @${otherUser.username} has been ${otherUser.isVerified ? 'revoked' : 'granted'}.`;
+                    break;
+                case 'premium':
+                    await togglePremiumStatus(currentUser.uid, otherUser.uid, value);
+                    successMessage = `Premium status for @${otherUser.username} has been ${otherUser.isPremium ? 'revoked' : 'granted'}.`;
+                    break;
+                case 'grant_coins':
+                    if (value && value > 0) {
+                        await grantCoinsToUser(currentUser.uid, otherUser.uid, value);
+                        successMessage = `Successfully granted ${value} coins to @${otherUser.username}.`;
+                    } else {
+                        throw new Error("Invalid coin amount.");
+                    }
+                    break;
+            }
+            toast({ title: 'Success!', description: successMessage });
+        } catch (error: any) {
+            console.error(`Error toggling ${action} status:`, error);
+            toast({ title: 'Action Failed', description: error.message || 'Could not update user status.', variant: 'destructive' });
+        }
+    };
     
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -669,6 +662,18 @@ export default function ChatPage() {
                                          <DropdownMenuItem onClick={() => handleAdminAction('premium')} className="text-destructive">
                                             Revoke Premium
                                         </DropdownMenuItem>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                                 <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <Coins className="mr-2 h-4 w-4 text-yellow-500"/>
+                                        <span>Grant Coins</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('grant_coins', 10)}>10 Coins</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('grant_coins', 50)}>50 Coins</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleAdminAction('grant_coins', 100)}>100 Coins</DropdownMenuItem>
+                                         <DropdownMenuItem onClick={() => handleAdminAction('grant_coins', 500)}>500 Coins</DropdownMenuItem>
                                     </DropdownMenuSubContent>
                                 </DropdownMenuSub>
                             </>

@@ -1146,6 +1146,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
             episodeNumber: newEpisodeNumber,
             title,
             description,
+            unlockedBy: [],
             createdAt: serverTimestamp() as Timestamp,
         };
         
@@ -1160,5 +1161,76 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
         // 4. Update the user's post count
         const userRef = doc(db, 'users', authorId);
         transaction.update(userRef, { postsCount: increment(1) });
+    });
+}
+
+// COIN AND MONETIZATION ACTIONS
+
+export async function unlockEpisode(userId: string, seriesId: string, episodeId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    const episodeRef = doc(db, 'series', seriesId, 'episodes', episodeId);
+    const EPISODE_COST = 5;
+
+    await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        const episodeDoc = await transaction.get(episodeRef);
+
+        if (!userDoc.exists() || !episodeDoc.exists()) {
+            throw new Error("User or episode not found.");
+        }
+
+        const userData = userDoc.data();
+        const episodeData = episodeDoc.data();
+
+        if ((userData.coinsBalance || 0) < EPISODE_COST) {
+            throw new Error("Not enough coins.");
+        }
+        
+        if (episodeData.unlockedBy?.includes(userId)) {
+             // Already unlocked, do nothing.
+            return;
+        }
+
+        // Deduct coins from user
+        transaction.update(userRef, {
+            coinsBalance: increment(-EPISODE_COST),
+        });
+
+        // Add user to unlocked list
+        transaction.update(episodeRef, {
+            unlockedBy: arrayUnion(userId),
+        });
+        
+        // Give coins to creator
+        const seriesData = (await getDoc(doc(db, 'series', seriesId))).data();
+        if (seriesData && seriesData.creatorId) {
+            const creatorRef = doc(db, 'users', seriesData.creatorId);
+            transaction.update(creatorRef, {
+                coinsBalance: increment(EPISODE_COST),
+            });
+        }
+    });
+}
+
+export async function grantCoinsToUser(adminId: string, targetUserId: string, amount: number): Promise<void> {
+    return runTransaction(db, async (transaction) => {
+        const adminUserRef = doc(db, 'users', adminId);
+        const adminUserSnap = await transaction.get(adminUserRef);
+
+        if (!adminUserSnap.exists() || !adminUserSnap.data().isOwner) {
+            throw new Error("You do not have permission to perform this action.");
+        }
+
+        const targetUserRef = doc(db, 'users', targetUserId);
+        transaction.update(targetUserRef, {
+            coinsBalance: increment(amount)
+        });
+    });
+}
+
+export async function addWatchedAd(userId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        coinsBalance: increment(1)
     });
 }

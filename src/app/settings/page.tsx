@@ -93,11 +93,11 @@ const SettingsItem = ({
 };
 
 const coinPacks = [
-  { amount: 190, price: 19, bonus: 0 },
-  { amount: 490, price: 49, bonus: 10 },
-  { amount: 990, price: 99, bonus: 50 },
-  { amount: 1990, price: 199, bonus: 150 },
-  { amount: 4990, price: 499, bonus: 500 },
+  { amount: 10, price: 19 },
+  { amount: 25, price: 49 },
+  { amount: 45, price: 99 },
+  { amount: 120, price: 199 },
+  { amount: 350, price: 499 },
 ]
 
 const premiumPlans = [
@@ -289,15 +289,23 @@ export default function SettingsPage() {
         }
     };
 
-    const handleContactAdmin = async (source: 'premium' | 'verification', planDetails?: string) => {
+    const handleContactAdmin = async (source: 'premium' | 'verification' | 'coins', details?: string) => {
         setIsRedirecting(true);
         try {
             const adminUser = await getUserByUsername('ruroworld');
             if (adminUser) {
                 let url = `/chat/${adminUser.uid}?source=${source}`;
-                if(planDetails) {
-                    await sendMessage({ chatId: [user!.uid, adminUser.uid].sort().join('_'), senderId: user!.uid, receiverId: adminUser.uid, text: `I'd like to purchase the ${planDetails} plan.`});
+                let messageText = '';
+                if (source === 'coins' && details) {
+                    messageText = `I'd like to purchase the coin pack: ${details}.`;
+                } else if (source === 'premium' && details) {
+                    messageText = `I'd like to purchase the premium plan: ${details}.`;
                 }
+
+                if (messageText) {
+                     await sendMessage({ chatId: [user!.uid, adminUser.uid].sort().join('_'), senderId: user!.uid, receiverId: adminUser.uid, text: messageText });
+                }
+                
                 router.push(url);
             } else {
                 toast({ title: "Admin user not found", description: "Please try again later.", variant: "destructive" });
@@ -399,7 +407,7 @@ export default function SettingsPage() {
                                <Card className="bg-gradient-to-tr from-primary to-secondary text-primary-foreground">
                                    <CardHeader>
                                        <CardTitle className="text-lg">Your Balance</CardTitle>
-                                       <CardDescription className="text-primary-foreground/80">Purchase coins to send gifts to creators.</CardDescription>
+                                       <CardDescription className="text-primary-foreground/80">Purchase coins to unlock premium content.</CardDescription>
                                    </CardHeader>
                                    <CardContent>
                                        <div className="flex items-center gap-2 text-4xl font-bold">
@@ -412,13 +420,12 @@ export default function SettingsPage() {
                                   <h4 className="font-semibold mb-2">Get Coins</h4>
                                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                                     {coinPacks.map(pack => (
-                                        <Button key={pack.price} variant="outline" className="flex-col h-auto py-3" onClick={() => handleComingSoon('Get Coins')}>
+                                        <Button key={pack.price} variant="outline" className="flex-col h-auto py-3" onClick={() => handleContactAdmin('coins', `${pack.amount} coins for ₹${pack.price}`)}>
                                             <div className="flex items-center gap-1.5">
                                                 <Coins className="h-4 w-4 text-yellow-500"/>
                                                 <span className="font-bold">{pack.amount.toLocaleString()}</span>
                                             </div>
                                             <span className="text-sm">₹{pack.price}</span>
-                                            {pack.bonus > 0 && <span className="text-xs text-green-500">+{pack.bonus} bonus!</span>}
                                         </Button>
                                     ))}
                                   </div>
