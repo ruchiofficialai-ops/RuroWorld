@@ -202,7 +202,7 @@ export default function ExplorePage() {
     setClickCount(newCount);
 
     if (newCount === 3) {
-      router.push('/love-meter');
+      router.push('/prank');
       setClickCount(0); // Reset after navigation
     } else {
       clickTimeoutRef.current = setTimeout(() => {
