@@ -1,5 +1,6 @@
 
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -285,70 +286,103 @@ interface SendMessageParams {
 }
 
 export async function sendMessage({ chatId, senderId, receiverId, participantIds, text, mediaUrl, mediaType, sharedPost, isVault = false, isGroupChat = false, groupName = null, isSystemMessage = false }: SendMessageParams) {
-  const batch = writeBatch(db);
+    if (isVault) {
+        if (!receiverId) throw new Error("ReceiverId is required for vault chat");
+        const senderVaultChatRef = collection(db, `users/${senderId}/vault_chats/${receiverId}/messages`);
+        const receiverVaultChatRef = collection(db, `users/${receiverId}/vault_chats/${senderId}/messages`);
+        const newMessageRef = doc(senderVaultChatRef);
+        
+        const payload = {
+            senderId: isSystemMessage ? 'system' : senderId,
+            text: text || '',
+            mediaUrl: mediaUrl || null,
+            mediaType: mediaType || null,
+            sharedPost: sharedPost || null,
+            createdAt: serverTimestamp(),
+            isRead: false,
+        };
 
-  const getMessagePayload = () => ({
-    senderId: isSystemMessage ? 'system' : senderId,
-    text: text || '',
-    mediaUrl: mediaUrl || null,
-    mediaType: mediaType || null,
-    sharedPost: sharedPost ? {
-        id: sharedPost.id,
-        type: sharedPost.type,
-        title: sharedPost.title || null,
-        textContent: sharedPost.textContent || null,
-        imageUrl: sharedPost.imageUrl || null,
-        authorUsername: sharedPost.authorUsername || null,
-    } : null,
-    createdAt: serverTimestamp(),
-    isRead: false,
-  });
+        const batch = writeBatch(db);
+        batch.set(newMessageRef, payload);
+        batch.set(doc(receiverVaultChatRef, newMessageRef.id), payload);
+        await batch.commit();
+        return;
+    }
 
-  if (isVault) {
-      if (!receiverId) throw new Error("ReceiverId is required for vault chat");
-      const senderVaultChatRef = collection(db, `users/${senderId}/vault_chats/${receiverId}/messages`);
-      const receiverVaultChatRef = collection(db, `users/${receiverId}/vault_chats/${senderId}/messages`);
-      const newMessageRef = doc(senderVaultChatRef);
-      batch.set(newMessageRef, getMessagePayload());
-      batch.set(doc(receiverVaultChatRef, newMessageRef.id), getMessagePayload());
-  } else {
-      const chatRef = doc(db, 'chats', chatId);
-      const messageCollectionRef = collection(chatRef, 'messages');
-      const newMessageRef = doc(messageCollectionRef);
-      batch.set(newMessageRef, getMessagePayload());
+    const chatRef = doc(db, 'chats', chatId);
 
-      let lastMessageText = text || '';
-      if (mediaUrl && mediaType === 'image') lastMessageText = 'Sent an image';
-      if (mediaUrl && mediaType === 'video') lastMessageText = 'Sent a video';
-      if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
-      if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
-    
-      const allParticipants = isGroupChat && participantIds ? participantIds : (receiverId ? [senderId, receiverId] : [senderId]);
+    await runTransaction(db, async (transaction) => {
+        const chatDoc = await transaction.get(chatRef);
+        const chatData = chatDoc.exists() ? chatDoc.data() as Chat : {};
 
-      batch.set(chatRef, {
-          participants: allParticipants,
-          lastMessage: lastMessageText,
-          lastMessageTimestamp: serverTimestamp(),
-          lastMessageSenderId: isSystemMessage ? 'system' : senderId,
-          isGroup: isGroupChat,
-          groupName: groupName,
-      }, { merge: true });
-      
-      
-      allParticipants?.forEach(participantId => {
-          if (!participantId || participantId === senderId || isSystemMessage) return;
-          const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
-          batch.set(notificationRef, {
-            type: 'message',
-            fromUserId: senderId,
-            chatId: chatId,
-            read: false,
-            createdAt: serverTimestamp()
-          });
-      });
-  }
+        const messageCollectionRef = collection(chatRef, 'messages');
+        const newMessageRef = doc(messageCollectionRef);
 
-  await batch.commit();
+        const payload = {
+            senderId: isSystemMessage ? 'system' : senderId,
+            text: text || '',
+            mediaUrl: mediaUrl || null,
+            mediaType: mediaType || null,
+            sharedPost: sharedPost ? {
+                id: sharedPost.id,
+                type: sharedPost.type,
+                title: sharedPost.title || null,
+                textContent: sharedPost.textContent || null,
+                imageUrl: sharedPost.imageUrl || null,
+                authorUsername: sharedPost.authorUsername || null,
+            } : null,
+            createdAt: serverTimestamp(),
+            isRead: false,
+        };
+        transaction.set(newMessageRef, payload);
+
+        let lastMessageText = text || '';
+        if (mediaUrl && mediaType === 'image') lastMessageText = 'Sent an image';
+        if (mediaUrl && mediaType === 'video') lastMessageText = 'Sent a video';
+        if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
+        if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
+        
+        const allParticipants = isGroupChat && participantIds ? participantIds : (receiverId ? [senderId, receiverId] : [senderId]);
+
+        const updates: { [key: string]: any } = {
+            participants: allParticipants,
+            lastMessage: lastMessageText,
+            lastMessageTimestamp: serverTimestamp(),
+            lastMessageSenderId: isSystemMessage ? 'system' : senderId,
+            isGroup: isGroupChat,
+            totalMessages: increment(1),
+        };
+        if (groupName) updates.groupName = groupName;
+
+        // Streak logic
+        if (!isGroupChat) {
+            const now = new Date();
+            const lastStreakDate = (chatData.lastStreakAt as Timestamp)?.toDate();
+            
+            if (!lastStreakDate || (now.getTime() - lastStreakDate.getTime()) > 24 * 60 * 60 * 1000) {
+                // If it's a new day or the first interaction
+                const isNewDay = lastStreakDate && (now.setHours(0,0,0,0) > lastStreakDate.setHours(0,0,0,0));
+                 if (!lastStreakDate || isNewDay) {
+                    updates.streakCount = increment(1);
+                    updates.lastStreakAt = serverTimestamp();
+                 }
+            }
+        }
+        
+        transaction.set(chatRef, updates, { merge: true });
+        
+        allParticipants?.forEach(participantId => {
+            if (!participantId || participantId === senderId || isSystemMessage) return;
+            const notificationRef = doc(collection(db, `users/${participantId}/notifications`));
+            transaction.set(notificationRef, {
+                type: 'message',
+                fromUserId: senderId,
+                chatId: chatId,
+                read: false,
+                createdAt: serverTimestamp()
+            });
+        });
+    });
 }
 
 
@@ -944,6 +978,25 @@ export async function getUserByUsername(username: string): Promise<UserData | nu
 
     const userDoc = querySnapshot.docs[0];
     return toSerializableObject(userDoc.data()) as UserData;
+}
+
+export async function getChatBetweenUsers(username1: string, username2: string): Promise<Chat | null> {
+    const user1 = await getUserByUsername(username1);
+    const user2 = await getUserByUsername(username2);
+
+    if (!user1 || !user2) {
+        throw new Error("One or both users not found. Please check the usernames.");
+    }
+    
+    const chatId = [user1.uid, user2.uid].sort().join('_');
+    const chatRef = doc(db, 'chats', chatId);
+    const chatSnap = await getDoc(chatRef);
+
+    if (!chatSnap.exists()) {
+        return null;
+    }
+
+    return toSerializableObject(chatSnap.data()) as Chat;
 }
 
 

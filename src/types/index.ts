@@ -1,4 +1,5 @@
 
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -125,6 +126,10 @@ export interface Chat {
     lastMessageSenderId?: string;
     otherUser?: UserData; // Only for 1-on-1 chats
     productId?: string;
+    // Streak feature
+    streakCount?: number;
+    lastStreakAt?: Timestamp;
+    totalMessages?: number;
 }
 
 

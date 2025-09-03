@@ -595,6 +595,11 @@ export default function ChatPage() {
                         <div className="flex items-center gap-1.5">
                           <p className="font-bold">{headerData.displayName}</p>
                           {!isGroupChat && otherUser && <VerifiedTick user={otherUser} />}
+                          {!isGroupChat && chatData?.streakCount && chatData.streakCount > 0 && (
+                            <span className="text-xs font-bold text-orange-500 flex items-center">
+                                {chatData.streakCount} 🔥
+                            </span>
+                          )}
                         </div>
                         {isGroupChat ? <p className="text-xs text-muted-foreground">{headerData.username}</p> : renderUserStatus()}
                     </div>
