@@ -6,9 +6,9 @@ import { useUser } from "@/hooks/use-user";
 import { useEffect, useState, useRef, ChangeEvent } from "react";
 import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, grantCoinsToUser } from "@/lib/firebase-actions";
+import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, grantCoinsToUser, toggleSellerStatus } from "@/lib/firebase-actions";
 import type { UserData, Comment as MessageType, Post, Chat, Product } from "@/types";
-import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star, Coins } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, User, Wallpaper, UserCog, BellOff, Search, Timer, Eraser, ShieldAlert, ShieldCheck, Shield, Paperclip, X, Image as ImageIcon, Video as VideoIcon, Type as TextIcon, Camera, Mic, CheckCircle2, Star, Coins, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -415,7 +415,7 @@ export default function ChatPage() {
         }
     }
 
-    const handleAdminAction = async (action: 'owner' | 'verified' | 'premium' | 'grant_coins', value?: number) => {
+    const handleAdminAction = async (action: 'owner' | 'verified' | 'premium' | 'seller' | 'grant_coins', value?: number) => {
         if (!currentUserData?.isOwner || !otherUser) return;
 
         try {
@@ -432,6 +432,10 @@ export default function ChatPage() {
                 case 'premium':
                     await togglePremiumStatus(currentUser.uid, otherUser.uid, value);
                     successMessage = `Premium status for @${otherUser.username} has been ${otherUser.isPremium ? 'revoked' : 'granted'}.`;
+                    break;
+                 case 'seller':
+                    await toggleSellerStatus(currentUser.uid, otherUser.uid);
+                    successMessage = `Business Card for @${otherUser.username} has been ${otherUser.isSeller ? 'revoked' : 'granted'}.`;
                     break;
                 case 'grant_coins':
                     if (value && value > 0) {
@@ -648,6 +652,10 @@ export default function ChatPage() {
                                  <DropdownMenuItem onClick={() => handleAdminAction('verified')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-sky-500"/>
                                     <span>{otherUser.isVerified ? 'Revoke Blue Tick' : 'Grant Blue Tick'}</span>
+                                </DropdownMenuItem>
+                                 <DropdownMenuItem onClick={() => handleAdminAction('seller')}>
+                                    <Store className="mr-2 h-4 w-4 text-indigo-500"/>
+                                    <span>{otherUser.isSeller ? 'Revoke Business Card' : 'Grant Business Card'}</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuSub>
                                     <DropdownMenuSubTrigger>

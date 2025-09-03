@@ -1011,7 +1011,7 @@ export async function leaveGroup(chatId: string, userId: string): Promise<void> 
 }
 
 
-export async function createHighlight(params: { userId: string; title: string; coverImageFile: File; postIds: string[]; }): Promise<void> {
+export async function createHighlight(params: { userId: string; title: string; coverImageFile: File; postIds: string[]; }) {
     const { userId, title, coverImageFile, postIds } = params;
     // 1. Upload cover image
     const coverImagePath = `highlights/${userId}/covers/${Date.now()}_${coverImageFile.name}`;
@@ -1305,6 +1305,31 @@ export async function requestPayout(userId: string, amount: number) {
         transaction.update(userRef, {
             payoutEligibleEarnings: increment(-amount),
             lastPayoutRequestAt: serverTimestamp()
+        });
+    });
+}
+
+
+export async function toggleSellerStatus(adminUserId: string, targetUserId: string) {
+    return runTransaction(db, async (transaction) => {
+        const adminUserRef = doc(db, 'users', adminUserId);
+        const adminUserSnap = await transaction.get(adminUserRef);
+
+        if (!adminUserSnap.exists() || !adminUserSnap.data().isOwner) {
+            throw new Error("You do not have permission to perform this action.");
+        }
+        
+        const targetUserRef = doc(db, 'users', targetUserId);
+        const targetUserSnap = await transaction.get(targetUserRef);
+
+        if (!targetUserSnap.exists()) {
+            throw new Error("Target user not found.");
+        }
+
+        const isCurrentlySeller = targetUserSnap.data().isSeller === true;
+        
+        transaction.update(targetUserRef, {
+            isSeller: !isCurrentlySeller
         });
     });
 }

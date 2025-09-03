@@ -1,10 +1,10 @@
 
 
-import { CheckCircle2, Heart, ShieldAlert, Star } from 'lucide-react';
+import { CheckCircle2, Heart, ShieldAlert, Star, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { UserData, Post } from '@/types';
 
-type Verifiable = Partial<Pick<UserData, 'isOwner' | 'isVerified' | 'isPremium'>> | Partial<Pick<Post, 'isOwner' | 'isVerified'>>;
+type Verifiable = Partial<Pick<UserData, 'isOwner' | 'isVerified' | 'isPremium' | 'isSeller'>> | Partial<Pick<Post, 'isOwner' | 'isVerified'>>;
 
 
 interface VerifiedTickProps {
@@ -28,6 +28,12 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
                         aria-label="Verified"
                     />
                  )}
+                 {user.isSeller && (
+                     <Store 
+                        className="h-4 w-4 text-indigo-500 fill-indigo-300"
+                        aria-label="Verified Seller"
+                     />
+                 )}
                  {user.isPremium && (
                      <Star 
                         className="h-4 w-4 text-pink-500 fill-pink-300"
@@ -38,25 +44,28 @@ export function VerifiedTick({ user, className }: VerifiedTickProps) {
         );
     }
     
-    if (user.isVerified) {
-        return (
-            <CheckCircle2 
-                className={cn("h-4 w-4 text-sky-500 fill-sky-200", className)} 
-                aria-label="Verified"
-            />
-        );
-    }
-    
-    if (user.isPremium) {
-        return (
-             <Star 
-                className={cn("h-4 w-4 text-pink-500 fill-pink-300", className)}
-                aria-label="Premium Member"
-             />
-        )
-    }
-
-    return null;
+    return (
+        <span className={cn("inline-flex items-center gap-1.5", className)}>
+            {user.isVerified && (
+                <CheckCircle2 
+                    className="h-4 w-4 text-sky-500 fill-sky-200" 
+                    aria-label="Verified"
+                />
+            )}
+             {user.isSeller && (
+                <Store 
+                    className="h-4 w-4 text-indigo-500 fill-indigo-300"
+                    aria-label="Verified Seller"
+                />
+            )}
+            {user.isPremium && (
+                 <Star 
+                    className="h-4 w-4 text-pink-500 fill-pink-300"
+                    aria-label="Premium Member"
+                 />
+            )}
+        </span>
+    )
 }
 
 export function GoldenTickGrantIcon({className}: {className?: string}) {

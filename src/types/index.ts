@@ -75,6 +75,7 @@ export interface UserData {
     premiumExpiresAt?: Date | Timestamp | string; // For subscription expiry
     isVerified?: boolean; // For blue tick
     isOwner?: boolean; // For golden owner tick
+    isSeller?: boolean; // For business card badge
     hasAcceptedTerms?: boolean;
     status?: 'online' | 'offline' | 'deactivated';
     lastSeen?: Date | Timestamp | string; // Allow string for serializable version
