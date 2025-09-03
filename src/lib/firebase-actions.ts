@@ -449,7 +449,7 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     const followingIds = new Set(followingSnapshot.docs.map(doc => doc.id));
     followingIds.add(currentUserId);
     
-    const allUsers = snapshot.docs.map(doc => doc.data() as UserData);
+    const allUsers = snapshot.docs.map(doc => toSerializableObject(doc.data()) as UserData);
     
     // Separate owners and other users
     const owners: UserData[] = [];
@@ -466,7 +466,7 @@ export async function getNewUsers(currentUserId: string): Promise<UserData[]> {
     });
 
     // Combine with owners at the front, and return up to 10
-    return [...owners, ...others].slice(0, 10).map(toSerializableObject);
+    return [...owners, ...others].slice(0, 10);
 }
 
 export async function getTopUsers(): Promise<UserData[]> {
@@ -1010,7 +1010,7 @@ export async function leaveGroup(chatId: string, userId: string): Promise<void> 
 }
 
 
-export async function createHighlight(params: { userId: string; title: string; coverImageFile: File; postIds: string[]; }): Promise<Highlight> {
+export async function createHighlight(params: { userId: string; title: string; coverImageFile: File; postIds: string[]; }): Promise<void> {
     const { userId, title, coverImageFile, postIds } = params;
     // 1. Upload cover image
     const coverImagePath = `highlights/${userId}/covers/${Date.now()}_${coverImageFile.name}`;
@@ -1027,8 +1027,6 @@ export async function createHighlight(params: { userId: string; title: string; c
     };
 
     await setDoc(highlightRef, highlightData);
-
-    return { id: highlightRef.id, ...highlightData };
 }
 
 export async function createPost(postData: any, userId: string): Promise<string> {
