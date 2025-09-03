@@ -671,7 +671,7 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading }: { user: UserDa
         { amount: 100000 }
     ];
     
-    const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 0.03);
+    const requiredViewsForAmount = (amount: number) => Math.ceil(amount / 4);
 
     const handleRequest = async (amount: number) => {
         await onPayoutRequest(amount);

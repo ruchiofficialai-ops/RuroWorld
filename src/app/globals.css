@@ -77,6 +77,25 @@
     @apply bg-background text-foreground;
     font-family: "Poppins", sans-serif;
   }
+  /* Prevent screen recording/screenshots */
+  .secure-video-content {
+    -webkit-touch-callout: none; /* iOS Safari */
+    -webkit-user-select: none; /* Safari */
+    -khtml-user-select: none; /* Konqueror HTML */
+    -moz-user-select: none; /* Old versions of Firefox */
+    -ms-user-select: none; /* Internet Explorer/Edge */
+    user-select: none; /* Non-prefixed version, currently supported by Chrome, Opera and Firefox */
+  }
+  @media print {
+    .secure-video-content {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .secure-video-content::backdrop {
+      background-color: black;
+    }
+  }
 }
 
 @layer components {

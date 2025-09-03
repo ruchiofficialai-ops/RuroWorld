@@ -190,7 +190,7 @@ export default function SeriesDetailPage() {
                         </Button>
                     </div>
                     {currentPost?.videoUrl ? (
-                         <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
+                         <div className="aspect-video w-full bg-black rounded-lg overflow-hidden secure-video-content">
                             <video src={currentPost.videoUrl} controls autoPlay className="w-full h-full" key={currentPost.id} onPlay={handleVideoPlay}/>
                         </div>
                     ) : (
