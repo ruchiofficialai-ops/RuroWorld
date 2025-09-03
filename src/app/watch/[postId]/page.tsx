@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -205,8 +206,8 @@ export default function WatchPage() {
     }
 
     const handleVideoPlay = () => {
-        if (!videoViewedRef.current && post && !isDummyPost) {
-            incrementVideoView(post.id, post.seriesId);
+        if (!videoViewedRef.current && post && !isDummyPost && user) {
+            incrementVideoView(post.id, user.uid, post.seriesId);
             videoViewedRef.current = true;
         }
     };

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1250,29 +1251,53 @@ export async function addWatchedAd(userId: string): Promise<void> {
     });
 }
 
-export async function incrementVideoView(postId: string, seriesId?: string) {
-    const batch = writeBatch(db);
-    const postRef = doc(db, 'posts', postId);
-    
-    batch.update(postRef, { viewsCount: increment(1) });
-
-    // Also increment total views on the series and creator's profile
-    if (seriesId) {
-        const seriesRef = doc(db, 'series', seriesId);
-        const seriesSnap = await getDoc(seriesRef);
-        if (seriesSnap.exists()) {
-            const seriesData = seriesSnap.data();
-            const creatorRef = doc(db, 'users', seriesData.creatorId);
-            batch.update(seriesRef, { totalViews: increment(1) });
-            batch.update(creatorRef, {
-                totalSeriesViews: increment(1),
-                payoutEligibleEarnings: increment(4) // 4 rupees per view
-            });
-        }
+export async function incrementVideoView(postId: string, userId: string, seriesId?: string) {
+    if (!userId) {
+        // Can't track anonymous views for payment, so we just increment the public view count.
+        const postRef = doc(db, 'posts', postId);
+        await updateDoc(postRef, { viewsCount: increment(1) });
+        return;
     }
     
-    await batch.commit();
+    // Use a transaction to ensure atomicity
+    await runTransaction(db, async (transaction) => {
+        const postRef = doc(db, 'posts', postId);
+        const viewerRef = doc(db, `posts/${postId}/viewers`, userId);
+
+        const viewerDoc = await transaction.get(viewerRef);
+        if (viewerDoc.exists()) {
+            // User has already viewed this post, do nothing.
+            return;
+        }
+
+        // User is viewing for the first time.
+        // 1. Mark the user as a viewer.
+        transaction.set(viewerRef, { viewedAt: serverTimestamp() });
+
+        // 2. Increment the public view count on the post.
+        transaction.update(postRef, { viewsCount: increment(1) });
+
+        // 3. If it's a series episode, increment creator earnings and series total views.
+        if (seriesId) {
+            const seriesRef = doc(db, 'series', seriesId);
+            const seriesDoc = await transaction.get(seriesRef);
+            if (seriesDoc.exists()) {
+                const seriesData = seriesDoc.data();
+                const creatorRef = doc(db, 'users', seriesData.creatorId);
+
+                // Increment series total views
+                transaction.update(seriesRef, { totalViews: increment(1) });
+
+                // Increment creator's total views and earnings
+                transaction.update(creatorRef, {
+                    totalSeriesViews: increment(1),
+                    payoutEligibleEarnings: increment(4) // 4 rupees per view
+                });
+            }
+        }
+    });
 }
+
 
 
 export async function requestPayout(userId: string, amount: number) {
