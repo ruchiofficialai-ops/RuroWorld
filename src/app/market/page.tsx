@@ -54,6 +54,15 @@ export default function MarketPage() {
     <main className="container mx-auto p-4 sm:p-6 lg:p-8">
         <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
             <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Marketplace</h1>
+            <div className="relative w-full max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search for products..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                />
+            </div>
         </div>
         
         <Link href="/market/official" className="block mb-8">
@@ -62,7 +71,7 @@ export default function MarketPage() {
                     <Logo className="h-12" />
                     <div>
                         <h2 className="font-bold text-lg">Official RuroWorld Store</h2>
-                        <p className="text-xs text-primary-foreground/80">Shop exclusive merchandise and products directly from us.</p>
+                        <p className="text-xs text-primary-foreground/80">Click to shop exclusive merchandise and products directly from us.</p>
                     </div>
                 </CardContent>
             </Card>
@@ -94,15 +103,6 @@ export default function MarketPage() {
             </Link>
         </div>
         
-        <div className="relative w-full max-w-sm mb-6">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-                placeholder="Search for products..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-            />
-        </div>
 
         {loading ? (
             <ProductGridSkeleton />
@@ -124,3 +124,4 @@ export default function MarketPage() {
     </main>
   );
 }
+
