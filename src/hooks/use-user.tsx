@@ -9,14 +9,12 @@ import { auth, db } from '@/lib/firebase';
 import type { UserData } from '@/types';
 import { addAccount } from '@/lib/account-switcher';
 
-// Performance optimization: Cache for user data to avoid repeated Firestore reads
 const userCache = new Map<string, UserData>();
 
 interface UserContextType {
   user: FirebaseUser | null;
   userData: UserData | null;
   loading: boolean;
-  // New function to get any user's data, with caching
   getUser: (uid: string) => Promise<UserData | null>;
 }
 
@@ -27,22 +25,19 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Auth state listener
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser); // Set user immediately
+      setUser(firebaseUser);
       if (!firebaseUser) {
-        setUserData(null); // Clear user data on logout
+        setUserData(null);
         setLoading(false);
       }
     });
     return () => unsubscribeAuth();
   }, []);
 
-  // Firestore and RTDB listeners for user data and presence
   useEffect(() => {
     if (!user) {
-      // If user is null (logged out), we are not loading.
       setLoading(false);
       return;
     }
@@ -54,14 +49,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       if (docSnap.exists()) {
         const data = docSnap.data() as UserData;
         
-        // On initial load for an authenticated user, check if they were deactivated.
-        // This is a one-time check when the listener attaches after login.
         if (data.status === 'deactivated') {
             await updateDoc(userDocRef, { status: 'online', lastSeen: firestoreServerTimestamp() });
         }
         
         setUserData(data);
-        userCache.set(user.uid, data); // Update cache
+        userCache.set(user.uid, data);
         
         if (data.username) {
             addAccount({
@@ -71,8 +64,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             });
         }
       } else {
-        // This case handles a new user who just signed up but doesn't have a document yet.
-        // We set userData to null, and protected-route will redirect to /choose-username.
         setUserData(null);
       }
       setLoading(false);
@@ -86,10 +77,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [user]);
 
-  // Cached function to get any user's data
   const getUser = useCallback(async (uid: string): Promise<UserData | null> => {
     if (userCache.has(uid)) {
-      return userCache.get(uid) as UserData;
+      return userCache.get(uid)!;
     }
 
     try {
@@ -97,7 +87,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       const userSnap = await getDoc(userRef);
       if (userSnap.exists()) {
         const data = userSnap.data() as UserData;
-        userCache.set(uid, data); // Store in cache
+        userCache.set(uid, data);
         return data;
       }
       return null;

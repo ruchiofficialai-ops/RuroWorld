@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, memo } from 'react';
 import { collection, query, orderBy, onSnapshot, doc, getDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
@@ -35,7 +35,7 @@ const MentionedText = ({ text }: { text: string }) => {
 };
 
 
-const Comment = ({ comment, postId, collectionType }: { comment: CommentType, postId: string, collectionType: 'posts' | 'products' }) => {
+const Comment = memo(({ comment, postId, collectionType }: { comment: CommentType, postId: string, collectionType: 'posts' | 'products' }) => {
     const [showReplyInput, setShowReplyInput] = useState(false);
 
     return (
@@ -47,7 +47,9 @@ const Comment = ({ comment, postId, collectionType }: { comment: CommentType, po
                 </Avatar>
                 <div className="flex-1">
                     <p className="text-sm">
-                        <span className="font-bold">{comment.author?.username}</span>
+                        <Link href={`/profile/${comment.author?.uid}`}>
+                            <span className="font-bold hover:underline">{comment.author?.username}</span>
+                        </Link>
                         <span className="ml-2">
                              {comment.text && <MentionedText text={comment.text} />}
                         </span>
@@ -70,7 +72,8 @@ const Comment = ({ comment, postId, collectionType }: { comment: CommentType, po
             )}
         </div>
     );
-};
+});
+Comment.displayName = 'Comment';
 
 const CommentInput = ({ postId, parentId = null, onCommentPosted, collectionType }: { postId: string, parentId?: string | null, onCommentPosted?: () => void, collectionType: 'posts' | 'products' }) => {
     const { user, userData } = useUser();
@@ -78,7 +81,7 @@ const CommentInput = ({ postId, parentId = null, onCommentPosted, collectionType
     const [isPosting, setIsPosting] = useState(false);
     const { toast } = useToast();
 
-    const handlePostComment = async () => {
+    const handlePostComment = useCallback(async () => {
         if (!user || !commentText.trim()) return;
         setIsPosting(true);
         try {
@@ -99,7 +102,7 @@ const CommentInput = ({ postId, parentId = null, onCommentPosted, collectionType
         } finally {
             setIsPosting(false);
         }
-    };
+    }, [user, commentText, postId, parentId, onCommentPosted, collectionType, toast]);
 
     return (
         <div className="flex items-center space-x-2">
@@ -138,14 +141,13 @@ export const CommentSection = ({ postId, collectionType = 'posts' }: { postId: s
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const q = query(collection(db, collectionType, postId, 'comments'), where('parentId', '==', null));
+        const q = query(collection(db, collectionType, postId, 'comments'), where('parentId', '==', null), orderBy('createdAt', 'desc'));
         
         const unsubscribe = onSnapshot(q, async (querySnapshot) => {
             setLoading(true);
             let commentsData = await Promise.all(
                 querySnapshot.docs.map(async (docSnap) => {
                     const data = docSnap.data();
-                    // Fetch user data using the optimized hook
                     const authorData = await getUser(data.authorId);
                     return {
                         id: docSnap.id,
@@ -154,8 +156,6 @@ export const CommentSection = ({ postId, collectionType = 'posts' }: { postId: s
                     } as CommentType;
                 })
             );
-            // Sort comments by creation date client-side
-            commentsData.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
             setComments(commentsData);
             setLoading(false);
         });
