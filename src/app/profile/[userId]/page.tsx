@@ -545,20 +545,15 @@ export default function ProfilePage() {
     )
   }
 
-  const TABS = [
+  const TABS_CONFIG = [
     { value: "posts", icon: Grid3x3, label: "Posts", content: loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
     { value: "reels", icon: VideoIcon, label: "Reels", content: loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
+    { value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />, condition: isOwnProfile && profileUser.isCreator },
+    { value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>, condition: (isOwnProfile && profileUser.isSeller) || (!isOwnProfile && userProducts.length > 0) },
+    { value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>, condition: isOwnProfile },
   ];
-
-  if (isOwnProfile) {
-    TABS.push({ value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} /> });
-    TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p> });
-    TABS.push({ value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p> });
-  } else {
-    if (userProducts.length > 0) {
-        TABS.push({ value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : <ProductGrid products={userProducts} /> });
-    }
-  }
+  
+  const TABS = TABS_CONFIG.filter(tab => tab.condition !== false);
 
   const getFollowButton = () => {
       if (isFollowing) {
@@ -767,4 +762,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
