@@ -6,14 +6,14 @@ import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart, Loader2, Crown, Award } from "lucide-react";
+import { Settings, UserPlus, Grid3x3, Bookmark, LogOut, UserCheck, MessageCircle, Lock, Hourglass, Download, VideoIcon, Store, PlusCircle, Archive, Pin, Star, CheckCircle, ShieldAlert, Coins, BarChart, Loader2, Crown, Award, Clapperboard, Video } from "lucide-react";
 import type { Post, UserData, Product, Highlight, Series } from "@/types";
 import { useUser } from "@/hooks/use-user";
 import { auth, db } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd, requestPayout, sendMessage, getUserByUsername } from "@/lib/firebase-actions";
@@ -155,7 +155,9 @@ const HighlightsSection = ({ highlights, isOwnProfile }: { highlights: Highlight
 const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading, setIsActionLoading }: { user: UserData, onPayoutRequest: (amount: number) => Promise<void>, isActionLoading: boolean, setIsActionLoading: (loading: boolean) => void }) => {
     const totalSeriesViews = user.totalSeriesViews || 0;
     const totalLongVideoViews = user.totalLongVideoViews || 0;
-    const eligibleEarnings = user.payoutEligibleEarnings || 0;
+    const seriesEarnings = user.seriesEarnings || 0;
+    const longVideoEarnings = user.longVideoEarnings || 0;
+    const totalEarnings = seriesEarnings + longVideoEarnings;
 
     const payoutTiers = [
         { amount: 6000 },
@@ -174,26 +176,37 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading, setIsActionLoadi
         <div className="p-4 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>Creator Analytics</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><BarChart /> Creator Analytics</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <div className="text-center p-4 rounded-lg bg-muted">
-                        <p className="text-sm text-muted-foreground">Total Series Views</p>
-                        <p className="text-3xl font-bold">{totalSeriesViews.toLocaleString()}</p>
-                    </div>
-                     <div className="text-center p-4 rounded-lg bg-muted">
-                        <p className="text-sm text-muted-foreground">Total Long Video Views</p>
-                        <p className="text-3xl font-bold">{totalLongVideoViews.toLocaleString()}</p>
-                    </div>
+                     <Card className="p-4">
+                        <CardHeader className="p-0 mb-2">
+                             <CardTitle className="text-base flex items-center gap-2 text-muted-foreground"><Clapperboard className="h-5 w-5"/> Series</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <p className="text-2xl font-bold">{totalSeriesViews.toLocaleString()} <span className="text-base font-normal text-muted-foreground">Total Views</span></p>
+                            <p className="text-2xl font-bold text-green-500 mt-1">₹{seriesEarnings.toFixed(2)} <span className="text-base font-normal text-muted-foreground">Earnings</span></p>
+                        </CardContent>
+                     </Card>
+                      <Card className="p-4">
+                        <CardHeader className="p-0 mb-2">
+                             <CardTitle className="text-base flex items-center gap-2 text-muted-foreground"><Video className="h-5 w-5"/> Long Videos</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <p className="text-2xl font-bold">{totalLongVideoViews.toLocaleString()} <span className="text-base font-normal text-muted-foreground">Total Views</span></p>
+                            <p className="text-2xl font-bold text-green-500 mt-1">₹{longVideoEarnings.toFixed(2)} <span className="text-base font-normal text-muted-foreground">Earnings</span></p>
+                        </CardContent>
+                     </Card>
                     <div className="md:col-span-2 text-center p-4 rounded-lg bg-gradient-to-r from-primary to-accent text-primary-foreground">
-                        <p className="text-sm">Eligible Earnings</p>
-                        <p className="text-3xl font-bold">₹{eligibleEarnings.toFixed(2)}</p>
+                        <p className="text-sm">Total Eligible Earnings</p>
+                        <p className="text-3xl font-bold">₹{totalEarnings.toFixed(2)}</p>
                     </div>
                 </CardContent>
             </Card>
              <Card>
                 <CardHeader>
                     <CardTitle>Request Payout</CardTitle>
+                     <CardDescription>You can request a payout when your total earnings reach one of the tiers below.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4">
                    {payoutTiers.map(tier => (
@@ -201,7 +214,7 @@ const AnalyticsTab = ({ user, onPayoutRequest, isActionLoading, setIsActionLoadi
                             key={tier.amount}
                             variant="outline" 
                             className="h-auto flex-col p-4"
-                            disabled={isActionLoading || eligibleEarnings < tier.amount}
+                            disabled={isActionLoading || totalEarnings < tier.amount}
                             onClick={() => handleRequest(tier.amount)}
                         >
                             {isActionLoading ? <Loader2 className="animate-spin" /> : (

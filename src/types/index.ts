@@ -100,7 +100,8 @@ export interface UserData {
     };
     totalSeriesViews?: number;
     totalLongVideoViews?: number;
-    payoutEligibleEarnings?: number;
+    seriesEarnings?: number;
+    longVideoEarnings?: number;
     lastPayoutRequestAt?: Timestamp;
 
     // Marketplace fields
