@@ -48,20 +48,17 @@ export default function DareGamePage() {
                 const playerDocs = await Promise.all(playerPromises);
                 setPlayers(playerDocs.filter(d => d.exists()).map(d => d.data() as UserData));
 
-                if (data.isSpinning) {
-                    const finalRotation = data.finalRotation || rotation;
-                    if (finalRotation !== rotation) {
-                        setRotation(finalRotation);
-                        setIsSpinning(true);
-                        tickAudioRef.current?.play().catch(e => console.log(e));
+                if (data.isSpinning && data.finalRotation && data.finalRotation !== rotation) {
+                    setRotation(data.finalRotation);
+                    setIsSpinning(true);
+                    tickAudioRef.current?.play().catch(e => console.log(e));
 
-                        setTimeout(() => {
-                             setIsSpinning(false);
-                             tickAudioRef.current?.pause();
-                             winAudioRef.current?.play().catch(e => console.log(e));
-                        }, 5000);
-                    }
-                } else {
+                    setTimeout(() => {
+                         setIsSpinning(false);
+                         tickAudioRef.current?.pause();
+                         winAudioRef.current?.play().catch(e => console.log(e));
+                    }, 5000); // Animation duration
+                } else if (!data.isSpinning) {
                      setIsSpinning(false);
                 }
 
@@ -85,7 +82,7 @@ export default function DareGamePage() {
         
         return () => unsubscribe();
 
-    }, [chatId, router, toast, rotation]);
+    }, [chatId, router, toast]);
     
     useEffect(() => {
         tickAudioRef.current = new Audio('https://actions.google.com/sounds/v1/alarms/digital_watch_alarm.ogg');
