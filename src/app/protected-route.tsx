@@ -15,65 +15,73 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (loading) return;
-
-    // --- User is not logged in ---
-    if (!user) {
-      if (publicPages.includes(pathname)) {
-        // Allow access to public pages like login
-        return;
-      }
-      router.replace('/login');
+    // Wait until the initial loading of auth state is complete
+    if (loading) {
       return;
     }
 
-    // --- User is logged in ---
+    const isPublicPage = publicPages.includes(pathname);
 
+    // If user is not logged in
+    if (!user) {
+      // If the current page is not public, redirect to login
+      if (!isPublicPage) {
+        router.replace('/login');
+      }
+      // If it is a public page, do nothing and let them stay.
+      return;
+    }
+    
+    // If user is logged in
     // Deactivated account check
     if (userData?.status === 'deactivated' && pathname !== '/login') {
       router.replace('/login');
       return;
     }
-
-    // Username check
+    
+    // Check if user needs to choose a username
     if (!userData?.username && pathname !== '/choose-username') {
       router.replace('/choose-username');
       return;
     }
 
-    // Redirect away from login/signup if already logged in and has username
-    if (userData?.username && publicPages.includes(pathname)) {
+    // If user is fully set up, but trying to access a public page like login, redirect to home
+    if (userData?.username && isPublicPage) {
       router.replace('/');
       return;
     }
-  }, [user, userData, loading, router, pathname]);
-  
+  }, [user, userData, loading, pathname, router]);
+
+  // Render a loading spinner during the initial auth check
   if (loading) {
     return (
-        <div className="flex items-center justify-center h-screen w-screen">
-            <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
+      <div className="flex items-center justify-center h-screen w-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
   }
-  
+
+  // Determine if the current page is public
   const isPublicPage = publicPages.includes(pathname);
+
+  // If the user is not logged in and not on a public page, show a loader while redirecting
   if (!user && !isPublicPage) {
-    // While redirecting, show loader
     return (
-       <div className="flex items-center justify-center h-screen w-screen">
-            <Loader2 className="h-8 w-8 animate-spin" />
-       </div>
-    );
-  }
-  
-  if(user && !userData?.username && pathname !== '/choose-username') {
-      return (
-       <div className="flex items-center justify-center h-screen w-screen">
-            <Loader2 className="h-8 w-8 animate-spin" />
-       </div>
+      <div className="flex items-center justify-center h-screen w-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
   }
 
+  // If the user is logged in but has no username and is not on the choose-username page, show a loader
+  if (user && !userData?.username && pathname !== '/choose-username') {
+    return (
+      <div className="flex items-center justify-center h-screen w-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
+  // If all checks pass, render the requested page
   return <>{children}</>;
 };
