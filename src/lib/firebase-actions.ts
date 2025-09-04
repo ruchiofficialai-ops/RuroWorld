@@ -6,7 +6,7 @@ import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType } from '@/types';
 import { uploadFile } from './storage-service';
-import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
 
 // Helper to convert Timestamp to a serializable format
@@ -931,8 +931,15 @@ export async function updatePost(postId: string, textContent: string, tags: stri
 }
 
 export async function signOutFromAllDevices(uid: string) {
+    // This is a placeholder. True "sign out from all devices" requires revoking refresh tokens,
+    // which must be done via the Firebase Admin SDK on a secure server.
+    // The client-side SDK can only sign out the current device.
     await signOut(auth);
+    // You would typically call a Cloud Function here to revoke tokens for the user.
+    // e.g., https.onCall(async (data, context) => { await getAuth().revokeRefreshTokens(uid); });
+    console.log("Signed out from current device. Server-side action needed for all devices.");
 }
+
 
 export async function deactivateAccount(userId: string): Promise<void> {
     const userRef = doc(db, 'users', userId);
@@ -1050,9 +1057,9 @@ export async function switchAccount(targetUid: string): Promise<void> {
   // Then you would call: await signInWithCustomToken(auth, customToken);
   
   // Since we cannot generate custom tokens securely on the client,
-  // we throw an error to guide the user to log in manually.
-  // The UserProvider will see the signed-out state and redirect to /login.
-  throw new Error("Please log in with the account you wish to use.");
+  // the UserProvider will see the signed-out state and redirect to /login.
+  // The user will have to manually log in to the other account.
+  // This is a limitation of client-only auth switching.
 }
 
 export async function leaveGroup(chatId: string, userId: string): Promise<void> {
@@ -1427,3 +1434,4 @@ export async function toggleSellerStatus(adminUserId: string, targetUserId: stri
         });
     });
 }
+
