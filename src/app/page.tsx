@@ -4,7 +4,7 @@
 import { PostCard } from "@/components/post-card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { dummyUser, posts as dummyPosts } from "@/lib/dummy-data";
-import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard, UserPlus, Bot, Dices } from "lucide-react";
+import { Search, Bell, Send, Mic, ListFilter, VideoIcon, Clapperboard, UserPlus, Bot, Dices, Languages } from "lucide-react";
 import { StoriesBar } from "@/components/stories-bar";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
@@ -280,6 +280,10 @@ export default function Home() {
             <Logo className="h-8" />
         </div>
         <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => router.push('/dictionary')}>
+                <Languages className="h-6 w-6"/>
+                <span className="sr-only">Dictionary</span>
+            </Button>
             <NotificationsPanel />
             <Button variant="ghost" size="icon" onClick={handleInboxClick}>
                 <Send className="h-6 w-6"/>
