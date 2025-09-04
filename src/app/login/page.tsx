@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser, signInWithCustomToken } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true); // Start with true to handle redirect checking
+  const [authLoading, setAuthLoading] = useState(true);
 
   const isSwitching = searchParams.get('switch') === 'true';
 
@@ -38,28 +38,9 @@ export default function LoginPage() {
     const userRef = doc(db, 'users', firebaseUser.uid);
     const userSnap = await getDoc(userRef);
 
-    if (isSwitching) {
-        if (userSnap.exists() && userSnap.data()?.username) {
-            const finalUserData = userSnap.data() as UserData;
-            addAccount({
-                uid: finalUserData.uid,
-                displayName: finalUserData.displayName || finalUserData.username,
-                photoURL: finalUserData.photoURL || null
-            });
-            router.push('/settings');
-        } else {
-             // If user doesn't exist or has no username, treat it like a new user signup for the switch
-            const initialData = {
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                displayName: firebaseUser.displayName,
-                photoURL: firebaseUser.photoURL,
-            };
-            await setDoc(userRef, initialData, { merge: true });
-            router.push('/choose-username');
-        }
-    } else if (!userSnap.exists() || !userSnap.data()?.username) {
-        // This is a new user or a user without a username
+    let finalUserData: UserData;
+
+    if (!userSnap.exists() || !userSnap.data()?.username) {
         const initialData = {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
@@ -68,60 +49,64 @@ export default function LoginPage() {
         };
         await setDoc(userRef, initialData, { merge: true });
         router.push('/choose-username');
+        return;
     } else {
-        // This is an existing user with a username
-        const finalUserData = userSnap.data() as UserData;
-        const updates: { [key: string]: any } = { 
-            status: 'online', 
-            lastSeen: serverTimestamp() 
-        };
-        
-        if (finalUserData.status === 'deactivated') {
-            updates.status = 'online';
-            toast({ title: 'Welcome Back!', description: 'Your account has been reactivated.' });
-        }
-        await updateDoc(userRef, updates);
-        
-        addAccount({
-            uid: finalUserData.uid,
-            displayName: finalUserData.displayName || finalUserData.username,
-            photoURL: finalUserData.photoURL || null
-        });
+        finalUserData = userSnap.data() as UserData;
+    }
 
+    // This handles both new account additions and regular logins
+    addAccount({
+        uid: finalUserData.uid,
+        displayName: finalUserData.displayName || finalUserData.username,
+        photoURL: finalUserData.photoURL || null
+    });
+
+    const updates: { [key: string]: any } = { 
+        status: 'online', 
+        lastSeen: serverTimestamp() 
+    };
+    
+    if (finalUserData.status === 'deactivated') {
+        updates.status = 'online';
+        toast({ title: 'Welcome Back!', description: 'Your account has been reactivated.' });
+    }
+    await updateDoc(userRef, updates);
+    
+    if (isSwitching) {
+        router.push('/settings');
+    } else {
         router.push('/');
     }
+
   }, [isSwitching, router, toast]);
 
   // Check for redirect result on page load
   useEffect(() => {
-    const checkRedirect = async () => {
-        try {
-            const result = await getRedirectResult(auth);
-            if (result) {
-                toast({ title: "Signing in..." });
-                await handleAuthSuccess(result.user);
-            } else {
-                setAuthLoading(false); // No redirect result, stop loading
-            }
-        } catch (error: any) {
-             console.error('Error during Google sign-in redirect:', error);
-            if (error.code !== 'auth/popup-closed-by-user') {
-                toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-            }
-            setAuthLoading(false);
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result) {
+          toast({ title: "Signing in..." });
+          handleAuthSuccess(result.user);
+        } else {
+          setAuthLoading(false);
         }
-    }
-    checkRedirect();
+      })
+      .catch((error) => {
+        console.error('Error during Google sign-in redirect:', error);
+        if (error.code !== 'auth/popup-closed-by-user') {
+          toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+        }
+        setAuthLoading(false);
+      });
   }, [handleAuthSuccess, toast]);
-
 
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    signInWithRedirect(auth, provider).catch(error => {
+    await signInWithRedirect(auth, provider).catch(error => {
         setAuthLoading(false);
         toast({ title: "Could not start Google Sign-In.", variant: "destructive" });
-    })
+    });
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
@@ -175,6 +160,11 @@ export default function LoginPage() {
         <Loader2 className="animate-spin h-8 w-8" />
       </div>
     );
+  }
+  
+  if (user && userData?.username && !isSwitching) {
+      router.push('/');
+      return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin h-8 w-8" /></div>;
   }
 
   return (

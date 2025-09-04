@@ -109,6 +109,7 @@ const premiumPlans = [
 function AccountSwitcherDialog() {
     const { user: currentUser } = useUser();
     const router = useRouter();
+    const { toast } = useToast();
     const [accounts, setAccounts] = React.useState<AccountInfo[]>([]);
     const [isSwitching, setIsSwitching] = React.useState(false);
     const [open, setOpen] = React.useState(false);
@@ -124,11 +125,12 @@ function AccountSwitcherDialog() {
         setIsSwitching(true);
         try {
             await switchAccount(uid);
-            window.location.href = '/';
-        } catch (error) {
+            // The auth state change listener in UserProvider will handle the redirect
+            toast({ title: `Switching to account...`});
+            // No need to manually redirect, the auth listener will do it.
+        } catch (error: any) {
             console.error("Failed to switch account:", error);
-            removeAccount(uid); 
-            setAccounts(getAccounts());
+            toast({ title: 'Failed to switch', description: error.message, variant: 'destructive'});
             setIsSwitching(false);
         }
     };

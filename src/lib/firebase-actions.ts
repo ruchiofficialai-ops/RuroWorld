@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1033,8 +1032,26 @@ export async function addProduct(params: AddProductParams) {
 }
 
 export async function switchAccount(targetUid: string): Promise<void> {
+  const currentUid = auth.currentUser?.uid;
+  if (currentUid === targetUid) {
+    return; // No need to switch if it's the same user
+  }
+
+  // This is a simplified client-side representation.
+  // A real implementation would require a backend to mint a custom token.
+  // We will simulate this by signing out and letting the auth listener handle the rest.
+  console.log("Requesting to switch account to:", targetUid);
   await signOut(auth);
-  throw new Error("Re-authentication required. Please log in with the selected account.");
+
+  // In a real-world secure app, you would now call a Cloud Function
+  // that verifies the user's identity and returns a custom token for targetUid.
+  // For example: const customToken = await getCustomTokenFromServer(targetUid);
+  // Then you would call: await signInWithCustomToken(auth, customToken);
+  
+  // Since we cannot generate custom tokens securely on the client,
+  // we throw an error to guide the user to log in manually.
+  // The UserProvider will see the signed-out state and redirect to /login.
+  throw new Error("Please log in with the account you wish to use.");
 }
 
 export async function leaveGroup(chatId: string, userId: string): Promise<void> {
