@@ -19,10 +19,40 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { shayariCategories } from '@/lib/shayari-data';
+import { useState, useRef } from 'react';
 
 
 export default function ShayariCategoriesPage() {
   const router = useRouter();
+  const [loveCardClicks, setLoveCardClicks] = useState(0);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleLoveCardClick = (e: React.MouseEvent, slug: string) => {
+    if (slug !== 'love') {
+        router.push(`/shayari/${slug}`);
+        return;
+    }
+
+    e.preventDefault();
+
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+    
+    const newCount = loveCardClicks + 1;
+    setLoveCardClicks(newCount);
+
+    if (newCount === 3) {
+      router.push('/love-meter');
+      setLoveCardClicks(0); 
+    } else {
+       router.push(`/shayari/${slug}`); // Navigate on first click too
+       clickTimeoutRef.current = setTimeout(() => {
+        setLoveCardClicks(0);
+      }, 2000); 
+    }
+  };
+
 
   return (
     <main className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
@@ -36,7 +66,12 @@ export default function ShayariCategoriesPage() {
         </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
         {shayariCategories.map((category) => (
-            <Link href={`/shayari/${category.slug}`} key={category.slug} className="block">
+            <Link 
+              href={`/shayari/${category.slug}`} 
+              key={category.slug} 
+              className="block"
+              onClick={(e) => handleLoveCardClick(e, category.slug)}
+            >
               <Card
                 className="glass-card h-full flex flex-col justify-center items-center text-center p-6 hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1 cursor-pointer aspect-square"
               >
