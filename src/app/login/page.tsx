@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   const isSwitching = searchParams.get('switch') === 'true';
 
-  const handleAuthSuccess = useCallback(async (firebaseUser: FirebaseUser) => {
+  const handleAuthSuccess = useCallback(async (firebaseUser: FirebaseUser | null) => {
     if (!firebaseUser) {
         setAuthLoading(false);
         return;
@@ -39,7 +39,7 @@ export default function LoginPage() {
     const userSnap = await getDoc(userRef);
 
     if (isSwitching) {
-        if (userSnap.exists()) {
+        if (userSnap.exists() && userSnap.data()?.username) {
             const finalUserData = userSnap.data() as UserData;
             addAccount({
                 uid: finalUserData.uid,
@@ -48,7 +48,7 @@ export default function LoginPage() {
             });
             router.push('/settings');
         } else {
-             // If user doesn't exist, treat it like a new user signup for the switch
+             // If user doesn't exist or has no username, treat it like a new user signup for the switch
             const initialData = {
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
@@ -66,7 +66,6 @@ export default function LoginPage() {
             displayName: firebaseUser.displayName,
             photoURL: firebaseUser.photoURL,
         };
-        // Use setDoc with merge to avoid overwriting existing data if any
         await setDoc(userRef, initialData, { merge: true });
         router.push('/choose-username');
     } else {
@@ -101,13 +100,14 @@ export default function LoginPage() {
             if (result) {
                 toast({ title: "Signing in..." });
                 await handleAuthSuccess(result.user);
+            } else {
+                setAuthLoading(false); // No redirect result, stop loading
             }
         } catch (error: any) {
              console.error('Error during Google sign-in redirect:', error);
             if (error.code !== 'auth/popup-closed-by-user') {
                 toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
             }
-        } finally {
             setAuthLoading(false);
         }
     }
