@@ -62,7 +62,7 @@ const textToSpeechFlow = ai.defineFlow(
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: {voiceName: 'hi-IN-Wavenet-A'}, // Changed to a cute, female Indian voice
+            prebuiltVoiceConfig: {voiceName: 'Algenib'}, 
           },
         },
       },
