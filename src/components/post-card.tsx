@@ -2,7 +2,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck, Pin, Edit, ArchiveRestore } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck, Pin, Edit, ArchiveRestore, MonitorDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -157,48 +157,44 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
     }
   };
   
-  const handleDownload = async (e: React.MouseEvent) => {
+  const handleDownload = async (e: React.MouseEvent, toDevice: boolean = false) => {
     e.stopPropagation();
     toast({ title: 'Preparing download...' });
 
-    if (post.type === 'long-video') {
-        if (post.videoUrl) {
-            try {
-                await saveVideoForOffline(post);
-                setIsVideoDownloaded(true);
-                toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
-            } catch (error) {
-                console.error(error);
-                toast({ title: 'Failed to save video', variant: 'destructive' });
+    if (toDevice) {
+        if (!userData?.isPremium) {
+             toast({ title: "Premium feature", description: "You need to be a premium member to download to device.", variant: "destructive" });
+             return;
+        }
+        if ((post.type === 'long-video' || post.type === 'reel') && post.videoUrl) {
+            await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
+        } else if (post.type === 'image' && post.imageUrl) {
+            await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
+        } else if (post.type === 'text' && post.textContent) {
+             try {
+                const dataUrl = await convertTextPostToImage(post);
+                await downloadFileWithWatermark(dataUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
+            } catch(error) {
+                toast({ title: 'Failed to download Shayari as image', variant: 'destructive'});
             }
         }
         return;
     }
 
-    if (post.type === 'reel') {
-        if (post.videoUrl) {
-            await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
+    // Save for offline logic (only for long videos)
+    if (post.type === 'long-video' && post.videoUrl) {
+        try {
+            await saveVideoForOffline(post);
+            setIsVideoDownloaded(true);
+            toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
+        } catch (error) {
+            console.error(error);
+            toast({ title: 'Failed to save video', variant: 'destructive' });
         }
-        return;
-    }
-
-    if (post.type === 'image' && post.imageUrl) {
-        await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
         return;
     }
     
-    if (post.type === 'text' && post.textContent) {
-        try {
-            const dataUrl = await convertTextPostToImage(post);
-            await downloadFileWithWatermark(dataUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
-        } catch(error) {
-            console.error("Failed to convert text post to image:", error);
-            toast({ title: 'Failed to download Shayari as image', variant: 'destructive'});
-        }
-        return;
-    }
-
-    toast({ title: 'Download not available for this post type', variant: 'destructive' });
+    toast({ title: 'Offline saving only available for long videos', variant: 'default' });
   };
 
   const handleCommentClick = () => {
@@ -423,10 +419,28 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
             
             {!isOwner && <DropdownMenuSeparator />}
             
-            <DropdownMenuItem onSelect={handleDownload}>
-              <Download className="mr-2 h-4 w-4" />
-              <span>{post.type === 'long-video' ? (isVideoDownloaded ? 'Saved Offline' : 'Save for Offline') : 'Download'}</span>
-            </DropdownMenuItem>
+            {post.type === 'long-video' && (
+                <DropdownMenuItem onSelect={(e) => handleDownload(e)} disabled={isVideoDownloaded}>
+                    <Download className="mr-2 h-4 w-4" />
+                    <span>{isVideoDownloaded ? 'Saved Offline' : 'Save for Offline'}</span>
+                </DropdownMenuItem>
+            )}
+
+            {userData?.isPremium && (post.type === 'long-video' || post.type === 'reel') && (
+                <DropdownMenuItem onSelect={(e) => handleDownload(e, true)}>
+                    <MonitorDown className="mr-2 h-4 w-4" />
+                    <span>Download to Device</span>
+                </DropdownMenuItem>
+            )}
+             
+             {(post.type === 'image' || post.type === 'text') && (
+                 <DropdownMenuItem onSelect={(e) => handleDownload(e, true)}>
+                    <Download className="mr-2 h-4 w-4" />
+                    <span>Download</span>
+                 </DropdownMenuItem>
+             )}
+
+
             <DropdownMenuItem disabled={isDummyPost}>
               <Flag className="mr-2 h-4 w-4" />
               <span>Report</span>
