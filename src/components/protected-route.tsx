@@ -7,7 +7,7 @@ import { useUser } from '@/hooks/use-user';
 import { Loader2 } from 'lucide-react';
 import { Timestamp } from 'firebase/firestore';
 
-const publicPages = ['/login', '/choose-username', '/subscribe'];
+const publicPages = ['/login', '/choose-username'];
 
 export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const { user, userData, loading } = useUser();
@@ -39,31 +39,8 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
         return;
       }
       
-      // After username is set, check for subscription
-      if (userData?.username && !isPublicPage) {
-          const isSubscribed = userData.isSubscribed;
-          const expiry = userData.subscriptionExpiresAt;
-          const now = new Date();
-          let isExpired = true;
-
-          if (expiry) {
-             const expiryDate = expiry instanceof Timestamp ? expiry.toDate() : new Date(expiry);
-             if (expiryDate > now) {
-                isExpired = false;
-             }
-          }
-          
-          // If not subscribed or subscription is expired, redirect to subscribe page
-          if (!isSubscribed || isExpired) {
-              if (pathname !== '/subscribe') {
-                  router.replace('/subscribe');
-                  return;
-              }
-          }
-      }
-      
-      // And they HAVE set a username and are subscribed, but are on a public auth page, redirect them to home.
-      if (userData?.username && userData?.isSubscribed && (pathname === '/login' || pathname === '/choose-username' || pathname === '/subscribe')) {
+      // And they HAVE set a username, but are on a public auth page, redirect them to home.
+      if (userData?.username && (pathname === '/login' || pathname === '/choose-username')) {
         router.replace('/');
         return;
       }
