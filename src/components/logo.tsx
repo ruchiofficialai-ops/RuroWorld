@@ -2,10 +2,14 @@
 'use client';
 
 import * as React from 'react';
+import { cn } from '@/lib/utils';
 
 export function Logo({ className }: { className?: string }) {
 
-  const handleDownload = () => {
+  const handleDownload = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
     const svgElement = document.getElementById('ruroworld-logo-svg');
     if (svgElement) {
       const serializer = new XMLSerializer();
@@ -23,13 +27,13 @@ export function Logo({ className }: { className?: string }) {
   };
 
   return (
-    <div onClick={handleDownload} className="cursor-pointer" title="Download Logo">
+    <div onDoubleClick={handleDownload} className="cursor-pointer" title="Double-click to Download Logo">
        <svg
         id="ruroworld-logo-svg"
         width="190"
         height="45"
         viewBox="0 0 190 45"
-        className={className}
+        className={cn('w-auto', className)}
         xmlns="http://www.w3.org/2000/svg"
         aria-label="RuroWorld Logo"
       >

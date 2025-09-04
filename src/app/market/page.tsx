@@ -11,6 +11,7 @@ import { Search, Wrench, LifeBuoy } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
+import { Logo } from '@/components/logo';
 
 const ProductGridSkeleton = () => (
   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -54,6 +55,19 @@ export default function MarketPage() {
         <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
             <h1 className="text-3xl sm:text-4xl font-bold font-headline text-primary">Marketplace</h1>
         </div>
+        
+        <Link href="/market/official" className="block mb-8">
+             <Card className="glass-card bg-gradient-to-r from-primary to-accent text-primary-foreground hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1">
+                <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <Logo className="h-12" />
+                    <div>
+                        <h2 className="font-bold text-lg">Official RuroWorld Store</h2>
+                        <p className="text-xs text-primary-foreground/80">Shop exclusive merchandise and products directly from us.</p>
+                    </div>
+                </CardContent>
+            </Card>
+        </Link>
+
 
         <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link href="/local-services">
