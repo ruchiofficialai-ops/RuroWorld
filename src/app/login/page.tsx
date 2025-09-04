@@ -25,22 +25,40 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSigningUp, setIsSigningUp] = useState(false);
-  const [authLoading, setAuthLoading] = useState(false); 
+  const [authLoading, setAuthLoading] = useState(true); // Start with true to handle redirect checking
 
   const isSwitching = searchParams.get('switch') === 'true';
-  
-  const handleAuthSuccess = useCallback(async (firebaseUser: FirebaseUser) => {
-    if (!firebaseUser) return;
 
-    if (isSwitching) {
-        // This logic is for adding a new account, won't be fully testable in this context.
-        // It's preserved for when the feature is used in production.
+  const handleAuthSuccess = useCallback(async (firebaseUser: FirebaseUser) => {
+    if (!firebaseUser) {
+        setAuthLoading(false);
+        return;
     }
 
     const userRef = doc(db, 'users', firebaseUser.uid);
     const userSnap = await getDoc(userRef);
 
-    if (!userSnap.exists() || !userSnap.data()?.username) {
+    if (isSwitching) {
+        if (userSnap.exists()) {
+            const finalUserData = userSnap.data() as UserData;
+            addAccount({
+                uid: finalUserData.uid,
+                displayName: finalUserData.displayName || finalUserData.username,
+                photoURL: finalUserData.photoURL || null
+            });
+            router.push('/settings');
+        } else {
+             // If user doesn't exist, treat it like a new user signup for the switch
+            const initialData = {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName: firebaseUser.displayName,
+                photoURL: firebaseUser.photoURL,
+            };
+            await setDoc(userRef, initialData, { merge: true });
+            router.push('/choose-username');
+        }
+    } else if (!userSnap.exists() || !userSnap.data()?.username) {
         // This is a new user or a user without a username
         const initialData = {
             uid: firebaseUser.uid,
@@ -71,7 +89,7 @@ export default function LoginPage() {
             photoURL: finalUserData.photoURL || null
         });
 
-        router.push(isSwitching ? '/settings' : '/');
+        router.push('/');
     }
   }, [isSwitching, router, toast]);
 
@@ -79,7 +97,6 @@ export default function LoginPage() {
   useEffect(() => {
     const checkRedirect = async () => {
         try {
-            setAuthLoading(true);
             const result = await getRedirectResult(auth);
             if (result) {
                 toast({ title: "Signing in..." });
@@ -101,7 +118,10 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider);
+    signInWithRedirect(auth, provider).catch(error => {
+        setAuthLoading(false);
+        toast({ title: "Could not start Google Sign-In.", variant: "destructive" });
+    })
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
@@ -145,12 +165,11 @@ export default function LoginPage() {
         description: errorMessage, 
         variant: 'destructive' 
       });
-    } finally {
-        setAuthLoading(false);
+      setAuthLoading(false);
     }
   }
   
-  if (userLoading) {
+  if (userLoading || (!user && authLoading)) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Loader2 className="animate-spin h-8 w-8" />
