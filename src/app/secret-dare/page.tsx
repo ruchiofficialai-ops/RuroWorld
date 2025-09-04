@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -266,7 +267,7 @@ export default function DareGamePage() {
                     </CardHeader>
                     <CardContent className="space-y-4 flex flex-col items-center">
                         <div className="relative w-72 h-72 rounded-full overflow-hidden border-4 border-white shadow-2xl">
-                             <div className="absolute inset-0 transition-transform ease-out" style={{ transform: `rotate(${rotation}deg)`, transitionDuration: '5000ms' }}>
+                             <div className="absolute inset-0 transition-transform duration-[5s] ease-out" style={{ transform: `rotate(${rotation}deg)`}}>
                                 {players.map((player, i) => (
                                     <div key={player.uid} className="absolute w-1/2 h-1/2 origin-bottom-right" style={{ transform: `rotate(${i * segmentAngle}deg)`}}>
                                         <div className="absolute w-full h-full clip-path-triangle" style={{ backgroundColor: colors[i % colors.length] }}>
