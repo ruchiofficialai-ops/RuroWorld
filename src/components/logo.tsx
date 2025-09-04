@@ -39,7 +39,7 @@ export function Logo({ className }: { className?: string }) {
       >
         <defs>
           <linearGradient id="logo-gradient" x1="0%" y1="50%" x2="100%" y2="50%">
-            <stop offset="0%" style={{ stopColor: 'hsl(var(--secondary))' }} />
+            <stop offset="0%" style={{ stopColor: 'hsl(var(--accent))' }} />
             <stop offset="100%" style={{ stopColor: 'hsl(var(--primary))' }} />
           </linearGradient>
           <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
