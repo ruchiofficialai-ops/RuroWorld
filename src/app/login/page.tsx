@@ -3,13 +3,12 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, getRedirectResult, type User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
 import { useUser } from '@/hooks/use-user';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -22,11 +21,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSigningUp, setIsSigningUp] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
 
   const isSwitching = searchParams.get('switch') === 'true';
 
@@ -36,6 +31,7 @@ export default function LoginPage() {
         return;
     }
 
+    setAuthLoading(true);
     const userRef = doc(db, 'users', firebaseUser.uid);
     const userSnap = await getDoc(userRef);
 
@@ -71,27 +67,22 @@ export default function LoginPage() {
     await updateDoc(userRef, updates);
     
     if (isSwitching) {
-        await switchAccount(finalUserData.uid); // This will handle the final redirect via auth state change.
+        await switchAccount(finalUserData.uid);
     } else {
         router.push('/');
     }
 
   }, [isSwitching, router, toast]);
 
-  // Effect for handling redirect results (kept for robustness, though popup is primary)
   useEffect(() => {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          setAuthLoading(true);
           handleAuthSuccess(result.user);
-        } else {
-          setAuthLoading(false);
         }
       })
       .catch((error) => {
         console.error('Error during Google sign-in redirect:', error);
-        setAuthLoading(false);
       });
   }, [handleAuthSuccess]);
 
@@ -108,60 +99,8 @@ export default function LoginPage() {
         setAuthLoading(false);
     }
   };
-
-  const handleEmailPasswordAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      toast({ title: 'Missing fields', description: 'Please enter both email and password.', variant: 'destructive' });
-      return;
-    }
-    setAuthLoading(true);
-
-    try {
-      let userCredential;
-      if (isSigningUp) {
-        userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      } else {
-        userCredential = await signInWithEmailAndPassword(auth, email, password);
-      }
-      await handleAuthSuccess(userCredential.user);
-    } catch (error: any) {
-      console.error('Error with email/password auth:', error);
-       
-      let errorMessage = 'An unexpected error occurred.';
-      if (isSigningUp) {
-        if (error.code === 'auth/email-already-in-use') {
-          errorMessage = 'This email is already in use. Please sign in or use a different email.';
-        } else if (error.code === 'auth/weak-password') {
-          errorMessage = 'Password should be at least 6 characters.';
-        } else {
-          errorMessage = 'Could not create account. Please try again.';
-        }
-      } else {
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-          errorMessage = 'Invalid email or password. Please check your credentials or sign up.';
-        } else {
-          errorMessage = 'Could not sign in. Please check your credentials.';
-        }
-      }
-
-      toast({ 
-        title: 'Authentication Failed', 
-        description: errorMessage, 
-        variant: 'destructive' 
-      });
-      setAuthLoading(false);
-    }
-  }
-
-  // Effect to handle redirection after login
-  useEffect(() => {
-    if (user && userData?.username && !isSwitching) {
-        router.push('/');
-    }
-  }, [user, userData, isSwitching, router]);
   
-  if (userLoading || (!user && authLoading) || (user && userData?.username && !isSwitching)) {
+  if (userLoading || authLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Loader2 className="animate-spin h-8 w-8" />
@@ -176,27 +115,10 @@ export default function LoginPage() {
           <div className="flex justify-center mb-6">
             <Logo />
           </div>
-          <h1 className="text-2xl font-bold text-center mb-2">{isSwitching ? 'Add Account' : (isSigningUp ? 'Create an Account' : 'Welcome to RuroWorld')}</h1>
+          <h1 className="text-2xl font-bold text-center mb-2">{isSwitching ? 'Add Account' : 'Welcome to RuroWorld'}</h1>
           <p className="text-muted-foreground text-center mb-6 sm:mb-8">
-            {isSwitching ? 'Sign in to add another account.' : (isSigningUp ? 'Join the creative social network for Shayari lovers.' : 'Sign in to continue.')}
+            {isSwitching ? 'Sign in to add another account.' : 'Join the creative social network for Shayari lovers.'}
           </p>
-
-          <form onSubmit={handleEmailPasswordAuth} className="space-y-4">
-            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authLoading} autoComplete="email" />
-            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={authLoading} autoComplete={isSigningUp ? 'new-password' : 'current-password'} />
-            <Button type="submit" className="w-full" size="lg" disabled={authLoading}>
-              {authLoading ? <Loader2 className="animate-spin" /> : (isSigningUp ? 'Sign Up' : 'Sign In')}
-            </Button>
-          </form>
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-            </div>
-          </div>
 
           <Button
             onClick={handleGoogleSignIn}
@@ -208,14 +130,6 @@ export default function LoginPage() {
             {authLoading ? <Loader2 className="animate-spin" /> : 'Sign in with Google'}
           </Button>
 
-          {!isSwitching && (
-            <p className="text-sm text-muted-foreground text-center mt-6">
-              {isSigningUp ? 'Already have an account? ' : "Don't have an account? "}
-              <button onClick={() => setIsSigningUp(!isSigningUp)} className="font-semibold text-primary hover:underline">
-                {isSigningUp ? 'Sign In' : 'Sign Up'}
-              </button>
-            </p>
-          )}
           {isSwitching && (
             <Button variant="link" className="w-full mt-4" onClick={() => router.back()}>Cancel</Button>
           )}
