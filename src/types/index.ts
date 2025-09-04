@@ -73,6 +73,8 @@ export interface UserData {
     followRequests?: any[];
     isPremium: boolean;
     premiumExpiresAt?: Date | Timestamp | string; // For subscription expiry
+    isSubscribed?: boolean; // For app usage subscription
+    subscriptionExpiresAt?: Date | Timestamp | string; // Expiry for app usage subscription
     isVerified?: boolean; // For blue tick
     isOwner?: boolean; // For golden owner tick
     isSeller?: boolean; // For business card badge

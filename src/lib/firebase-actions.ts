@@ -1315,6 +1315,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
         const creatorRef = doc(db, 'users', postSnap.data().authorId);
         const creatorSnap = await transaction.get(creatorRef);
         if (!creatorSnap.exists()) return;
+        const isCreator = creatorSnap.data().isCreator === true;
 
         let viewershipRef, viewershipCollectionName;
         if (seriesId) {
@@ -1342,7 +1343,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
                 totalSeriesViews: increment(1),
                 payoutEligibleEarnings: increment(4) // ₹4 per unique user per series
             });
-        } else if (postType === 'long-video' && creatorSnap.data().isCreator) {
+        } else if (postType === 'long-video' && isCreator) {
             transaction.update(creatorRef, {
                 totalLongVideoViews: increment(1),
                 payoutEligibleEarnings: increment(0.005) // ₹0.01 per 2 views
