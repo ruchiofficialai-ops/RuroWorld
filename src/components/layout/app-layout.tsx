@@ -207,7 +207,7 @@ export const NotificationsPanel = () => {
                 };
             }));
             setRequests(newRequests.filter(r => r.fromUser));
-        }));
+        });
 
         const notifsRef = query(collection(db, `users/${user.uid}/notifications`), orderBy('createdAt', 'desc'));
         const unsubNotifs = onSnapshot(notifsRef, async (snapshot) => {
@@ -221,7 +221,7 @@ export const NotificationsPanel = () => {
                 } as AppNotification
             }));
             setNotifications(newNotifs.filter(n => n.fromUser));
-        }));
+        });
 
         return () => {
             unsubRequests();
