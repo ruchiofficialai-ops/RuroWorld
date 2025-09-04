@@ -11,7 +11,7 @@ import Confetti from 'react-confetti';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import type { UserData, DareGame } from '@/types';
-import { doc, onSnapshot, writeBatch, serverTimestamp, runTransaction } from 'firebase/firestore';
+import { doc, onSnapshot, writeBatch, serverTimestamp, runTransaction, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
