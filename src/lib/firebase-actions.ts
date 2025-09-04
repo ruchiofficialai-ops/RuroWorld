@@ -1,9 +1,10 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithCustomToken, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -1356,7 +1357,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
         } else if (postType === 'long-video' && isCreator) {
             transaction.update(creatorRef, {
                 totalLongVideoViews: increment(1),
-                longVideoEarnings: increment(0.005) // ₹0.005 per view for standalone long videos
+                longVideoEarnings: increment(0.5) // ₹0.5 per view for standalone long videos
             });
         }
     });
