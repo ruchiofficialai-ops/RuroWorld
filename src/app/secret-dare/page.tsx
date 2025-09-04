@@ -218,8 +218,18 @@ export default function DareGamePage() {
                 );
             case 'waiting':
             default:
+                 if (players.length < 2) {
+                    return (
+                        <div className="p-4 text-center space-y-2 animate-pulse">
+                            <Users className="mx-auto h-8 w-8 text-muted-foreground" />
+                            <p className="text-muted-foreground font-semibold">
+                                Waiting for other players to join...
+                            </p>
+                        </div>
+                    )
+                }
                  return (
-                    <Button onClick={handleSpin} disabled={isSpinning || players.length < 2} size="lg" className="mt-4">
+                    <Button onClick={handleSpin} disabled={isSpinning} size="lg" className="mt-4">
                         {isSpinning ? <Loader2 className="animate-spin" /> : (
                             <>
                                 <PlayCircle className="mr-2 h-5 w-5" /> Spin
