@@ -26,14 +26,14 @@ export default function EmergencyPage() {
     };
     
     return (
-        <main className="container mx-auto p-4 max-w-2xl min-h-screen flex flex-col justify-center">
-             <header className="absolute top-4 left-4 flex items-center gap-4 mb-6">
+        <main className="container mx-auto p-4 max-w-2xl min-h-screen flex flex-col">
+             <header className="flex items-center gap-4 mb-6">
                 <Button variant="secondary" size="icon" onClick={() => router.back()} className="rounded-full">
                     <ArrowLeft />
                 </Button>
             </header>
 
-            <div className="space-y-8">
+            <div className="flex-1 flex flex-col justify-center space-y-8">
                  <Alert variant="destructive" className="border-2">
                     <Siren className="h-4 w-4" />
                     <AlertTitle>This is for genuine emergencies only.</AlertTitle>
