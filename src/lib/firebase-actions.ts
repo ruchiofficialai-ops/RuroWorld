@@ -1357,7 +1357,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
         } else if (postType === 'long-video' && isCreator) {
             transaction.update(creatorRef, {
                 totalLongVideoViews: increment(1),
-                longVideoEarnings: increment(0.5) // ₹0.5 per view for standalone long videos
+                longVideoEarnings: increment(0.005) // 0.5 paise per view for standalone long videos
             });
         }
     });
