@@ -151,18 +151,20 @@ export default function LoginPage() {
       setAuthLoading(false);
     }
   }
+
+  // Effect to handle redirection after login
+  useEffect(() => {
+    if (user && userData?.username && !isSwitching) {
+        router.push('/');
+    }
+  }, [user, userData, isSwitching, router]);
   
-  if (userLoading || (!user && authLoading)) {
+  if (userLoading || (!user && authLoading) || (user && userData?.username && !isSwitching)) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Loader2 className="animate-spin h-8 w-8" />
       </div>
     );
-  }
-  
-  if (user && userData?.username && !isSwitching) {
-      router.push('/');
-      return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin h-8 w-8" /></div>;
   }
 
   return (
