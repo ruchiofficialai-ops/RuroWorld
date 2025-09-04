@@ -1,6 +1,5 @@
 
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1341,7 +1340,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
             transaction.update(seriesRef, { totalViews: increment(1) });
             transaction.update(creatorRef, {
                 totalSeriesViews: increment(1),
-                payoutEligibleEarnings: increment(4) // ₹4 per unique user per series
+                payoutEligibleEarnings: increment(0.5) // ₹0.5 per view for series
             });
         } else if (postType === 'long-video' && isCreator) {
             transaction.update(creatorRef, {
