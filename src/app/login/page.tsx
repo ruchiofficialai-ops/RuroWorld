@@ -15,6 +15,7 @@ import { Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { addAccount } from '@/lib/account-switcher';
 import type { UserData } from '@/types';
+import { switchAccount } from '@/lib/firebase-actions';
 
 export default function LoginPage() {
   const { user, userData, loading: userLoading } = useUser();
@@ -38,8 +39,6 @@ export default function LoginPage() {
     const userRef = doc(db, 'users', firebaseUser.uid);
     const userSnap = await getDoc(userRef);
 
-    let finalUserData: UserData;
-
     if (!userSnap.exists() || !userSnap.data()?.username) {
         const initialData = {
             uid: firebaseUser.uid,
@@ -50,11 +49,9 @@ export default function LoginPage() {
         await setDoc(userRef, initialData, { merge: true });
         router.push('/choose-username');
         return;
-    } else {
-        finalUserData = userSnap.data() as UserData;
-    }
-
-    // This handles both new account additions and regular logins
+    } 
+    
+    const finalUserData = userSnap.data() as UserData;
     addAccount({
         uid: finalUserData.uid,
         displayName: finalUserData.displayName || finalUserData.username,
@@ -70,10 +67,11 @@ export default function LoginPage() {
         updates.status = 'online';
         toast({ title: 'Welcome Back!', description: 'Your account has been reactivated.' });
     }
+
     await updateDoc(userRef, updates);
     
     if (isSwitching) {
-        router.push('/settings');
+        await switchAccount(finalUserData.uid); // This will handle the final redirect via auth state change.
     } else {
         router.push('/');
     }
