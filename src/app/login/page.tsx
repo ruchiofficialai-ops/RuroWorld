@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, type User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -78,12 +78,12 @@ export default function LoginPage() {
 
   }, [isSwitching, router, toast]);
 
-  // Check for redirect result on page load
+  // Effect for handling redirect results (kept for robustness, though popup is primary)
   useEffect(() => {
     getRedirectResult(auth)
       .then((result) => {
         if (result) {
-          toast({ title: "Signing in..." });
+          setAuthLoading(true);
           handleAuthSuccess(result.user);
         } else {
           setAuthLoading(false);
@@ -91,20 +91,22 @@ export default function LoginPage() {
       })
       .catch((error) => {
         console.error('Error during Google sign-in redirect:', error);
-        if (error.code !== 'auth/popup-closed-by-user') {
-          toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
-        }
         setAuthLoading(false);
       });
-  }, [handleAuthSuccess, toast]);
+  }, [handleAuthSuccess]);
 
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(auth, provider).catch(error => {
+    try {
+        const result = await signInWithPopup(auth, provider);
+        await handleAuthSuccess(result.user);
+    } catch (error: any) {
+        if (error.code !== 'auth/popup-closed-by-user') {
+            toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+        }
         setAuthLoading(false);
-        toast({ title: "Could not start Google Sign-In.", variant: "destructive" });
-    });
+    }
   };
 
   const handleEmailPasswordAuth = async (e: React.FormEvent) => {
