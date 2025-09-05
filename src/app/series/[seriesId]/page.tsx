@@ -116,7 +116,7 @@ export default function SeriesDetailPage() {
             unsubSeries();
             unsubEpisodes();
         };
-    }, [seriesId, user]);
+    }, [seriesId, user, router, currentEpisode]);
     
     const isOwner = user?.uid === series?.creatorId;
     
@@ -136,7 +136,7 @@ export default function SeriesDetailPage() {
 
     const handleVideoPlay = () => {
         if (!videoViewedRef.current && currentPost && user && currentPost.seriesId) {
-            incrementVideoView(currentPost.id, user.uid, currentPost.seriesId);
+            incrementVideoView(currentPost.id, user.uid, currentPost.type, currentPost.seriesId);
             videoViewedRef.current = true;
         }
     };
@@ -305,7 +305,6 @@ export default function SeriesDetailPage() {
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
-        </AlertDialog>
         </>
     );
 }

@@ -36,16 +36,16 @@ export function CreatorAgreementDialog({ onAccept, onCancel }: CreatorAgreementD
                         </p>
                         <ul className="list-disc list-inside space-y-2">
                             <li>
-                                <strong>Content Ownership and Responsibility:</strong> You are solely and completely responsible for the content you post. Any legal, financial, or other consequences arising from your content are your full responsibility. RuroWorld and its creators are not liable for any user-generated content.
+                                <strong>Content Ownership and Responsibility:</strong> You are solely and completely responsible for the content you post. Any legal, financial, or other consequences arising from your content are your full responsibility. RuroWorld and its parent company are not liable for any user-generated content.
                             </li>
                             <li>
-                                <strong>Prohibited Content:</strong> You agree not to upload, post, or share any content that is illegal, threatening, harassing, abusive, hateful, defamatory, or otherwise objectionable. This includes misleading information and harmful content.
+                                <strong>Prohibited Content:</strong> You agree not to upload, post, or share any content that is illegal, threatening, harassing, abusive, hateful, defamatory, pornographic, or otherwise objectionable. This includes misleading information and harmful content.
                             </li>
                              <li>
-                                <strong className="text-destructive">Copyright Warning:</strong> You must own the rights to all content you upload, including videos, music, and images. Uploading copyrighted material without explicit permission from the owner is strictly forbidden and may result in the termination of your account and potential legal action from the copyright holder.
+                                <strong className="text-destructive">Copyright and Original Content: You must own all rights to the content you upload, including videos, music, and images, or have explicit permission from the copyright holder.</strong> Uploading copyrighted material without permission is strictly forbidden. We encourage posting original content. Violation may result in the termination of your account and legal action from the copyright holder.
                             </li>
                             <li>
-                                <strong>Community Guidelines:</strong> Your content must adhere to RuroWorld's Community Guidelines. We reserve the right to remove any content and suspend or terminate accounts that violate these terms.
+                                <strong>Community Guidelines:</strong> Your content must adhere to RuroWorld's Community Guidelines. We reserve the right to remove any content and suspend or terminate accounts that violate these terms without prior notice.
                             </li>
                         </ul>
                     </div>
@@ -53,7 +53,7 @@ export function CreatorAgreementDialog({ onAccept, onCancel }: CreatorAgreementD
                 <div className="flex items-center space-x-2 pt-4">
                     <Checkbox id="terms" checked={isChecked} onCheckedChange={(checked) => setIsChecked(checked as boolean)} />
                     <Label htmlFor="terms" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                        I have read and agree to these terms.
+                        I have read and agree to these terms and take full responsibility for the content I upload.
                     </Label>
                 </div>
                 <DialogFooter>

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from "next/image";
@@ -32,7 +33,7 @@ import { useUser } from "@/hooks/use-user";
 import { 
     likePost, 
     unlikePost, 
-    downloadFileWithWatermark, 
+    downloadOriginalFile, 
     deletePost, 
     convertTextPostToImage, 
     followUser, 
@@ -157,45 +158,73 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
     }
   };
   
-  const handleDownload = async (e: React.MouseEvent, toDevice: boolean = false) => {
+  const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
     toast({ title: 'Preparing download...' });
 
-    if (toDevice) {
-        if (!userData?.isPremium) {
-             toast({ title: "Premium feature", description: "You need to be a premium member to download to device.", variant: "destructive" });
-             return;
-        }
-        if ((post.type === 'long-video' || post.type === 'reel') && post.videoUrl) {
-            await downloadFileWithWatermark(post.videoUrl, `${post.authorUsername}_${post.id}.mp4`, post.authorUsername);
-        } else if (post.type === 'image' && post.imageUrl) {
-            await downloadFileWithWatermark(post.imageUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
-        } else if (post.type === 'text' && post.textContent) {
+    let urlToDownload: string | undefined;
+    let fileName: string;
+
+    switch(post.type) {
+        case 'reel':
+        case 'long-video':
+            urlToDownload = post.videoUrl;
+            fileName = `${post.authorUsername}_${post.id}.mp4`;
+            break;
+        case 'image':
+            urlToDownload = post.imageUrl;
+            fileName = `${post.authorUsername}_${post.id}.jpg`;
+            break;
+        case 'text':
+            fileName = `${post.authorUsername}_${post.id}.jpg`;
              try {
-                const dataUrl = await convertTextPostToImage(post);
-                await downloadFileWithWatermark(dataUrl, `${post.authorUsername}_${post.id}.jpg`, post.authorUsername);
+                urlToDownload = await convertTextPostToImage(post);
             } catch(error) {
-                toast({ title: 'Failed to download Shayari as image', variant: 'destructive'});
+                toast({ title: 'Failed to generate image from text', variant: 'destructive'});
+                return;
             }
-        }
-        return;
+            break;
+        default:
+            toast({ title: 'Download not supported for this post type', variant: 'destructive'});
+            return;
     }
 
-    // Save for offline logic (only for long videos)
-    if (post.type === 'long-video' && post.videoUrl) {
-        try {
-            await saveVideoForOffline(post);
-            setIsVideoDownloaded(true);
-            toast({ title: 'Video saved!', description: 'You can watch this video offline from your profile.' });
-        } catch (error) {
-            console.error(error);
-            toast({ title: 'Failed to save video', variant: 'destructive' });
-        }
+    if (urlToDownload) {
+        await downloadOriginalFile(urlToDownload, fileName);
+    }
+  };
+
+  const handleSaveOffline = async () => {
+    if (post.type !== 'long-video') {
+         toast({ title: 'Offline saving only available for long videos', variant: 'default' });
+         return;
+    }
+    toast({ title: 'Saving for Offline...' });
+    try {
+        await saveVideoForOffline(post);
+        setIsVideoDownloaded(true);
+        toast({ title: 'Video saved!', description: 'You can watch this video from your Downloads.' });
+    } catch (error) {
+        console.error(error);
+        toast({ title: 'Failed to save video', variant: 'destructive' });
+    }
+  };
+
+  const handleDownloadToDevice = async () => {
+    if (post.type !== 'long-video' || !post.videoUrl) return;
+     if (!userData?.isPremium) {
+        toast({ title: "Premium feature", description: "You need to be a premium member to download to device.", variant: "destructive" });
         return;
     }
-    
-    toast({ title: 'Offline saving only available for long videos', variant: 'default' });
+    toast({ title: "Starting download..."});
+    try {
+        await downloadOriginalFile(post.videoUrl, `${post.authorUsername}-${post.title || post.id}.mp4`);
+    } catch (error) {
+        console.error(error);
+        toast({ title: 'Failed to download video', variant: 'destructive' });
+    }
   };
+
 
   const handleCommentClick = () => {
     if(isDummyPost) return;
@@ -419,27 +448,25 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
             
             {!isOwner && <DropdownMenuSeparator />}
             
-            {post.type === 'long-video' && (
-                <DropdownMenuItem onSelect={(e) => handleDownload(e)} disabled={isVideoDownloaded}>
-                    <Download className="mr-2 h-4 w-4" />
-                    <span>{isVideoDownloaded ? 'Saved Offline' : 'Save for Offline'}</span>
-                </DropdownMenuItem>
-            )}
-
-            {userData?.isPremium && (post.type === 'long-video' || post.type === 'reel') && (
-                <DropdownMenuItem onSelect={(e) => handleDownload(e, true)}>
-                    <MonitorDown className="mr-2 h-4 w-4" />
-                    <span>Download to Device</span>
-                </DropdownMenuItem>
-            )}
-             
-             {(post.type === 'image' || post.type === 'text') && (
-                 <DropdownMenuItem onSelect={(e) => handleDownload(e, true)}>
+            {post.type === 'long-video' ? (
+                <>
+                    <DropdownMenuItem onSelect={handleSaveOffline} disabled={isVideoDownloaded}>
+                        <Download className="mr-2 h-4 w-4" />
+                        <span>{isVideoDownloaded ? 'Saved Offline' : 'Save for Offline'}</span>
+                    </DropdownMenuItem>
+                     {userData?.isPremium && (
+                        <DropdownMenuItem onSelect={handleDownloadToDevice}>
+                            <MonitorDown className="mr-2 h-4 w-4" />
+                            <span>Download to Device</span>
+                        </DropdownMenuItem>
+                    )}
+                </>
+            ) : (
+                 <DropdownMenuItem onSelect={(e) => handleDownload(e)}>
                     <Download className="mr-2 h-4 w-4" />
                     <span>Download</span>
                  </DropdownMenuItem>
-             )}
-
+            )}
 
             <DropdownMenuItem disabled={isDummyPost}>
               <Flag className="mr-2 h-4 w-4" />
