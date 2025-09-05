@@ -1,19 +1,20 @@
 
 'use client';
 
-import { useState, ChangeEvent, useRef } from 'react';
+import { useState, ChangeEvent, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Video, X, ArrowLeft } from 'lucide-react';
+import { Loader2, Video, X, ArrowLeft, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { uploadFile } from '@/lib/storage-service';
-import Image from 'next/image';
 import { CreatorAgreementDialog } from '@/components/creator-agreement-dialog';
+import { getUserByUsername, sendMessage } from '@/lib/firebase-actions';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/components/ui/dialog';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -22,16 +23,53 @@ const extractHashtags = (text: string): string[] => {
   return [...new Set(matches.map(tag => tag.substring(1)))];
 };
 
+const ReelsCreatorDialog = ({ onContinue, onCancel, isRedirecting }: { onContinue: () => void, onCancel: () => void, isRedirecting: boolean }) => (
+    <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onCancel()}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle className="flex items-center gap-2"><Star className="text-yellow-400" /> Become a Reels Creator!</DialogTitle>
+                <DialogDescription>
+                    To upload Reels, you need a "Reels Creator" badge. Subscribe for only ₹19 per month.
+                </DialogDescription>
+            </DialogHeader>
+            <p className="font-bold text-center text-4xl">₹19 <span className="text-lg font-normal text-muted-foreground">/ month</span></p>
+            <DialogFooter>
+                <Button variant="outline" onClick={onCancel}>Cancel</Button>
+                <Button onClick={onContinue} disabled={isRedirecting}>
+                    {isRedirecting ? <Loader2 className="animate-spin" /> : "Continue"}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+);
+
+
 export default function CreateReelPage() {
   const [caption, setCaption] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
-  const { user, userData } = useUser();
+  const { user, userData, loading: userLoading } = useUser();
   const router = useRouter();
   const videoInputRef = useRef<HTMLInputElement>(null);
-  const [showAgreement, setShowAgreement] = useState(true);
+  
+  const [showAgreement, setShowAgreement] = useState(false);
+  const [showCreatorPrompt, setShowCreatorPrompt] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  useEffect(() => {
+    if (userLoading) return;
+    if (!user) {
+        router.push('/login');
+        return;
+    }
+    if (userData && !userData.isCreator) {
+        setShowCreatorPrompt(true);
+    } else if (userData && userData.isCreator) {
+        setShowAgreement(true);
+    }
+  }, [user, userData, userLoading, router]);
 
   const handleVideoChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -56,7 +94,6 @@ export default function CreateReelPage() {
         }
 
         const aspectRatio = videoElement.videoWidth / videoElement.videoHeight;
-        // Allow for some tolerance, e.g., 9:16 is ~0.56. We can allow anything less than 1 (portrait).
         if (aspectRatio > 1.1) {
             toast({
                 title: "Invalid Aspect Ratio",
@@ -67,7 +104,6 @@ export default function CreateReelPage() {
             return;
         }
         
-        // If validation passes
         setVideoFile(file);
         setPreviewUrl(url);
       };
@@ -86,13 +122,9 @@ export default function CreateReelPage() {
 
     setIsPosting(true);
     try {
-      // 1. Upload video to Firebase Storage
       const videoPath = `posts/${user.uid}/reels/${Date.now()}_${videoFile.name}`;
       const videoUrl = await uploadFile(videoFile, videoPath);
 
-      // We won't generate a thumbnail for reels to keep it simple, 
-      // but in a real app you might generate one on the server.
-      
       const tags = extractHashtags(caption);
 
       await addDoc(collection(db, 'posts'), {
@@ -102,7 +134,7 @@ export default function CreateReelPage() {
         type: 'reel',
         textContent: caption,
         videoUrl: videoUrl,
-        imageUrl: null, // No separate thumbnail for now
+        imageUrl: null, 
         tags: tags,
         likes: {},
         likesCount: 0,
@@ -128,6 +160,49 @@ export default function CreateReelPage() {
     }
   };
 
+  const handleReelsCreatorPrompt = async () => {
+    if (!user) return;
+    setIsRedirecting(true);
+    try {
+        const adminUser = await getUserByUsername('ruroworld');
+        if (adminUser) {
+            const chatId = [user.uid, adminUser.uid].sort().join('_');
+            const messageText = "नमस्ते, मैं एक Reels Creator बनना चाहता हूँ और ₹19/माह की सदस्यता लेना चाहता हूँ।";
+            
+            await sendMessage({
+                chatId,
+                senderId: user.uid,
+                receiverId: adminUser.uid,
+                text: messageText,
+            });
+
+            toast({ title: "Redirecting to admin...", description: "Please complete the process in the chat." });
+            router.push(`/chat/${chatId}`);
+        } else {
+             toast({ title: "Admin user not found", variant: "destructive" });
+             setIsRedirecting(false);
+        }
+    } catch (error) {
+        toast({ title: "Could not start chat", variant: "destructive" });
+        setIsRedirecting(false);
+    }
+  };
+
+
+   if (userLoading) {
+    return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin h-8 w-8" /></div>
+  }
+
+  if (showCreatorPrompt) {
+    return (
+        <ReelsCreatorDialog
+            onContinue={handleReelsCreatorPrompt}
+            onCancel={() => router.back()}
+            isRedirecting={isRedirecting}
+        />
+    )
+  }
+
   if (showAgreement) {
       return (
           <CreatorAgreementDialog
@@ -135,6 +210,11 @@ export default function CreateReelPage() {
               onCancel={() => router.back()}
           />
       )
+  }
+  
+  if (!userData?.isCreator) {
+    // This view is shown while the useEffect logic decides where to redirect or what to show.
+    return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin h-8 w-8" /></div>;
   }
 
   return (
