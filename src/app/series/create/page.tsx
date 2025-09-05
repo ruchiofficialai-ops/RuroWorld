@@ -1,11 +1,12 @@
 
+
 'use client';
 
-import { useState, ChangeEvent, FormEvent } from 'react';
+import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { createSeries } from '@/lib/firebase-actions';
+import { createSeries, checkCreatorStatus } from '@/lib/firebase-actions';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,26 @@ export default function CreateSeriesPage() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [seriesType, setSeriesType] = useState<'long-video' | 'reel'>('long-video');
-    const [showAgreement, setShowAgreement] = useState(true);
+    const [showAgreement, setShowAgreement] = useState(false);
+    const [isCreator, setIsCreator] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+
+     useEffect(() => {
+        if (!user) return;
+        setIsLoading(true);
+        checkCreatorStatus(user.uid)
+            .then(() => setIsCreator(true))
+            .catch((error) => {
+                if (error.message.startsWith('redirect_to_chat:')) {
+                    const chatId = error.message.split(':')[1];
+                    router.push(chatId);
+                } else {
+                    toast({ title: "Verification Failed", description: "Could not verify your creator status.", variant: "destructive" });
+                    router.back();
+                }
+            })
+            .finally(() => setIsLoading(false));
+    }, [user, router, toast]);
 
     const handleCoverChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -49,15 +69,20 @@ export default function CreateSeriesPage() {
             return;
         }
 
+        setShowAgreement(true);
+    };
+
+    const handleAgreeAndSubmit = async () => {
+        setShowAgreement(false);
         setIsSubmitting(true);
         try {
             const newSeriesId = await createSeries({
                 title,
                 description,
-                coverImageFile: coverFile,
-                creatorId: user.uid,
-                creatorUsername: userData.username,
-                creatorPhotoURL: userData.photoURL || '',
+                coverImageFile: coverFile!,
+                creatorId: user!.uid,
+                creatorUsername: userData!.username,
+                creatorPhotoURL: userData!.photoURL || '',
                 seriesType: seriesType,
             });
 
@@ -77,13 +102,27 @@ export default function CreateSeriesPage() {
         } finally {
             setIsSubmitting(false);
         }
-    };
+    }
+    
+    if (isLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center h-screen">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                <p className="mt-2 text-muted-foreground">Verifying creator status...</p>
+            </div>
+        )
+    }
+
+    if (!isCreator) {
+        return null; // Redirect is handled in useEffect
+    }
+
 
     if (showAgreement) {
         return (
             <CreatorAgreementDialog
-                onAccept={() => setShowAgreement(false)}
-                onCancel={() => router.back()}
+                onAccept={handleAgreeAndSubmit}
+                onCancel={() => setShowAgreement(false)}
             />
         )
     }
