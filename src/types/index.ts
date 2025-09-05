@@ -26,6 +26,7 @@ export interface Post {
   likesCount: number;
   commentsCount: number;
   viewsCount?: number; // Added for tracking views on video posts
+  adsViewCount?: number; // For tracking ad views on long videos
   createdAt: Timestamp;
   style?: {
       backgroundColor: string;

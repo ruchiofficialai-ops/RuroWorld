@@ -1352,7 +1352,7 @@ export async function incrementVideoView(postId: string, userId: string, postTyp
 
         // Mark as viewed for this specific post
         transaction.set(viewershipRef, { viewedAt: serverTimestamp() });
-        transaction.update(postRef, { viewsCount: increment(1) });
+        transaction.update(postRef, { adsViewCount: increment(1) });
 
         // Handle monetization and aggregated view counts
         if (seriesId) {
@@ -1434,4 +1434,40 @@ export async function toggleSellerStatus(adminUserId: string, targetUserId: stri
             isSeller: !isCurrentlySeller
         });
     });
+}
+
+
+export async function checkCreatorStatus(userId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    const userSnap = await getDoc(userRef);
+
+    if (userSnap.exists() && userSnap.data().isCreator) {
+        return; // User is a creator, resolve successfully
+    }
+
+    // User is not a creator, initiate chat with admin
+    const adminUser = await getUserByUsername('ruroworld');
+    if (adminUser) {
+        const chatId = [userId, adminUser.uid].sort().join('_');
+        
+        // Check if a conversation has already been started
+        const chatRef = doc(db, 'chats', chatId);
+        const chatSnap = await getDoc(chatRef);
+
+        if (!chatSnap.exists() || chatSnap.data().messagesCount < 2) {
+             const messageText = `नमस्ते! RuroWorld पर एक क्रिएटर बनने के लिए, आपको ₹199 का वार्षिक क्रिएटर बैज खरीदना होगा। इससे आप लॉन्ग वीडियो और वेब सीरीज़ अपलोड कर पाएँगे। यह सदस्यता एक साल के लिए वैध होगी। अगर आप आगे बढ़ना चाहते हैं, तो कृपया 'Yes' लिखकर भेजें।`;
+
+            await sendMessage({
+                chatId,
+                senderId: 'system', // Or adminUser.uid
+                receiverId: userId,
+                text: messageText,
+                isSystemMessage: true
+            });
+        }
+        // Throw a special error to signal a redirect
+        throw new Error(`redirect_to_chat:/chat/${chatId}`);
+    } else {
+        throw new Error('Could not verify creator status.');
+    }
 }

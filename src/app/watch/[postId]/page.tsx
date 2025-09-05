@@ -260,7 +260,7 @@ export default function WatchPage() {
                         </div>
                     )}
                     <h1 className="text-2xl font-bold mt-4">{post.title}</h1>
-                    <p className="text-sm text-muted-foreground">{post.viewsCount || 0} views</p>
+                    <p className="text-sm text-muted-foreground">{post.adsViewCount || 0} Ad Views</p>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-4 gap-4">
                         <div className="flex items-center gap-3">
                             <Link href={`/profile/${post.authorId}`}>
