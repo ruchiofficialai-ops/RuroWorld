@@ -1148,6 +1148,7 @@ export async function createSeries(params: CreateSeriesParams): Promise<string> 
         creatorUsername,
         creatorPhotoURL,
         episodesCount: 0,
+        tags: [],
         createdAt: serverTimestamp() as Timestamp,
         updatedAt: serverTimestamp() as Timestamp,
     };
@@ -1433,32 +1434,4 @@ export async function toggleSellerStatus(adminUserId: string, targetUserId: stri
             isSeller: !isCurrentlySeller
         });
     });
-}
-
-export async function checkCreatorStatus(userId: string): Promise<boolean> {
-    const userRef = doc(db, 'users', userId);
-    const userSnap = await getDoc(userRef);
-
-    if (userSnap.exists() && userSnap.data().isCreator) {
-        return true;
-    }
-
-    // If user is not a creator, send them to admin chat
-    const admin = await getUserByUsername('ruroworld');
-    if (admin) {
-        const chatId = [userId, admin.uid].sort().join('_');
-        const autoMessage = "नमस्ते! RuroWorld पर एक क्रिएटर बनने के लिए, आपको ₹199 का वार्षिक क्रिएटर बैज खरीदना होगा। इससे आप लॉन्ग वीडियो और वेब सीरीज़ अपलोड कर पाएँगे। यह सदस्यता एक साल के लिए वैध होगी। अगर आप आगे बढ़ना चाहते हैं, तो कृपया 'Yes' लिखकर भेजें।";
-
-        await sendMessage({
-            chatId: chatId,
-            senderId: admin.uid,
-            receiverId: userId,
-            text: autoMessage,
-        });
-
-        // This will be caught on the client to redirect
-        throw new Error(`redirect_to_chat:/chat/${chatId}`);
-    }
-
-    throw new Error('Could not verify creator status.');
 }

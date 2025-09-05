@@ -16,7 +16,6 @@ import { uploadFile } from '@/lib/storage-service';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CreatorAgreementDialog } from '@/components/creator-agreement-dialog';
-import { checkCreatorStatus } from '@/lib/firebase-actions';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -35,31 +34,27 @@ export default function CreateLongVideoPostPage() {
   
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
-  const { user, userData } = useUser();
+  const { user, userData, loading: userLoading } = useUser();
   const router = useRouter();
   
   const videoInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [showAgreement, setShowAgreement] = useState(false);
-  const [isCreator, setIsCreator] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
-   useEffect(() => {
-    if (!user) return;
-    setIsLoading(true);
-    checkCreatorStatus(user.uid)
-      .then(() => setIsCreator(true))
-      .catch((error) => {
-        if (error.message.startsWith('redirect_to_chat:')) {
-          const chatId = error.message.split(':')[1];
-          router.push(chatId);
-        } else {
-          toast({ title: "Verification Failed", description: "Could not verify your creator status.", variant: "destructive" });
-          router.back();
-        }
-      })
-      .finally(() => setIsLoading(false));
-  }, [user, router, toast]);
+  useEffect(() => {
+    if (userLoading) return;
+    if (!user) {
+        router.push('/login');
+        return;
+    }
+    if (userData && !userData.isCreator) {
+      toast({
+        title: "Creator Access Required",
+        description: "Redirecting you to the creator sign-up page.",
+      });
+      router.push('/settings/become-creator');
+    }
+  }, [user, userData, userLoading, router, toast]);
 
   const handleVideoChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -131,7 +126,7 @@ export default function CreateLongVideoPostPage() {
     }
   };
 
-  if (isLoading) {
+  if (userLoading || !userData || !userData.isCreator) {
     return (
         <div className="flex flex-col items-center justify-center h-screen">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -139,11 +134,6 @@ export default function CreateLongVideoPostPage() {
         </div>
     )
   }
-
-  if (!isCreator) {
-    return null; // Redirect is handled in useEffect
-  }
-
 
   if (showAgreement) {
     return (
@@ -232,3 +222,8 @@ export default function CreateLongVideoPostPage() {
               {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Post to RuroWorld'}
             </Button>
           </div>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
