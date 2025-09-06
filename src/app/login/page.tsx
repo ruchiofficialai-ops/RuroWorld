@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useCallback, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, getRedirectResult, type User as FirebaseUser, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, getRedirectResult, type User as FirebaseUser, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -109,22 +109,6 @@ export default function LoginPage() {
         setAuthLoading(false);
     }
   };
-
-  const handleFacebookSignIn = async () => {
-    setAuthLoading(true);
-    const provider = new FacebookAuthProvider();
-    try {
-        const result = await signInWithPopup(auth, provider);
-        await handleAuthSuccess(result.user);
-    } catch (error: any) {
-        if (error.code === 'auth/account-exists-with-different-credential') {
-             toast({ title: 'Sign-in Failed', description: 'An account already exists with the same email address but different sign-in credentials. Please use your original sign-in method.', variant: 'destructive' });
-        } else if (error.code !== 'auth/popup-closed-by-user') {
-            toast({ title: 'Sign-in Failed', description: 'Could not sign in with Facebook.', variant: 'destructive' });
-        }
-        setAuthLoading(false);
-    }
-  };
   
   const handleEmailPasswordAuth = async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -219,15 +203,6 @@ export default function LoginPage() {
               >
                  Sign in with Google
               </Button>
-               <Button
-                onClick={handleFacebookSignIn}
-                variant="outline"
-                className="w-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
-                size="lg"
-                disabled={authLoading}
-              >
-                 Sign in with Facebook
-              </Button>
           </div>
 
           {!isSwitching && (
@@ -247,4 +222,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
