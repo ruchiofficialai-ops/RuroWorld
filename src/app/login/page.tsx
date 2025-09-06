@@ -1,9 +1,10 @@
 
+
 'use client';
 
 import { useEffect, useState, useCallback, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup, getRedirectResult, type User as FirebaseUser, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, getRedirectResult, type User as FirebaseUser, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
@@ -91,7 +92,7 @@ export default function LoginPage() {
         }
       })
       .catch((error) => {
-        console.error('Error during Google sign-in redirect:', error);
+        console.error('Error during social sign-in redirect:', error);
       });
   }, [handleAuthSuccess]);
 
@@ -104,6 +105,22 @@ export default function LoginPage() {
     } catch (error: any) {
         if (error.code !== 'auth/popup-closed-by-user') {
             toast({ title: 'Sign-in Failed', description: 'Could not sign in with Google.', variant: 'destructive' });
+        }
+        setAuthLoading(false);
+    }
+  };
+
+  const handleFacebookSignIn = async () => {
+    setAuthLoading(true);
+    const provider = new FacebookAuthProvider();
+    try {
+        const result = await signInWithPopup(auth, provider);
+        await handleAuthSuccess(result.user);
+    } catch (error: any) {
+        if (error.code === 'auth/account-exists-with-different-credential') {
+             toast({ title: 'Sign-in Failed', description: 'An account already exists with the same email address but different sign-in credentials. Please use your original sign-in method.', variant: 'destructive' });
+        } else if (error.code !== 'auth/popup-closed-by-user') {
+            toast({ title: 'Sign-in Failed', description: 'Could not sign in with Facebook.', variant: 'destructive' });
         }
         setAuthLoading(false);
     }
@@ -191,16 +208,27 @@ export default function LoginPage() {
             <span className="mx-4 text-xs text-muted-foreground">OR</span>
             <Separator className="flex-1" />
           </div>
-
-          <Button
-            onClick={handleGoogleSignIn}
-            variant="outline"
-            className="w-full"
-            size="lg"
-            disabled={authLoading}
-          >
-             Sign in with Google
-          </Button>
+          
+          <div className="space-y-3">
+             <Button
+                onClick={handleGoogleSignIn}
+                variant="outline"
+                className="w-full"
+                size="lg"
+                disabled={authLoading}
+              >
+                 Sign in with Google
+              </Button>
+               <Button
+                onClick={handleFacebookSignIn}
+                variant="outline"
+                className="w-full bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
+                size="lg"
+                disabled={authLoading}
+              >
+                 Sign in with Facebook
+              </Button>
+          </div>
 
           {!isSwitching && (
              <div className="mt-6 text-center text-sm">
@@ -219,3 +247,4 @@ export default function LoginPage() {
     </main>
   );
 }
+
