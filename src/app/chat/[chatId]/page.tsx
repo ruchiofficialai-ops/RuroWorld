@@ -23,48 +23,39 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { uploadFile } from "@/lib/storage-service";
 import Link from 'next/link';
 import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
+import { PostCard } from "@/components/post-card";
 
 const SharedPostBubble = ({ post }: { post: Post }) => {
-     let linkHref = `/post/${post.id}`;
-     let Icon = ImageIcon;
+    let linkHref = `/post/${post.id}`;
+    if (post.type === 'long-video') linkHref = `/watch/${post.id}`;
+    else if (post.type === 'reel') linkHref = `/reels`;
 
-    switch (post.type) {
-        case 'long-video':
-            linkHref = `/watch/${post.id}`;
-            Icon = VideoIcon;
-            break;
-        case 'reel':
-            linkHref = `/reels`; // Or a dedicated reel view
-            Icon = VideoIcon;
-            break;
-        case 'text':
-             linkHref = `/post/${post.id}`;
-             Icon = TextIcon; 
-            break;
-        default:
-             linkHref = `/post/${post.id}`;
-    }
-
-    return (
-        <Link href={linkHref} className="block w-full max-w-sm rounded-lg overflow-hidden border bg-card text-card-foreground shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-3 p-3">
-                <div className="relative w-20 h-20 flex-shrink-0 bg-muted rounded-md overflow-hidden">
-                    {post.imageUrl ? (
-                        <Image src={post.imageUrl} alt={post.title || 'Shared Post'} fill className="object-cover" />
-                    ) : (
-                        <div className="flex items-center justify-center h-full">
-                           <Icon className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                    )}
-                </div>
-                <div className="flex-1 overflow-hidden">
-                    <p className="font-bold truncate">{post.title || 'Shared Post'}</p>
-                    <p className="text-sm text-muted-foreground truncate">{post.textContent?.substring(0, 50) || `from @${post.authorUsername}`}</p>
+    const MiniPostCard = () => (
+        <div className="w-full max-w-sm rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg hover:shadow-xl transition-shadow duration-300 transform hover:-translate-y-1">
+             <div className="p-3 flex items-center gap-3 border-b">
+                <Avatar className="h-8 w-8">
+                    <AvatarImage src={post.authorAvatarUrl || undefined} />
+                    <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <p className="text-sm font-bold">{post.authorUsername}</p>
+                    <p className="text-xs text-muted-foreground">{post.type === 'long-video' ? 'Video' : 'Post'}</p>
                 </div>
             </div>
-        </Link>
-    )
+            <div className="p-3 bg-muted/50">
+                 <p className="text-sm font-semibold truncate">{post.title || post.textContent || 'Check out this post!'}</p>
+            </div>
+            <div className="p-3">
+                <Link href={linkHref}>
+                    <Button className="w-full">View Post</Button>
+                </Link>
+            </div>
+        </div>
+    );
+
+    return <MiniPostCard />;
 }
+
 
 const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' | 'audio' }) => {
     if (type === 'audio') {
@@ -104,8 +95,8 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
 
     if (message.sharedPost) {
         return (
-             <div className={cn("flex w-full", isOwnMessage ? "justify-end" : "justify-start")}>
-                <div className="p-2 bg-transparent">
+             <div className={cn("flex w-full my-2", isOwnMessage ? "justify-end" : "justify-start")}>
+                <div className="p-2 bg-transparent max-w-sm">
                      <SharedPostBubble post={message.sharedPost} />
                 </div>
             </div>

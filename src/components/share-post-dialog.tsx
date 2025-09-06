@@ -64,6 +64,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                 textContent: post.textContent || null,
                 imageUrl: post.imageUrl || null,
                 authorUsername: post.authorUsername || null,
+                authorAvatarUrl: post.authorAvatarUrl || null,
             };
 
             const sendPromises = selectedUsers.map(receiverId => {
