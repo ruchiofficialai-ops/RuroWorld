@@ -88,6 +88,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const [isFollowing, setIsFollowing] = useState<boolean | null>(null);
   const [isSaved, setIsSaved] = useState(false);
   const [showParticleBurst, setShowParticleBurst] = useState(false);
+  const [showLikeHeart, setShowLikeHeart] = useState(false);
 
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
@@ -176,7 +177,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   }, [post?.id, user, isDummyPost]);
   
 
-  const handleLikeClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleLikeClick = async (event?: React.MouseEvent<HTMLButtonElement>) => {
     if (!user || !post || isDummyPost) return;
     
     if (!isLiked) {
@@ -353,6 +354,13 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
             toast({ title: "Action failed", variant: "destructive" });
         }
     };
+    
+    const handleDoubleClickLike = () => {
+        if (!user || isDummyPost || isLiked) return;
+        handleLikeClick();
+        setShowLikeHeart(true);
+        setTimeout(() => setShowLikeHeart(false), 1000);
+    }
 
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
@@ -369,82 +377,89 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   } : {};
 
   const PostContent = () => (
-     <CardContent className="p-0 relative">
-      <div className="cinematic-card-bg">
-        <div className="particles"></div>
-        <div className="holographic-shine"></div>
-         {showParticleBurst && (
-            <div className="particle-burst">
-              {Array.from({ length: 15 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="particle"
-                  style={{
-                    '--x': `${(Math.random() - 0.5) * 200}px`,
-                    '--y': `${(Math.random() - 0.5) * 200}px`,
-                    'animationDelay': `${Math.random() * 0.2}s`,
-                  } as React.CSSProperties}
-                />
-              ))}
-            </div>
-          )}
-      </div>
-      <div className="relative z-10">
-          {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
-          {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
-          {post.type === "image" && post.imageUrl && (
-             <Link href={`/post/${post.id}`} prefetch={true}>
-              <div className="relative aspect-square w-full">
-                <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
-              </div>
-            </Link>
-          )}
-           {post.type === "long-video" && (
-             <div className="relative aspect-video w-full bg-black">
-                {post.imageUrl ? (
-                     <Link href={`/watch/${post.id}`} prefetch={true}>
-                        <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <Play className="h-16 w-16 text-white/80" />
-                        </div>
-                     </Link>
-                ) : (
-                    <div className="h-full w-full bg-muted flex items-center justify-center">
-                         <p>Video not available</p>
-                    </div>
-                )}
-            </div>
-          )}
-           {post.type === 'reel' && (
-             <Link href={`/reels`} prefetch={true}>
-              <div className="relative aspect-square w-full">
-                {post.videoUrl ? (
-                    <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
-                ) : post.imageUrl ? (
-                  <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />
-                ) : null}
-                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                  <Play className="h-12 w-12 text-white/80" />
+     <div className="relative" onDoubleClick={handleDoubleClickLike}>
+        <CardContent className="p-0 relative">
+          <div className="cinematic-card-bg">
+            <div className="particles"></div>
+            <div className="holographic-shine"></div>
+             {showParticleBurst && (
+                <div className="particle-burst">
+                  {Array.from({ length: 15 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="particle"
+                      style={{
+                        '--x': `${(Math.random() - 0.5) * 200}px`,
+                        '--y': `${(Math.random() - 0.5) * 200}px`,
+                        'animationDelay': `${Math.random() * 0.2}s`,
+                      } as React.CSSProperties}
+                    />
+                  ))}
                 </div>
-              </div>
-             </Link>
-           )}
-          {hasTextContent && (
-            <div 
-              className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
-              style={textPostStyle}
-            >
-               <p className={cn(
-                   'whitespace-pre-wrap', 
-                   isDetailedView ? 'text-base' : 'line-clamp-5',
-                   post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
-                )}>
-                {post.textContent && <MentionedText text={post.textContent} />}
-              </p>
+              )}
+          </div>
+          <div className="relative z-10">
+              {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
+              {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
+              {post.type === "image" && post.imageUrl && (
+                 <Link href={`/post/${post.id}`} prefetch={true}>
+                  <div className="relative aspect-square w-full">
+                    <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
+                  </div>
+                </Link>
+              )}
+               {post.type === "long-video" && (
+                 <div className="relative aspect-video w-full bg-black">
+                    {post.imageUrl ? (
+                         <Link href={`/watch/${post.id}`} prefetch={true}>
+                            <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <Play className="h-16 w-16 text-white/80" />
+                            </div>
+                         </Link>
+                    ) : (
+                        <div className="h-full w-full bg-muted flex items-center justify-center">
+                             <p>Video not available</p>
+                        </div>
+                    )}
+                </div>
+              )}
+               {post.type === 'reel' && (
+                 <Link href={`/reels`} prefetch={true}>
+                  <div className="relative aspect-square w-full">
+                    {post.videoUrl ? (
+                        <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
+                    ) : post.imageUrl ? (
+                      <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />
+                    ) : null}
+                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                      <Play className="h-12 w-12 text-white/80" />
+                    </div>
+                  </div>
+                 </Link>
+               )}
+              {hasTextContent && (
+                <div 
+                  className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
+                  style={textPostStyle}
+                >
+                   <p className={cn(
+                       'whitespace-pre-wrap', 
+                       isDetailedView ? 'text-base' : 'line-clamp-5',
+                       post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
+                    )}>
+                    {post.textContent && <MentionedText text={post.textContent} />}
+                  </p>
+                </div>
+              )}
+          </div>
+        </CardContent>
+         {showLikeHeart && (
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20">
+                <Heart className="w-24 h-24 text-white fill-white drop-shadow-lg like-heart-animation" />
             </div>
-          )}
-      </div>
-    </CardContent>
+        )}
+    </div>
   )
 
 
