@@ -141,7 +141,7 @@ export const CommentSection = ({ postId, collectionType = 'posts' }: { postId: s
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const q = query(collection(db, collectionType, postId, 'comments'), where('parentId', '==', null), orderBy('createdAt', 'desc'));
+        const q = query(collection(db, collectionType, postId, 'comments'), where('parentId', '==', null));
         
         const unsubscribe = onSnapshot(q, async (querySnapshot) => {
             setLoading(true);
@@ -156,6 +156,14 @@ export const CommentSection = ({ postId, collectionType = 'posts' }: { postId: s
                     } as CommentType;
                 })
             );
+            
+            // Sort comments by creation date on the client side
+            commentsData.sort((a, b) => {
+                const timeA = a.createdAt?.toMillis() || 0;
+                const timeB = b.createdAt?.toMillis() || 0;
+                return timeB - timeA;
+            });
+            
             setComments(commentsData);
             setLoading(false);
         });
