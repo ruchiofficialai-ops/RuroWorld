@@ -131,6 +131,12 @@
   .perspective-container {
     perspective: 1000px;
   }
+  .group:hover .card-3d-effect {
+    transform: rotateY(-5deg) rotateX(10deg);
+  }
+  .card-3d-effect {
+    transition: transform 0.4s ease-out;
+  }
 
   .cinematic-card-bg {
     position: absolute;
@@ -212,6 +218,15 @@
     width: 100%;
     height: 100%;
     color: hsl(var(--accent));
+  }
+
+  .flying-heart {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    opacity: 0;
+    animation: fly-up-and-fade 5s ease-out forwards;
+    transform-origin: bottom;
   }
 }
 
@@ -408,4 +423,18 @@
 
 .like-heart-animation {
     animation: like-heart-pop 1s ease-out forwards;
+}
+
+@keyframes fly-up-and-fade {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-150px) scale(1.5) rotate(var(--rotation));
+    opacity: 0;
+  }
 }
