@@ -126,6 +126,60 @@
     opacity: 0.5;
     animation: bubble-rise 25s infinite ease-in;
   }
+
+  /* 3D Card Effects */
+  .perspective-container {
+    perspective: 1000px;
+  }
+
+  .cinematic-card-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+    border-radius: var(--radius);
+  }
+
+  .cinematic-card-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(-45deg, hsl(var(--primary)/0.3), hsl(var(--accent)/0.3), hsl(var(--secondary)/0.3), hsl(var(--primary)/0.3));
+    background-size: 400% 400%;
+    animation: gradientBG 20s ease infinite;
+    z-index: 1;
+  }
+  
+  .particles {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(hsl(var(--primary-foreground)/0.1) 1px, transparent 1px),
+      radial-gradient(hsl(var(--primary-foreground)/0.1) 1px, transparent 1px);
+    background-position: 0 0, 25px 25px;
+    background-size: 50px 50px;
+    animation: particle-move 60s linear infinite;
+    z-index: 2;
+  }
+
+  .holographic-shine {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 200%;
+    height: 100%;
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      hsl(var(--primary-foreground) / 0.15) 50%,
+      transparent 75%
+    );
+    transform: skewX(-25deg);
+    animation: holographic-sweep 5s infinite;
+    z-index: 3;
+  }
 }
 
 @layer utilities {
@@ -280,4 +334,12 @@
 }
 .animate-lol-blink { animation: lol-blink 1.2s ease-in-out infinite; }
 
-    
+/* Cinematic Card Animations */
+@keyframes particle-move {
+  from { background-position: 0 0, 25px 25px; }
+  to { background-position: -50px -50px, -25px -25px; }
+}
+@keyframes holographic-sweep {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}

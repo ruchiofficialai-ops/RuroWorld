@@ -62,7 +62,7 @@ const MentionedText = ({ text }: { text: string }) => {
         <>
             {parts.map((part, i) =>
                 part.startsWith('@') ? (
-                    <Link key={i} href={`/profile/${part.substring(1)}`} className="text-primary font-semibold hover:underline">
+                    <Link key={i} href={`/profile/${part.substring(1)}`} className="text-primary font-semibold hover:underline" prefetch={true}>
                         {part}
                     </Link>
                 ) : (
@@ -92,6 +92,45 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
   const isOwner = user?.uid === post.authorId;
   const isPinned = userData?.pinnedPostId === post.id;
+  
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const rotateY = (x - rect.width / 2) / (rect.width / 2) * -5; // Rotate up to 5 degrees
+      const rotateX = (y - rect.height / 2) / (rect.height / 2) * 5; // Rotate up to 5 degrees
+
+      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      
+      const glare = card.querySelector('.holographic-shine') as HTMLElement;
+      if (glare) {
+          glare.style.background = `radial-gradient(circle at ${x}px ${y}px, hsla(0,0%,100%,0.2) 0%, transparent 50%)`;
+      }
+    };
+    
+    const handleMouseLeave = () => {
+        card.style.transform = `rotateX(0) rotateY(0)`;
+        const glare = card.querySelector('.holographic-shine') as HTMLElement;
+        if (glare) {
+           glare.style.background = ''; // Reset gradient
+        }
+    }
+    
+    card.addEventListener('mousemove', handleMouseMove);
+    card.addEventListener('mouseleave', handleMouseLeave);
+    
+    return () => {
+        card.removeEventListener('mousemove', handleMouseMove);
+        card.removeEventListener('mouseleave', handleMouseLeave);
+    }
+  }, []);
 
   useEffect(() => {
     if (!user || isDummyPost || isOwner) {
@@ -331,192 +370,202 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
       backgroundColor: post.style.backgroundColor, 
       color: post.style.textColor 
   } : {};
+  
+  const backgroundStyle = post.shayariCategory === 'sad' ? 'rain' : (post.type === 'reel' || post.type === 'long-video') ? 'neon-pulse' : 'default';
 
   const PostContent = () => (
      <CardContent className="p-0 relative">
-      {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
-      {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
-      {post.type === "image" && post.imageUrl && (
-         <Link href={`/post/${post.id}`}>
-          <div className="relative aspect-square w-full">
-            <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
-          </div>
-        </Link>
-      )}
-       {post.type === "long-video" && (
-         <div className="relative aspect-video w-full bg-black">
-            {post.imageUrl ? (
-                 <Link href={`/watch/${post.id}`}>
-                    <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <Play className="h-16 w-16 text-white/80" />
+      <div className="cinematic-card-bg">
+        <div className="particles"></div>
+        <div className="holographic-shine"></div>
+      </div>
+      <div className="relative z-10">
+          {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
+          {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
+          {post.type === "image" && post.imageUrl && (
+             <Link href={`/post/${post.id}`} prefetch={true}>
+              <div className="relative aspect-square w-full">
+                <Image src={post.imageUrl} alt="Post image" fill className="object-cover" data-ai-hint={post.aiHint} />
+              </div>
+            </Link>
+          )}
+           {post.type === "long-video" && (
+             <div className="relative aspect-video w-full bg-black">
+                {post.imageUrl ? (
+                     <Link href={`/watch/${post.id}`} prefetch={true}>
+                        <Image src={post.imageUrl} alt={post.title || "Video thumbnail"} fill className="object-cover brightness-75" />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <Play className="h-16 w-16 text-white/80" />
+                        </div>
+                     </Link>
+                ) : (
+                    <div className="h-full w-full bg-muted flex items-center justify-center">
+                         <p>Video not available</p>
                     </div>
-                 </Link>
-            ) : (
-                <div className="h-full w-full bg-muted flex items-center justify-center">
-                     <p>Video not available</p>
-                </div>
-            )}
-        </div>
-      )}
-       {post.type === 'reel' && (
-         <Link href={`/reels`}>
-          <div className="relative aspect-square w-full">
-            {post.videoUrl ? (
-                <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
-            ) : post.imageUrl ? (
-              <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />
-            ) : null}
-            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-              <Play className="h-12 w-12 text-white/80" />
+                )}
             </div>
-          </div>
-         </Link>
-       )}
-      {hasTextContent && (
-        <div 
-          className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
-          style={textPostStyle}
-        >
-           <p className={cn(
-               'whitespace-pre-wrap', 
-               isDetailedView ? 'text-base' : 'line-clamp-5',
-               post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
-            )}>
-            {post.textContent && <MentionedText text={post.textContent} />}
-          </p>
-        </div>
-      )}
+          )}
+           {post.type === 'reel' && (
+             <Link href={`/reels`} prefetch={true}>
+              <div className="relative aspect-square w-full">
+                {post.videoUrl ? (
+                    <video src={post.videoUrl} className="h-full w-full object-cover" muted loop autoPlay playsInline/>
+                ) : post.imageUrl ? (
+                  <Image src={post.imageUrl} alt="Reel thumbnail" fill className="object-cover" data-ai-hint={post.aiHint} />
+                ) : null}
+                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                  <Play className="h-12 w-12 text-white/80" />
+                </div>
+              </div>
+             </Link>
+           )}
+          {hasTextContent && (
+            <div 
+              className={cn('p-4', post.type === 'text' ? 'min-h-[200px] flex items-center justify-center text-center' : '')}
+              style={textPostStyle}
+            >
+               <p className={cn(
+                   'whitespace-pre-wrap', 
+                   isDetailedView ? 'text-base' : 'line-clamp-5',
+                   post.type === 'text' ? 'text-lg sm:text-xl font-headline' : 'text-sm'
+                )}>
+                {post.textContent && <MentionedText text={post.textContent} />}
+              </p>
+            </div>
+          )}
+      </div>
     </CardContent>
   )
 
 
   return (
     <>
-    <Card className={cn("glass-card", className)}>
-      
-      <CardHeader className={cn("flex flex-row items-center gap-3 p-3")}>
-        <Link href={`/profile/${post.authorId}`} className="flex-shrink-0">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
-            <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
-        </Link>
-        <div className="flex-1">
-          <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5">
-            <p className="font-bold text-sm hover:underline">{post.authorUsername}</p>
-             <VerifiedTick user={post} />
-          </Link>
-          <p className="text-xs text-muted-foreground">{createdAt}</p>
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreHorizontal className="h-5 w-5" />
-              <span className="sr-only">More options</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {isOwner ? (
-                <>
-                    <DropdownMenuItem onSelect={handleTogglePin} disabled={post.isArchived}>
-                        <Pin className="mr-2 h-4 w-4" />
-                        <span>{isPinned ? "Unpin from profile" : "Pin to profile"}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleEdit}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        <span>Edit</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleToggleArchive}>
-                        {post.isArchived ? <ArchiveRestore className="mr-2 h-4 w-4" /> : <Archive className="mr-2 h-4 w-4" />}
-                        <span>{post.isArchived ? "Show on profile" : "Archive"}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="text-destructive">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        <span>Delete Post</span>
-                    </DropdownMenuItem>
-                </>
-            ) : (
-                 isFollowing !== null && (
-                    <DropdownMenuItem onSelect={handleFollowToggle}>
-                        {isFollowing ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                        <span>{isFollowing ? `Unfollow @${post.authorUsername}`: `Follow @${post.authorUsername}`}</span>
-                    </DropdownMenuItem>
-                 )
-            )}
-            
-            {!isOwner && <DropdownMenuSeparator />}
-            
-            {post.type === 'long-video' ? (
-                <>
-                    <DropdownMenuItem onSelect={handleSaveOffline} disabled={isVideoDownloaded}>
-                        <Download className="mr-2 h-4 w-4" />
-                        <span>{isVideoDownloaded ? 'Saved Offline' : 'Save for Offline'}</span>
-                    </DropdownMenuItem>
-                     {userData?.isPremium && (
-                        <DropdownMenuItem onSelect={handleDownloadToDevice}>
-                            <MonitorDown className="mr-2 h-4 w-4" />
-                            <span>Download to Device</span>
+    <div className="perspective-container group">
+        <Card ref={cardRef} className={cn("glass-card relative overflow-hidden transition-transform duration-300 ease-out will-change-transform", className)} style={{ transformStyle: "preserve-3d" }}>
+          
+          <CardHeader className={cn("flex flex-row items-center gap-3 p-3 relative z-10")}>
+            <Link href={`/profile/${post.authorId}`} className="flex-shrink-0" prefetch={true}>
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={post.authorAvatarUrl || undefined} alt={post.authorUsername} data-ai-hint="portrait person" />
+                <AvatarFallback>{post.authorUsername.charAt(0).toUpperCase()}</AvatarFallback>
+              </Avatar>
+            </Link>
+            <div className="flex-1">
+              <Link href={`/profile/${post.authorId}`} className="flex items-center gap-1.5" prefetch={true}>
+                <p className="font-bold text-sm hover:underline">{post.authorUsername}</p>
+                 <VerifiedTick user={post} />
+              </Link>
+              <p className="text-xs text-muted-foreground">{createdAt}</p>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreHorizontal className="h-5 w-5" />
+                  <span className="sr-only">More options</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {isOwner ? (
+                    <>
+                        <DropdownMenuItem onSelect={handleTogglePin} disabled={post.isArchived}>
+                            <Pin className="mr-2 h-4 w-4" />
+                            <span>{isPinned ? "Unpin from profile" : "Pin to profile"}</span>
                         </DropdownMenuItem>
-                    )}
-                </>
-            ) : (
-                 <DropdownMenuItem onSelect={(e) => handleDownload(e)}>
-                    <Download className="mr-2 h-4 w-4" />
-                    <span>Download</span>
-                 </DropdownMenuItem>
-            )}
-
-            <DropdownMenuItem disabled={isDummyPost}>
-              <Flag className="mr-2 h-4 w-4" />
-              <span>Report</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </CardHeader>
-      
-      <PostContent />
-
-      <CardFooter className={cn("flex flex-col items-start gap-2 p-3")}>
-        <div className="flex w-full items-center gap-1">
-            <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} disabled={isDummyPost}>
-              <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick} disabled={isDummyPost}>
-              <MessageCircle className="h-6 w-6" />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Share post" onClick={handleShareClick} disabled={isDummyPost}>
-              <Send className="h-6 w-6" />
-            </Button>
-            <div className="flex-1"></div>
-            <Button variant="ghost" size="icon" aria-label="Save post" onClick={handleSaveClick} disabled={isDummyPost}>
-                <Bookmark className={cn("h-6 w-6", isSaved && "fill-foreground text-foreground")} />
-            </Button>
-        </div>
-        
-        <div className="px-2 w-full">
-            <p className="text-sm font-semibold">
-              {likesCount.toLocaleString()} likes
-            </p>
-             {hasTextContent && !isDetailedView && (
-                <p className="text-sm mt-1 line-clamp-2">
-                    <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1">
-                        {post.authorUsername}
-                    </Link>
-                    <span className="ml-2 whitespace-pre-wrap">{post.textContent && <MentionedText text={post.textContent} />}</span>
+                        <DropdownMenuItem onSelect={handleEdit}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            <span>Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handleToggleArchive}>
+                            {post.isArchived ? <ArchiveRestore className="mr-2 h-4 w-4" /> : <Archive className="mr-2 h-4 w-4" />}
+                            <span>{post.isArchived ? "Show on profile" : "Archive"}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => setIsDeleteDialogOpen(true)} className="text-destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            <span>Delete Post</span>
+                        </DropdownMenuItem>
+                    </>
+                ) : (
+                     isFollowing !== null && (
+                        <DropdownMenuItem onSelect={handleFollowToggle}>
+                            {isFollowing ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                            <span>{isFollowing ? `Unfollow @${post.authorUsername}`: `Follow @${post.authorUsername}`}</span>
+                        </DropdownMenuItem>
+                     )
+                )}
+                
+                {!isOwner && <DropdownMenuSeparator />}
+                
+                {post.type === 'long-video' ? (
+                    <>
+                        <DropdownMenuItem onSelect={handleSaveOffline} disabled={isVideoDownloaded}>
+                            <Download className="mr-2 h-4 w-4" />
+                            <span>{isVideoDownloaded ? 'Saved Offline' : 'Save for Offline'}</span>
+                        </DropdownMenuItem>
+                         {userData?.isPremium && (
+                            <DropdownMenuItem onSelect={handleDownloadToDevice}>
+                                <MonitorDown className="mr-2 h-4 w-4" />
+                                <span>Download to Device</span>
+                            </DropdownMenuItem>
+                        )}
+                    </>
+                ) : (
+                     <DropdownMenuItem onSelect={(e) => handleDownload(e)}>
+                        <Download className="mr-2 h-4 w-4" />
+                        <span>Download</span>
+                     </DropdownMenuItem>
+                )}
+    
+                <DropdownMenuItem disabled={isDummyPost}>
+                  <Flag className="mr-2 h-4 w-4" />
+                  <span>Report</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </CardHeader>
+          
+          <PostContent />
+    
+          <CardFooter className={cn("flex flex-col items-start gap-2 p-3 relative z-10")}>
+            <div className="flex w-full items-center gap-1">
+                <Button variant="ghost" size="icon" aria-label="Like post" onClick={handleLikeClick} disabled={isDummyPost}>
+                  <Heart className={cn("h-6 w-6", isLiked && "fill-destructive text-destructive")} />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Comment on post" onClick={handleCommentClick} disabled={isDummyPost}>
+                  <MessageCircle className="h-6 w-6" />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Share post" onClick={handleShareClick} disabled={isDummyPost}>
+                  <Send className="h-6 w-6" />
+                </Button>
+                <div className="flex-1"></div>
+                <Button variant="ghost" size="icon" aria-label="Save post" onClick={handleSaveClick} disabled={isDummyPost}>
+                    <Bookmark className={cn("h-6 w-6", isSaved && "fill-foreground text-foreground")} />
+                </Button>
+            </div>
+            
+            <div className="px-2 w-full">
+                <p className="text-sm font-semibold">
+                  {likesCount.toLocaleString()} likes
                 </p>
-            )}
-            {!isDetailedView && commentsCount > 0 && 
-              <button onClick={handleCommentClick} className="w-full text-left" disabled={isDummyPost}>
-                <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
-                  View all {commentsCount.toLocaleString()} comments
-                </p>
-              </button>
-            }
-        </div>
-      </CardFooter>
-    </Card>
+                 {hasTextContent && !isDetailedView && (
+                    <p className="text-sm mt-1 line-clamp-2">
+                        <Link href={`/profile/${post.authorId}`} className="font-bold hover:underline inline-flex items-center gap-1" prefetch={true}>
+                            {post.authorUsername}
+                        </Link>
+                        <span className="ml-2 whitespace-pre-wrap">{post.textContent && <MentionedText text={post.textContent} />}</span>
+                    </p>
+                )}
+                {!isDetailedView && commentsCount > 0 && 
+                  <button onClick={handleCommentClick} className="w-full text-left" disabled={isDummyPost}>
+                    <p className="text-sm text-muted-foreground mt-1 cursor-pointer hover:underline">
+                      View all {commentsCount.toLocaleString()} comments
+                    </p>
+                  </button>
+                }
+            </div>
+          </CardFooter>
+        </Card>
+    </div>
     
     <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
       <AlertDialogContent>

@@ -47,7 +47,7 @@ const SuggestedUsers = ({ users }: { users: UserData[] }) => {
                 <ScrollArea>
                     <div className="flex space-x-4 pb-4">
                         {users.map(user => (
-                            <Link href={`/profile/${user.uid}`} key={user.uid}>
+                            <Link href={`/profile/${user.uid}`} key={user.uid} prefetch={true}>
                                 <Card className="w-32 text-center p-4 flex flex-col items-center gap-2 hover:shadow-primary/10 transition-shadow">
                                      <Avatar className="h-16 w-16">
                                         <AvatarImage src={user.photoURL || undefined} alt={user.username} />
@@ -70,7 +70,7 @@ const SuggestedUsers = ({ users }: { users: UserData[] }) => {
 
 
 const PostFeedSkeleton = () => (
-    <div className="space-y-4">
+    <div className="space-y-4 max-w-lg mx-auto">
         {[...Array(3)].map((_, i) => (
              <div key={i} className="space-y-3">
                 <div className="flex items-center gap-3">
@@ -88,7 +88,7 @@ const GenericFeed = ({ posts }: { posts: Post[] }) => {
         return <p className="text-center text-muted-foreground p-8">No posts to show in this category yet.</p>;
     }
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 max-w-lg mx-auto">
             {posts.map((post) => (
                 <PostCard key={post.id} post={post} />
             ))}
@@ -133,7 +133,7 @@ const AllFeed = ({ posts }: { posts: Post[] }) => {
     }, [user]);
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 max-w-lg mx-auto">
             {prioritizedPosts.map((post, index) => (
                 <Fragment key={post.id}>
                     <PostCard post={post} />
@@ -274,15 +274,17 @@ export default function Home() {
   }, [feedPosts]);
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full">
       <header className="sticky top-0 z-10 flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur-sm">
         <div onClick={handleLogoClick} className="cursor-pointer">
             <Logo className="h-8" />
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => router.push('/dictionary')}>
-                <Languages className="h-6 w-6"/>
-                <span className="sr-only">Dictionary</span>
+            <Button variant="ghost" size="icon" asChild>
+                <Link href="/dictionary" prefetch={true}>
+                    <Languages className="h-6 w-6"/>
+                    <span className="sr-only">Dictionary</span>
+                </Link>
             </Button>
             <NotificationsPanel />
             <Button variant="ghost" size="icon" onClick={handleInboxClick}>
