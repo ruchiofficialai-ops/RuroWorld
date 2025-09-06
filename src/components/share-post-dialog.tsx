@@ -2,23 +2,28 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { getFollowers, sendMessage } from '@/lib/firebase-actions';
 import type { Post, UserData } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { UserCard } from './user-card';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Send, Gift, Share2, Copy } from 'lucide-react';
+import { Loader2, Send, Share2, Copy, Search, CheckCircle } from 'lucide-react';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
-const UserListSkeleton = () => (
-    <div className="space-y-4 p-1">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="w-full h-16 rounded-lg" />)}
+const UserGridSkeleton = () => (
+    <div className="grid grid-cols-3 gap-4">
+        {[...Array(6)].map((_, i) => (
+            <div key={i} className="flex flex-col items-center gap-2">
+                <Skeleton className="w-16 h-16 rounded-full" />
+                <Skeleton className="h-4 w-12" />
+            </div>
+        ))}
     </div>
 );
 
@@ -56,7 +61,6 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
 
         setIsSending(true);
         try {
-            // Simplify the post object to only include serializable data
             const simplifiedPost = {
                 id: post.id,
                 type: post.type,
@@ -73,7 +77,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                     chatId,
                     senderId: currentUser.uid,
                     receiverId,
-                    sharedPost: simplifiedPost as Post // Pass the simplified object
+                    sharedPost: simplifiedPost as Post
                 });
             });
 
@@ -98,7 +102,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         let path = '';
         switch(post.type) {
             case 'long-video': path = `/watch/${post.id}`; break;
-            case 'reel': path = `/reels`; break; // A specific reel link might be better in the future
+            case 'reel': path = `/reels`; break; 
             default: path = `/post/${post.id}`; break;
         }
         return `${origin}${path}`;
@@ -133,60 +137,82 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
     }
 
 
-    const filteredFollowers = followers.filter(f => 
-        f.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (f.displayName && f.displayName.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    const { selectedFollowers, unselectedFollowers } = useMemo(() => {
+        const filtered = followers.filter(f => 
+            f.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (f.displayName && f.displayName.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+
+        const selected = filtered.filter(f => selectedUsers.includes(f.uid));
+        const unselected = filtered.filter(f => !selectedUsers.includes(f.uid));
+        
+        return { selectedFollowers: selected, unselectedFollowers: unselected };
+    }, [followers, selectedUsers, searchTerm]);
+
 
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
-            <DialogContent className="max-w-md glass-card border-none">
+            <DialogContent className="max-w-sm glass-card border-none">
                 <DialogHeader>
-                    <DialogTitle>Share Post</DialogTitle>
-                    <DialogDescription>Send this post to your followers or share it anywhere.</DialogDescription>
+                    <DialogTitle className="text-center">Share Post</DialogTitle>
                 </DialogHeader>
 
-                <Input 
-                    placeholder="Search followers..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <div className="relative">
+                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                     <Input 
+                        placeholder="Search followers..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                    />
+                </div>
 
                 <ScrollArea className="h-64 pr-4 -mr-4">
-                    <div className="space-y-2">
-                        {loading && <UserListSkeleton />}
-                        {!loading && filteredFollowers.map(follower => (
-                            <div 
-                                key={follower.uid} 
-                                className={cn("rounded-lg", selectedUsers.includes(follower.uid) && 'ring-2 ring-primary bg-primary/10')}
-                            >
-                                <UserCard 
-                                    user={follower} 
-                                    className="border-none shadow-none"
-                                    onClick={() => handleToggleUser(follower.uid)}
-                                />
-                            </div>
-                        ))}
+                    <div className="grid grid-cols-3 gap-4">
+                        {loading ? <UserGridSkeleton /> : (
+                            <>
+                                {selectedFollowers.map(follower => (
+                                    <div key={follower.uid} className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => handleToggleUser(follower.uid)}>
+                                        <div className="relative">
+                                            <Avatar className="w-16 h-16 border-2 border-primary">
+                                                <AvatarImage src={follower.photoURL || undefined} />
+                                                <AvatarFallback>{follower.username.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <CheckCircle className="absolute -bottom-1 -right-1 h-5 w-5 bg-background text-primary rounded-full fill-primary-foreground" />
+                                        </div>
+                                        <p className="text-xs font-medium truncate w-full text-center">{follower.username}</p>
+                                    </div>
+                                ))}
+                                {unselectedFollowers.map(follower => (
+                                      <div key={follower.uid} className="flex flex-col items-center gap-1 cursor-pointer" onClick={() => handleToggleUser(follower.uid)}>
+                                        <div className="relative">
+                                            <Avatar className="w-16 h-16">
+                                                <AvatarImage src={follower.photoURL || undefined} />
+                                                <AvatarFallback>{follower.username.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                        </div>
+                                        <p className="text-xs font-medium truncate w-full text-center">{follower.username}</p>
+                                    </div>
+                                ))}
+                            </>
+                        )}
                          {!loading && followers.length === 0 && (
-                            <p className="text-center text-muted-foreground py-10">You don't have any followers to share with.</p>
+                            <p className="col-span-3 text-center text-muted-foreground py-10">You don't have any followers to share with.</p>
                          )}
                     </div>
                 </ScrollArea>
 
-                <DialogFooter className="flex-col gap-2 sm:gap-2">
-                     <div className="flex justify-end gap-2 w-full">
-                        <Button variant="outline" onClick={onClose}>Cancel</Button>
-                        <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending}>
-                            {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                            Send ({selectedUsers.length})
-                        </Button>
-                    </div>
+                <DialogFooter className="flex-col gap-2">
+                     <Button onClick={handleSend} disabled={selectedUsers.length === 0 || isSending} className="w-full">
+                        {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                        Send ({selectedUsers.length})
+                    </Button>
                     <div className="flex gap-2">
-                        <Button onClick={handleNativeShare} size="lg" variant="secondary" className="flex-1">
-                            <Share2 className="mr-2 h-5 w-5" /> Share via...
+                        <Button onClick={handleNativeShare} variant="secondary" className="flex-1">
+                            <Share2 className="mr-2 h-4 w-4" /> Share...
                         </Button>
-                        <Button onClick={handleCopyLink} size="lg" variant="outline" className="flex-1">
-                             <Copy className="mr-2 h-5 w-5" /> Copy Link
+                        <Button onClick={handleCopyLink} variant="outline" className="flex-1">
+                             <Copy className="mr-2 h-4 w-4" /> Copy
                         </Button>
                     </div>
                 </DialogFooter>
