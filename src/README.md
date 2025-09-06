@@ -214,12 +214,12 @@ service firebase.storage {
     
     // Allow write access only to authenticated users.
     // Users can only upload to their own folders within posts/ or profile_pictures/.
-    // Max file size is 2GB for videos and 5MB for images.
+    // Max file size is 100MB for videos and 5MB for images.
     match /posts/{userId}/{category}/{fileName} {
       allow write: if request.auth != null && request.auth.uid == userId
-                   && ( (category == 'videos' && request.resource.size < 2 * 1024 * 1024 * 1024) || 
+                   && ( (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
                         (category == 'images' && request.resource.size < 5 * 1024 * 1024) ||
-                        (category == 'reels' && request.resource.size < 2 * 1024 * 1024 * 1024) ||
+                        (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
                         (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
     }
 
@@ -239,7 +239,7 @@ service firebase.storage {
     
     match /stories/{userId}/{fileName} {
         allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 2 * 1024 * 1024 * 1024; // 2GB limit for story media
+                   && request.resource.size < 100 * 1024 * 1024; // 100MB limit for story media
     }
     
     match /vault/{userId}/{allPaths=**} {
