@@ -294,8 +294,10 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="p-4 space-y-6">
-        <StoriesBar stories={stories} currentUser={currentUser} />
+      <main className="w-full">
+        <div className="py-4">
+            <StoriesBar stories={stories} currentUser={currentUser} />
+        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-5">
@@ -306,7 +308,7 @@ export default function Home() {
             <TabsTrigger value="reels">Reels</TabsTrigger>
           </TabsList>
           
-          <div className="mt-4">
+          <div className="mt-4 px-4">
             {loading ? <PostFeedSkeleton /> : (
                 <>
                   <TabsContent value="all"><AllFeed posts={feedPosts} /></TabsContent>

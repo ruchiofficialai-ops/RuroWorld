@@ -87,6 +87,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isFollowing, setIsFollowing] = useState<boolean | null>(null);
   const [isSaved, setIsSaved] = useState(false);
+  const [showParticleBurst, setShowParticleBurst] = useState(false);
 
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
@@ -108,19 +109,10 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
       const rotateX = (y - rect.height / 2) / (rect.height / 2) * 5; // Rotate up to 5 degrees
 
       card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-      
-      const glare = card.querySelector('.holographic-shine') as HTMLElement;
-      if (glare) {
-          glare.style.background = `radial-gradient(circle at ${x}px ${y}px, hsla(0,0%,100%,0.2) 0%, transparent 50%)`;
-      }
     };
     
     const handleMouseLeave = () => {
         card.style.transform = `rotateX(0) rotateY(0)`;
-        const glare = card.querySelector('.holographic-shine') as HTMLElement;
-        if (glare) {
-           glare.style.background = ''; // Reset gradient
-        }
     }
     
     card.addEventListener('mousemove', handleMouseMove);
@@ -186,6 +178,11 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 
   const handleLikeClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!user || !post || isDummyPost) return;
+    
+    if (!isLiked) {
+        setShowParticleBurst(true);
+        setTimeout(() => setShowParticleBurst(false), 1000);
+    }
     
     setIsLiked(!isLiked);
     setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
@@ -370,14 +367,27 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
       backgroundColor: post.style.backgroundColor, 
       color: post.style.textColor 
   } : {};
-  
-  const backgroundStyle = post.shayariCategory === 'sad' ? 'rain' : (post.type === 'reel' || post.type === 'long-video') ? 'neon-pulse' : 'default';
 
   const PostContent = () => (
      <CardContent className="p-0 relative">
       <div className="cinematic-card-bg">
         <div className="particles"></div>
         <div className="holographic-shine"></div>
+         {showParticleBurst && (
+            <div className="particle-burst">
+              {Array.from({ length: 15 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="particle"
+                  style={{
+                    '--x': `${(Math.random() - 0.5) * 200}px`,
+                    '--y': `${(Math.random() - 0.5) * 200}px`,
+                    'animationDelay': `${Math.random() * 0.2}s`,
+                  } as React.CSSProperties}
+                />
+              ))}
+            </div>
+          )}
       </div>
       <div className="relative z-10">
           {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
@@ -440,7 +450,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 
   return (
     <>
-    <div className="perspective-container group">
+    <div className="perspective-container">
         <Card ref={cardRef} className={cn("glass-card relative overflow-hidden transition-transform duration-300 ease-out will-change-transform", className)} style={{ transformStyle: "preserve-3d" }}>
           
           <CardHeader className={cn("flex flex-row items-center gap-3 p-3 relative z-10")}>
