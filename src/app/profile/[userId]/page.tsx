@@ -300,9 +300,9 @@ export default function ProfilePage() {
       }
     });
 
-    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), orderBy("createdAt", "desc"), limit(30));
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), where("isArchived", "==", false), orderBy("createdAt", "desc"), limit(30));
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
-      const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post)).filter(p => !p.isArchived);
+      const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
       setUserPosts(postsData);
       setLoadingData(false);
     });

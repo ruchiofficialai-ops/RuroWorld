@@ -251,27 +251,28 @@ service firebase.storage {
 
 इन चरणों को पूरा करने के बाद, आपकी अपलोड की समस्या **100% हल हो जाएगी**।
 
-### **2. समस्या निवारण: स्टोरीज़ लोड नहीं हो रही हैं (इंडेक्स बनाएँ)**
+### **2. समस्या निवारण: डेटाबेस क्वेरी के लिए इंडेक्स बनाएँ**
 
-अगर आपके होम पेज पर आपके दोस्तों की स्टोरीज़ दिखाई नहीं दे रही हैं और कंसोल में "The query requires an index" जैसी कोई त्रुटि दिख रही है, तो आपको Firestore में एक **कम्पोजिट इंडेक्स** बनाना होगा। यह डेटाबेस को कुशलतापूर्वक डेटा खोजने में मदद करता है।
+अगर आपके ऐप का कोई हिस्सा (जैसे प्रोफ़ाइल पेज) लोड नहीं हो रहा है और कंसोल में `"The query requires an index"` जैसी कोई त्रुटि दिख रही है, तो आपको Firestore में एक **कम्पोजिट इंडेक्स** बनाना होगा। यह डेटाबेस को कुशलतापूर्वक डेटा खोजने में मदद करता है।
 
 **कम्पोजिट इंडेक्स कैसे बनाएँ:**
 
-1.  **त्रुटि में दिए गए लिंक पर क्लिक करें:** जब ऐप चलाते समय यह त्रुटि आती है, तो कंसोल में एक लिंक होता है। उस लिंक पर क्लिक करें। यह आपको सीधे Firebase कंसोल में इंडेक्स बनाने वाले पेज पर ले जाएगा।
+1.  **त्रुटि में दिए गए लिंक पर क्लिक करें:** जब ऐप चलाते समय यह त्रुटि आती है, तो कंसोल में एक लिंक होता है। उस लिंक पर क्लिक करें। यह आपको सीधे Firebase कंसोल में इंडेक्स बनाने वाले पेज पर ले जाएगा, जिसमें सभी फ़ील्ड पहले से भरे होंगे। आपको बस **Create** पर क्लिक करना है।
 2.  **Firebase कंसोल में मैन्युअल रूप से जाएँ:**
     *   अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
     *   **Build > Firestore Database** पर क्लिक करें।
     *   ऊपर **Indexes** टैब पर जाएँ।
     *   **Composite** चुनें और **Add Index** पर क्लिक करें।
-3.  **इंडेक्स कॉन्फ़िगर करें:**
-    *   **Collection ID:** `stories` लिखें।
+3.  **इंडेक्स कॉन्फ़िगर करें (प्रोफ़ाइल पेज के लिए):**
+    *   **Collection ID:** `posts` लिखें।
     *   **Fields to index:**
         *   पहला फ़ील्ड: `authorId` - **Ascending** चुनें।
-        *   दूसरा फ़ील्ड: `expiresAt` - **Ascending** चुनें।
+        *   दूसरा फ़ील्ड: `isArchived` - **Ascending** चुनें।
+        *   तीसरा फ़ील्ड: `createdAt` - **Descending** चुनें।
     *   **Query scopes:** `Collection` चुनें।
 4.  **बनाएँ (Create):**
     *   **Create Index** बटन पर क्लिक करें।
-    *   इंडेक्स बनने में कुछ मिनट लग सकते हैं। एक बार यह बन जाने के बाद (स्थिति "Enabled" दिखाएगी), स्टोरीज़ सही ढंग से लोड होने लगेंगी।
+    *   इंडेक्स बनने में कुछ मिनट लग सकते हैं। एक बार यह बन जाने के बाद (स्थिति "Enabled" दिखाएगी), आपका पेज सही ढंग से लोड होने लगेगा।
 
 यह एक बार का सेटअप है जो आपके ऐप के प्रदर्शन को बेहतर बनाएगा।
 
@@ -279,7 +280,6 @@ service firebase.storage {
 
 प्लेटफ़ॉर्म पर उच्च-गुणवत्ता वाला कंटेंट सुनिश्चित करने के लिए, यह नियम बनाया गया है कि प्रत्येक सीरीज़ में **कम से कम 5 एपिसोड** होने चाहिए। जब क्रिएटर्स अपनी सीरीज़ प्रकाशित करते हैं, तो उन्हें यह सुनिश्चित करना होगा कि वे इस आवश्यकता को पूरा करते हैं।
 
-```
 ### **4. डाउनलोड नियम**
 - **फ़ोटो, शायरी, रील्स:** सभी यूज़र्स मुफ़्त में अपने डिवाइस पर डाउनलोड कर सकते हैं।
 - **लॉन्ग वीडियो:**
@@ -290,3 +290,215 @@ service firebase.storage {
 ### **5. क्रिएटर बैज**
 - **फ़ोटो, शायरी, स्टोरीज़, रील्स:** कोई भी यूज़र इन्हें पोस्ट कर सकता है।
 - **लॉन्ग वीडियो और सीरीज़:** इन्हें पोस्ट करने के लिए **"क्रिएटर बैज"** की आवश्यकता होती है। जब कोई नॉन-क्रिएटर यूज़र इन्हें बनाने की कोशिश करता है, तो उसे एक पेज पर भेजा जाएगा जहाँ वह ₹199/वर्ष का भुगतान करके क्रिएटर बन सकता है।
+```
+
+---
+## **समस्या निवारण (Troubleshooting)**
+
+### **1. अपलोड समस्या को ठीक करने के लिए सुरक्षा नियम और बिलिंग प्लान (Security Rules & Billing Plan)**
+
+यदि आपके पोस्ट अपलोड नहीं हो रहे हैं और लोडिंग में अटके हुए हैं, तो इसके दो मुख्य कारण हो सकते हैं:
+
+**a. बिलिंग प्लान अपग्रेड करें (सबसे महत्वपूर्ण)**
+Firebase का मुफ्त "Spark" प्लान **Cloud Storage का समर्थन नहीं करता है**। फ़ोटो और वीडियो अपलोड करने के लिए, आपको अपने प्रोजेक्ट को **"Blaze" (Pay-as-you-go) प्लान** में अपग्रेड करना होगा।
+- **कहाँ करें:** अपने Firebase कंसोल में **Storage** सेक्शन में जाएँ और **Upgrade project** पर क्लिक करें।
+- **चिंता न करें:** Blaze प्लान में भी एक बहुत बड़ा फ्री टियर है। जब तक आपका ऐप बहुत लोकप्रिय नहीं हो जाता, तब तक आपका कोई शुल्क नहीं लगेगा। **यह कदम अपलोड को काम करने के लिए अनिवार्य है।**
+
+**b. सुरक्षा नियम (Security Rules) अपडेट करें**
+एक बार जब आप अपना प्लान अपग्रेड कर लेते हैं, तो सुनिश्चित करें कि आपके सुरक्षा नियम सही हैं। **टेस्ट मोड से प्रोडक्शन मोड में जाने के लिए नीचे दिए गए नियमों का उपयोग करें।**
+
+**Firestore सुरक्षा नियम:**
+1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+2.  **Build > Firestore Database** पर क्लिक करें।
+3.  ऊपर **Rules** टैब पर जाएँ।
+4.  मौजूदा सभी टेक्स्ट को हटा दें और नीचे दिए गए कोड को पेस्ट करें।
+5.  **Publish** पर क्लिक करें।
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Users can read anyone's profile, but only write to their own.
+    match /users/{userId} {
+      allow read;
+      // Allow users to update their own profile, but prevent them
+      // from updating protected fields like balances.
+      allow update: if request.auth.uid == userId
+                    && !('coinsBalance' in request.resource.data.diff().changedKeys())
+                    && !('walletBalanceINR' in request.resource.data.diff().changedKeys())
+                    && !('isCreator' in request.resource.data.diff().changedKeys())
+                    && !('isVerified' in request.resource.data.diff().changedKeys())
+                    && !('isOwner' in request.resource.data.diff().changedKeys())
+                    && !('kycStatus' in request.resource.data.diff().changedKeys());
+      
+      allow create: if request.auth.uid == userId;
+
+      // Subcollections for users
+      match /{subcollection}/{docId} {
+        allow read, write: if request.auth.uid == userId;
+      }
+    }
+    
+    // Usernames must be unique.
+    match /usernames/{username} {
+      allow read;
+      allow create: if request.auth != null;
+      allow delete: if request.auth != null;
+    }
+    
+    // Anyone can read posts. Only authenticated users can create posts.
+    // Users can only update/delete their own posts.
+    match /posts/{postId} {
+      allow read;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth.uid == resource.data.authorId;
+      
+      // Comments
+      match /comments/{commentId} {
+        allow read;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth.uid == resource.data.authorId;
+      }
+    }
+
+    // Anyone can read products. Only authenticated users can create products.
+    // Users can only update/delete their own products.
+    match /products/{productId} {
+      allow read;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth.uid == resource.data.sellerId;
+
+      // Comments on products
+      match /comments/{commentId} {
+        allow read;
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth.uid == resource.data.authorId;
+      }
+    }
+
+    // Anyone can read stories.
+    match /stories/{storyId} {
+      allow read;
+      allow update, delete: if request.auth.uid == resource.data.authorId;
+    }
+    
+    // Chats
+    match /chats/{chatId} {
+      allow read, write: if request.auth.uid in resource.data.participants;
+      match /messages/{messageId} {
+         allow read, write: if get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      }
+    }
+
+    // Transactions and Payouts should only be written by a trusted server/cloud function
+    match /transactions/{txId} {
+      allow read: if request.auth != null; // Can be tightened
+      allow write: if false; // Only via backend
+    }
+    match /payouts/{payoutId} {
+      allow read: if request.auth.uid == resource.data.creatorUid;
+      allow write: if false; // Only via backend
+    }
+    match /gifts_catalog/{giftId} {
+        allow read: if true;
+    }
+  }
+}
+```
+
+**Storage सुरक्षा नियम:**
+1.  अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+2.  **Build > Storage** पर क्लिक करें।
+3.  ऊपर **Rules** टैब पर जाएँ।
+4.  मौजूदा सभी टेक्स्ट को हटा दें और नीचे दिए गए कोड को पेस्ट करें।
+5.  **Publish** पर क्लिक करें।
+
+```
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow read access to everyone for all files.
+    match /{allPaths=**} {
+      allow read;
+    }
+    
+    // Allow write access only to authenticated users.
+    // Users can only upload to their own folders within posts/ or profile_pictures/.
+    // Max file size is 100MB for videos and 5MB for images.
+    match /posts/{userId}/{category}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && ( (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
+                        (category == 'images' && request.resource.size < 5 * 1024 * 1024) ||
+                        (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
+                        (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
+    }
+
+    match /products/{userId}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    match /profile_pictures/{userId} {
+        allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024;
+    }
+
+    match /chats/{chatId}/media/{fileName} {
+        allow write: if request.auth != null; // Simplistic rule, can be refined to check chat participants
+    }
+    
+    match /stories/{userId}/{fileName} {
+        allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 100 * 1024 * 1024; // 100MB limit for story media
+    }
+    
+    match /vault/{userId}/{allPaths=**} {
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+इन चरणों को पूरा करने के बाद, आपकी अपलोड की समस्या **100% हल हो जाएगी**।
+
+### **2. समस्या निवारण: डेटाबेस क्वेरी के लिए इंडेक्स बनाएँ**
+
+अगर आपके ऐप का कोई हिस्सा (जैसे प्रोफ़ाइल पेज) लोड नहीं हो रहा है और कंसोल में `"The query requires an index"` जैसी कोई त्रुटि दिख रही है, तो आपको Firestore में एक **कम्पोजिट इंडेक्स** बनाना होगा। यह डेटाबेस को कुशलतापूर्वक डेटा खोजने में मदद करता है।
+
+**कम्पोजिट इंडेक्स कैसे बनाएँ:**
+
+1.  **त्रुटि में दिए गए लिंक पर क्लिक करें:** जब ऐप चलाते समय यह त्रुटि आती है, तो कंसोल में एक लिंक होता है। उस लिंक पर क्लिक करें। यह आपको सीधे Firebase कंसोल में इंडेक्स बनाने वाले पेज पर ले जाएगा, जिसमें सभी फ़ील्ड पहले से भरे होंगे। आपको बस **Create** पर क्लिक करना है।
+2.  **Firebase कंसोल में मैन्युअल रूप से जाएँ:**
+    *   अपने [Firebase Console](https://console.firebase.google.com/) पर जाएँ।
+    *   **Build > Firestore Database** पर क्लिक करें।
+    *   ऊपर **Indexes** टैब पर जाएँ।
+    *   **Composite** चुनें और **Add Index** पर क्लिक करें।
+3.  **इंडेक्स कॉन्फ़िगर करें (प्रोफ़ाइल पेज के लिए):**
+    *   **Collection ID:** `posts` लिखें।
+    *   **Fields to index:**
+        *   पहला फ़ील्ड: `authorId` - **Ascending** चुनें।
+        *   दूसरा फ़ील्ड: `isArchived` - **Ascending** चुनें।
+        *   तीसरा फ़ील्ड: `createdAt` - **Descending** चुनें।
+    *   **Query scopes:** `Collection` चुनें।
+4.  **बनाएँ (Create):**
+    *   **Create Index** बटन पर क्लिक करें।
+    *   इंडेक्स बनने में कुछ मिनट लग सकते हैं। एक बार यह बन जाने के बाद (स्थिति "Enabled" दिखाएगी), आपका पेज सही ढंग से लोड होने लगेगा।
+
+यह एक बार का सेटअप है जो आपके ऐप के प्रदर्शन को बेहतर बनाएगा।
+
+### **3. महत्वपूर्ण नियम: सीरीज़ में न्यूनतम 5 एपिसोड**
+
+प्लेटफ़ॉर्म पर उच्च-गुणवत्ता वाला कंटेंट सुनिश्चित करने के लिए, यह नियम बनाया गया है कि प्रत्येक सीरीज़ में **कम से कम 5 एपिसोड** होने चाहिए। जब क्रिएटर्स अपनी सीरीज़ प्रकाशित करते हैं, तो उन्हें यह सुनिश्चित करना होगा कि वे इस आवश्यकता को पूरा करते हैं।
+
+### **4. डाउनलोड नियम**
+- **फ़ोटो, शायरी, रील्स:** सभी यूज़र्स मुफ़्त में अपने डिवाइस पर डाउनलोड कर सकते हैं।
+- **लॉन्ग वीडियो:**
+  - सभी यूज़र्स ऐप के अंदर ऑफ़लाइन देखने के लिए **"Save for Offline"** कर सकते हैं।
+  - सिर्फ़ **प्रीमियम मेंबर्स** ही लॉन्ग वीडियो को अपने डिवाइस पर डाउनलोड कर सकते हैं।
+- **सीरीज़:** सीरीज़ के एपिसोड डाउनलोड नहीं किए जा सकते।
+
+### **5. क्रिएटर बैज**
+- **फ़ोटो, शायरी, स्टोरीज़, रील्स:** कोई भी यूज़र इन्हें पोस्ट कर सकता है।
+- **लॉन्ग वीडियो और सीरीज़:** इन्हें पोस्ट करने के लिए **"क्रिएटर बैज"** की आवश्यकता होती है। जब कोई नॉन-क्रिएटर यूज़र इन्हें बनाने की कोशिश करता है, तो उसे एक पेज पर भेजा जाएगा जहाँ वह ₹199/वर्ष का भुगतान करके क्रिएटर बन सकता है।
+```
