@@ -15,6 +15,7 @@ import { uploadFile } from '@/lib/storage-service';
 import { Input } from '@/components/ui/input';
 import type { StoryTextElement } from '@/types';
 import { Slider } from '@/components/ui/slider';
+import { Card, CardContent } from '@/components/ui/card';
 
 // New Story Editor Components
 
@@ -39,7 +40,7 @@ const stickerOptions = [
     { type: 'text', content: 'OMG!' },
 ];
 
-const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, onPostStory: (visibility: 'public' | 'close_friends') => void }) => {
+const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, onPostStory: (visibility: 'public' | 'close_friends', elements: StoryTextElement[]) => void }) => {
     const [elements, setElements] = useState<StoryTextElement[]>([]);
     const [isAddingText, setIsAddingText] = useState(false);
     const [isAddingSticker, setIsAddingSticker] = useState(false);
@@ -61,13 +62,13 @@ const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, o
     }
 
     const onStickerSelect = (sticker: { type: string, content: string }) => {
-        setElements([...elements, { type: sticker.type, content: sticker.content, style: 'default', x: 50, y: 50, scale: 1, rotation: 0 }]);
+        setElements([...elements, { type: 'emoji', content: sticker.content, style: 'default', x: 50, y: 50, scale: 1, rotation: 0 }]);
         setIsAddingSticker(false);
     }
     
     const handlePost = async (visibility: 'public' | 'close_friends') => {
         setIsPosting(true);
-        await onPostStory(visibility);
+        await onPostStory(visibility, elements);
         setIsPosting(false);
     }
 
@@ -79,8 +80,15 @@ const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, o
             </div>
             
             <div className="flex-1 relative">
-                {/* Editor canvas for elements */}
+                {/* Render the actual media */}
                 {children}
+                {/* Render draggable text/sticker elements over the media */}
+                {elements.map((el, index) => (
+                    <div key={index} className="absolute" style={{ left: `${el.x}%`, top: `${el.y}%`, transform: `translate(-50%, -50%) scale(${el.scale}) rotate(${el.rotation}deg)`}}>
+                        {el.type === 'text' && <span className={cn('text-2xl', el.style)}>{el.content}</span>}
+                        {el.type === 'emoji' && <span className="text-6xl animate-pulse">{el.content}</span>}
+                    </div>
+                ))}
             </div>
 
             <div className="flex justify-between items-center gap-2 pointer-events-auto">
@@ -315,7 +323,7 @@ export default function CreateStoryPage() {
         }
     };
 
-    const handlePostStory = async (visibility: 'public' | 'close_friends') => {
+    const handlePostStory = async (visibility: 'public' | 'close_friends', elements: StoryTextElement[]) => {
         if (!mediaFile || !user || !userData) {
             toast({ title: "Cannot create story", description: "You must be logged in and select a file.", variant: "destructive" });
             return;
@@ -332,7 +340,7 @@ export default function CreateStoryPage() {
                 mediaUrl: mediaUrl,
                 type: mediaType,
                 visibility: visibility,
-                // textElements and stickerElements will be passed here in a real implementation
+                textElements: elements,
             });
 
             toast({ title: "Story posted!", description: `Your story is now live for your ${visibility === 'public' ? 'followers' : 'close friends'}.` });
