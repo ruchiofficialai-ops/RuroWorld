@@ -343,7 +343,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
             if (isPlayingMusic) {
                 audioRef.current.pause();
             } else {
-                audioRef.current.play();
+                audioRef.current.play().catch(error => console.log("Audio play interrupted."));
             }
             setIsPlayingMusic(!isPlayingMusic);
         }
@@ -376,7 +376,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
               
               {post.musicUrl && (
                     <div className="absolute bottom-2 right-2 z-10">
-                        <audio ref={audioRef} src={post.musicUrl} loop />
+                        <audio ref={audioRef} src={post.musicUrl} loop onPlay={() => setIsPlayingMusic(true)} onPause={() => setIsPlayingMusic(false)} onEnded={() => setIsPlayingMusic(false)} />
                         <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full" onClick={handleMusicToggle}>
                             {isPlayingMusic ? <Pause className="h-4 w-4"/> : <Music className="h-4 w-4"/>}
                         </Button>

@@ -89,7 +89,7 @@ export default function AIFriendPage() {
     
     useEffect(() => {
         if (audioUrl && audioRef.current) {
-            audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
+            audioRef.current.play().catch(e => console.log("Audio autoplay was interrupted."));
         }
     }, [audioUrl]);
 
