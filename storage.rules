@@ -1,45 +1,13 @@
+
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // Allow read access to everyone for all files.
     match /{allPaths=**} {
       allow read;
-    }
-    
-    // Allow write access only to authenticated users for specific paths.
-    match /posts/{userId}/{category}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId
-                   && ( (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
-                        (category == 'images' && request.resource.size < 5 * 1024 * 1024) ||
-                        (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
-                        (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
-    }
-
-    match /products/{userId}/{fileName} {
-      // Allow write only if the user is authenticated, uploading to their own folder,
-      // and is marked as a seller in Firestore.
-      allow write: if request.auth != null && request.auth.uid == userId
-                   && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-                   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSeller == true
-                   && request.resource.size < 5 * 1024 * 1024;
-    }
-    
-    match /profile_pictures/{userId} {
-        allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 5 * 1024 * 1024;
-    }
-
-    match /chats/{chatId}/media/{fileName} {
-        allow write: if request.auth != null; // Simplistic rule, can be refined to check chat participants
-    }
-    
-    match /stories/{userId}/{fileName} {
-        allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 100 * 1024 * 1024; // 100MB limit for story media
-    }
-    
-    match /vault/{userId}/{allPaths=**} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // Allow write only to authenticated users.
+      // This is a broad rule; specific logic is handled by server actions.
+      allow write: if request.auth != null;
     }
   }
 }

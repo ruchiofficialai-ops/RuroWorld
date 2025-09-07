@@ -5,7 +5,7 @@
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType, StoryElement, Note } from '@/types';
-import { uploadFile } from './storage-service';
+import { uploadFile, uploadFileFromBuffer } from './storage-service';
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
 
@@ -1005,7 +1005,7 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     const user2 = await getUserByUsername(username2);
 
     if (!user1 || !user2) {
-        throw new Error("One or both users not found. Please check the usernames.");
+        return null;
     }
     
     const chatId = [user1.uid, user2.uid].sort().join('_');
@@ -1020,42 +1020,51 @@ export async function getChatBetweenUsers(username1: string, username2: string):
 }
 
 
-interface AddProductParams {
-    title: string;
-    description: string;
-    price: number;
-    photoFile: File;
-    category: string;
-    sellerId: string;
-    sellerName: string;
-    sellerPhotoURL: string;
-}
-
-export async function addProduct(params: AddProductParams) {
-    const { title, description, price, photoFile, category, sellerId, sellerName, sellerPhotoURL } = params;
-
-    // Server-side validation
-    if (!title || !description || !price || !photoFile || !category || !sellerId || !sellerName) {
+export async function addProduct(formData: FormData) {
+    const rawFormData = {
+        title: formData.get('title') as string,
+        description: formData.get('description') as string,
+        price: formData.get('price') as string,
+        category: formData.get('category') as string,
+        photoFile: formData.get('photoFile') as File,
+        sellerId: formData.get('sellerId') as string,
+    };
+    
+    // --- Server-side validation ---
+    if (!rawFormData.title || !rawFormData.description || !rawFormData.price || !rawFormData.photoFile || !rawFormData.category || !rawFormData.sellerId) {
         throw new Error("Missing required product information.");
     }
-    if (typeof price !== 'number' || price <= 0) {
+    const priceValue = parseFloat(rawFormData.price);
+    if (isNaN(priceValue) || priceValue <= 0) {
         throw new Error("Invalid price.");
     }
 
+    const sellerDoc = await getDoc(doc(db, 'users', rawFormData.sellerId));
+    if (!sellerDoc.exists() || !sellerDoc.data()?.isSeller) {
+        throw new Error("User is not authorized to sell products.");
+    }
+    const sellerData = sellerDoc.data();
+
     // 1. Upload photo to storage
-    const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
-    const photoURL = await uploadFile(photoFile, photoPath);
+    const photoFile = rawFormData.photoFile;
+    const photoPath = `products/${rawFormData.sellerId}/${Date.now()}_${photoFile.name}`;
+    
+    const arrayBuffer = await photoFile.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    
+    const photoURL = await uploadFileFromBuffer(buffer, photoPath, photoFile.type);
+
 
     // 2. Add product document to 'products' collection
     await addDoc(collection(db, 'products'), {
-        title,
-        description,
-        price: parseFloat(price.toString()), // Ensure it's a number
-        photoURL,
-        category,
-        sellerId,
-        sellerName,
-        sellerPhotoURL,
+        title: rawFormData.title,
+        description: rawFormData.description,
+        price: priceValue,
+        photoURL: photoURL,
+        category: rawFormData.category,
+        sellerId: rawFormData.sellerId,
+        sellerName: sellerData.username || 'unknown_seller',
+        sellerPhotoURL: sellerData.photoURL || '',
         createdAt: serverTimestamp(),
         commentsCount: 0,
     });

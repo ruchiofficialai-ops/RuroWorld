@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, ChangeEvent, FormEvent } from 'react';
@@ -35,7 +36,7 @@ export default function CreateProductPage() {
         }
     };
 
-    const handleSubmit = async (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!user || !userData || !title.trim() || !description.trim() || !price || !photoFile || !category.trim()) {
             toast({
@@ -45,30 +46,18 @@ export default function CreateProductPage() {
             });
             return;
         }
-        
-        const priceValue = parseFloat(price);
-        if (isNaN(priceValue) || priceValue <= 0) {
-            toast({
-                title: "Invalid Price",
-                description: "Please enter a valid price for your product.",
-                variant: "destructive"
-            });
-            return;
-        }
-
 
         setIsSubmitting(true);
         try {
-            await addProduct({
-                title,
-                description,
-                price: priceValue,
-                photoFile,
-                category,
-                sellerId: user.uid,
-                sellerName: userData.username || 'unknown_seller',
-                sellerPhotoURL: userData.photoURL || '',
-            });
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('price', price);
+            formData.append('category', category);
+            formData.append('photoFile', photoFile);
+            formData.append('sellerId', user.uid);
+
+            await addProduct(formData);
 
             toast({
                 title: "Product Listed!",

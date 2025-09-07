@@ -1,5 +1,5 @@
 import { storage } from './firebase';
-import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot } from 'firebase/storage';
+import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot, uploadBytes } from 'firebase/storage';
 
 export async function uploadFile(
   file: File,
@@ -35,10 +35,8 @@ export async function uploadFile(
             reject(new Error("Upload was canceled."));
             break;
           case 'storage/unknown':
-            reject(new Error("An unknown error occurred."));
-            break;
           default:
-            reject(new Error("File upload failed."));
+            reject(new Error("An unknown error occurred during file upload."));
         }
       },
       async () => {
@@ -51,4 +49,14 @@ export async function uploadFile(
       }
     );
   });
+}
+
+export async function uploadFileFromBuffer(buffer: Buffer, path: string, contentType: string): Promise<string> {
+  if (!buffer || !path || !contentType) {
+    throw new Error('Buffer, path, and content type are required for upload.');
+  }
+  const fileRef = ref(storage, path);
+  await uploadBytes(fileRef, buffer, { contentType });
+  const downloadURL = await getDownloadURL(fileRef);
+  return downloadURL;
 }
