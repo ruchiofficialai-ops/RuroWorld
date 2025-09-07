@@ -1,9 +1,10 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef, ChangeEvent, PointerEvent, TouchEvent, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle, X, Trash2 } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle, X, Trash2, Music } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -120,7 +121,7 @@ const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected, onDr
             const scale = element.scale * (dist / prevDist);
 
             const angle = getAngle(p1, p2);
-            const prevAngle = getAngle(prevP1, prevAngle);
+            const prevAngle = getAngle(prevP1, prevP2);
             const rotation = element.rotation + (angle - prevAngle);
             
             onUpdate(index, { ...element, scale, rotation });
@@ -179,11 +180,13 @@ export default function CreateStoryPage() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const imageStickerInputRef = useRef<HTMLInputElement>(null);
+    const musicInputRef = useRef<HTMLInputElement>(null);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     
     // Editor State
     const [elements, setElements] = useState<StoryElement[]>([]);
+    const [musicFile, setMusicFile] = useState<File | null>(null);
     const [isAddingText, setIsAddingText] = useState(false);
     const [isAddingSticker, setIsAddingSticker] = useState(false);
     const [isPosting, setIsPosting] = useState(false);
@@ -298,17 +301,32 @@ export default function CreateStoryPage() {
         }
     };
 
+    const handleMusicSelect = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.[0]) {
+            const file = e.target.files[0];
+            setMusicFile(file);
+            toast({ title: "Music added!", description: file.name });
+        }
+    }
+
     const handlePostStory = async (visibility: 'public' | 'close_friends') => {
         if (!mediaFile || !user || !userData) return;
         setIsPosting(true);
         try {
+            let musicUrl = null;
+            if (musicFile) {
+                const musicPath = `stories/${user.uid}/music/${Date.now()}_${musicFile.name}`;
+                musicUrl = await uploadFile(musicFile, musicPath);
+            }
+
             const filePath = `stories/${user.uid}/${Date.now()}_${mediaFile.name}`;
             const mediaUrl = await uploadFile(mediaFile, filePath);
             await addStory({
                 userId: user.uid, username: userData.username, authorAvatarUrl: userData.photoURL || '',
                 mediaUrl: mediaUrl, type: mediaType, visibility: visibility,
                 elements: elements,
-                mediaTransform: mainMediaTransform
+                mediaTransform: mainMediaTransform,
+                musicUrl: musicUrl,
             });
             toast({ title: "Story posted!" });
             router.push('/');
@@ -369,7 +387,7 @@ export default function CreateStoryPage() {
             {isAddingText && <div className="absolute inset-0 z-30"><TextEntry onDone={onTextDone} /></div>}
             {isAddingSticker && <div className="absolute bottom-0 left-0 right-0 z-30"><StickerPanel onSelect={onStickerSelect} /></div>}
             
-            <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 pointer-events-none">
+            <div className="absolute inset-0 z-20 flex flex-col justify-between p-4">
                 <div className="flex justify-between pointer-events-auto">
                    <Button variant="ghost" size="icon" onClick={() => { setPreviewUrl(null); setMediaFile(null); setElements([]); }} className="bg-black/50 text-white hover:bg-black/70">
                         <X className="h-5 w-5" />
@@ -378,6 +396,7 @@ export default function CreateStoryPage() {
                         <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={() => setIsAddingText(true)}><Type /></Button>
                         <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={() => setIsAddingSticker(true)}><Smile /></Button>
                         <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={() => imageStickerInputRef.current?.click()}><ImageUp /></Button>
+                        <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={() => musicInputRef.current?.click()}><Music /></Button>
                    </div>
                 </div>
                  <div className="flex justify-between items-end gap-2 pointer-events-auto">
@@ -446,7 +465,9 @@ export default function CreateStoryPage() {
             </div>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*,video/*" onChange={(e) => handleFileSelect(e, false)} />
             <input type="file" ref={imageStickerInputRef} className="hidden" accept="image/*" onChange={(e) => handleFileSelect(e, true)} />
+            <input type="file" ref={musicInputRef} className="hidden" accept="audio/*" onChange={handleMusicSelect} />
         </main>
     );
 }
+
 

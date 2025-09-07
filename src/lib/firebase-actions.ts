@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -856,6 +857,7 @@ interface AddStoryParams {
     username: string;
     authorAvatarUrl: string;
     mediaUrl?: string;
+    musicUrl?: string | null;
     type: 'image' | 'video' | 'shared_post';
     visibility?: 'public' | 'close_friends';
     sharedPost?: Partial<Post>;
@@ -863,7 +865,7 @@ interface AddStoryParams {
     mediaTransform?: { scale: number, x: number, y: number };
 }
 
-export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility, sharedPost, elements, mediaTransform }: AddStoryParams) {
+export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, musicUrl, type, visibility, sharedPost, elements, mediaTransform }: AddStoryParams) {
     const batch = writeBatch(db);
     
     const storiesCollectionRef = collection(db, 'stories');
@@ -876,6 +878,7 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
         authorUsername: username,
         authorAvatarUrl: authorAvatarUrl,
         mediaUrl: mediaUrl || '',
+        musicUrl: musicUrl || null,
         type: type,
         visibility: visibility || 'public',
         viewers: [],

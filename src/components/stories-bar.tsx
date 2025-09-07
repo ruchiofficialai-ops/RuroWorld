@@ -1,10 +1,11 @@
 
+
 'use client';
 
 import type { Story, UserData, Post, StoryElement } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle, Music } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { useState, useEffect, useRef, memo } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
@@ -104,6 +105,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   const storiesForCurrentUserGroup = storiesGroupedByUser[currentUserGroupIndex] || [];
   const currentStory = storiesForCurrentUserGroup[currentStoryIndexInGroup];
@@ -167,7 +169,12 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   useEffect(() => {
     resetTimer();
-    if (isPaused || !currentStory) return;
+    if (isPaused || !currentStory) {
+        audioRef.current?.pause();
+        return;
+    };
+
+    audioRef.current?.play().catch(e=>console.log(e));
 
     if (currentStory.type === 'video' && videoRef.current) {
         const video = videoRef.current;
@@ -186,6 +193,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
             video.removeEventListener('timeupdate', handleTimeUpdate);
             video.removeEventListener('ended', handleEnded);
             video.pause();
+            audioRef.current?.pause();
         };
     } else {
         const storyDuration = 5000;
@@ -197,7 +205,10 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         }, 100);
     }
 
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    return () => { 
+        if (timerRef.current) clearInterval(timerRef.current);
+        audioRef.current?.pause();
+    };
   }, [currentStory, currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
   
   const handleMediaDoubleClick = () => setZoomLevel(prev => prev > 1 ? 1 : 2);
@@ -265,6 +276,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         onPointerDown={() => setIsPaused(true)} onPointerUp={() => setIsPaused(false)} onPointerLeave={() => setIsPaused(false)}
       >
         {showLikeConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} recycle={false} numberOfPieces={200} />}
+        {currentStory.musicUrl && <audio ref={audioRef} src={currentStory.musicUrl} loop />}
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0 overflow-hidden" onDoubleClick={handleMediaDoubleClick}>

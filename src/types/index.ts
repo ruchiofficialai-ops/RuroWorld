@@ -1,4 +1,5 @@
 
+
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -59,6 +60,7 @@ export interface Story {
   authorUsername: string;
   authorAvatarUrl: string | null;
   mediaUrl: string;
+  musicUrl?: string | null;
   type: 'image' | 'video' | 'shared_post';
   visibility: 'public' | 'close_friends';
   createdAt: Timestamp | string; // Allow string for serializable version
