@@ -182,46 +182,44 @@ export default function InboxPage() {
         if (!currentUser) return;
 
         const chatsQuery = query(
-            collection(db, `chats`), 
-            where('participants', 'array-contains', currentUser.uid),
-            orderBy('lastMessageTimestamp', 'desc')
+            collection(db, 'chats'),
+            where('participants', 'array-contains', currentUser.uid)
         );
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
-            let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
-                const chatData = d.data();
-                
-                if(chatData.isGroup) {
-                    return {
-                        id: d.id,
-                        ...chatData
-                    } as Chat;
-                }
+            try {
+                let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
+                    const chatData = d.data();
+                    
+                    if(chatData.isGroup) {
+                        return { id: d.id, ...chatData } as Chat;
+                    }
 
-                const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
-                
-                if (!otherUserId) {
-                    return null;
-                }
+                    const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
+                    if (!otherUserId) return null;
 
-                const otherUser = await getUser(otherUserId);
+                    const otherUser = await getUser(otherUserId);
+                    return { id: d.id, ...chatData, otherUser } as Chat;
+                }));
                 
-                return {
-                    id: d.id,
-                    ...chatData,
-                    otherUser,
-                } as Chat;
-            }));
-            
-            let validChats = chatsData.filter(c => c !== null) as Chat[];
-            
-            setChats(validChats.filter(c => c.otherUser || c.isGroup));
-            setLoadingChats(false);
+                let validChats = chatsData.filter(c => c !== null) as Chat[];
+
+                // Sort chats by timestamp on the client side
+                validChats.sort((a, b) => {
+                    const timeA = a.lastMessageTimestamp?.toMillis() || 0;
+                    const timeB = b.lastMessageTimestamp?.toMillis() || 0;
+                    return timeB - timeA;
+                });
+                
+                setChats(validChats.filter(c => c.otherUser || c.isGroup));
+                setLoadingChats(false);
+            } catch (error) {
+                 console.error("Error processing chats snapshot:", error);
+                 // Don't set loading to false on error to avoid showing empty state incorrectly
+            }
         }, (error) => {
-            // This will catch the index error without crashing the app
             console.error("Firestore snapshot error (likely index not ready):", error);
-            // Keep loading true so the user sees a spinner
-            setLoadingChats(true);
+            setLoadingChats(true); // Keep loading true to show spinner
         });
 
         return () => unsubscribe();
