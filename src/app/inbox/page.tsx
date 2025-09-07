@@ -16,7 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -69,6 +69,9 @@ const NoteViewerDialog = ({ userWithNote, onClose, onMusicToggle, isPlaying }: {
     return (
         <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
             <DialogContent className="max-w-sm h-[60vh] p-0 flex flex-col glass-card border-none overflow-hidden" style={{ backgroundColor: backgroundColor || '#1a2a6c' }}>
+                <DialogHeader className="sr-only">
+                    <DialogTitle>Note by {userWithNote.username}</DialogTitle>
+                </DialogHeader>
                  <div className="p-4 flex items-center gap-3 bg-black/20">
                      <Link href={`/profile/${userWithNote.uid}`} className="flex-shrink-0">
                         <Avatar>
