@@ -71,9 +71,6 @@ export async function uploadFile(file: File, path: string, maxSize?: number): Pr
                     // Handle unsuccessful uploads
                     console.error("Upload failed in storage service:", error);
                      switch (error.code) {
-                        case 'storage/unauthorized':
-                            reject(new Error("Permission denied. Please check your storage security rules and ensure your project is on the Blaze plan."));
-                            break;
                         case 'storage/canceled':
                              reject(new Error("Upload was canceled."));
                             break;
