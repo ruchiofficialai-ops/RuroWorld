@@ -59,6 +59,7 @@ export default function ChooseUsernamePage() {
 
       // If userData already exists from a previous step (like social sign-in), merge with it.
       // Otherwise, create a new document with all the default fields.
+      const isOwner = username.toLowerCase() === 'ruroworld';
       const defaultData = {
           uid: user.uid,
           email: user.email,
@@ -69,10 +70,11 @@ export default function ChooseUsernamePage() {
           followingCount: 0,
           postsCount: 0,
           isPrivate: false,
-          isPremium: username.toLowerCase() === 'ruroworld', // Free premium for ruroworld
-          isCreator: username.toLowerCase() === 'ruroworld', // Free creator for ruroworld
+          isPremium: isOwner,
+          isCreator: isOwner,
+          isSeller: isOwner, // Grant seller status to owner
           isVerified: false,
-          isOwner: username.toLowerCase() === 'ruroworld', // Owner status
+          isOwner: isOwner,
           hasAcceptedTerms: false,
           status: 'online',
           lastSeen: serverTimestamp(),
