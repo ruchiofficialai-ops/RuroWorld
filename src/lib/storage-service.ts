@@ -35,6 +35,9 @@ export async function uploadFile(file: File, path: string, maxSize?: number): Pr
                 // Handle unsuccessful uploads
                 console.error("Upload failed in storage service:", error);
                  switch (error.code) {
+                    case 'storage/unauthorized':
+                         reject(new Error("You do not have permission to upload this file. Check your Storage Rules."));
+                        break;
                     case 'storage/canceled':
                          reject(new Error("Upload was canceled."));
                         break;
