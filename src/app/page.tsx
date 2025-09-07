@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { PostCard } from "@/components/post-card";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/logo";
 import { useEffect, useState, useRef, useMemo, Fragment } from "react";
 import { Post, Story, UserData } from "@/types";
-import { collection, onSnapshot, orderBy, query, where, Timestamp } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where, Timestamp, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotificationsPanel } from "@/components/layout/app-layout";
@@ -164,7 +165,8 @@ export default function Home() {
     // Fetch posts
     const q = query(
       collection(db, "posts"),
-      orderBy("createdAt", "desc")
+      orderBy("createdAt", "desc"),
+      limit(20)
     );
     const unsubscribePosts = onSnapshot(q, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -18,7 +19,7 @@ import { Button } from "../ui/button";
 import { useUser } from "@/hooks/use-user";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { db } from "@/lib/firebase";
-import { collection, onSnapshot, doc, query, orderBy, where, getDoc } from "firebase/firestore";
+import { collection, onSnapshot, doc, query, orderBy, where, getDoc, limit } from "firebase/firestore";
 import type { UserData, FollowRequest, AppNotification } from "@/types";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { acceptFollowRequest, declineFollowRequest, markNotificationsAsRead } from "@/lib/firebase-actions";
@@ -209,7 +210,7 @@ export const NotificationsPanel = () => {
             setRequests(newRequests.filter(r => r.fromUser));
         });
 
-        const notifsRef = query(collection(db, `users/${user.uid}/notifications`), orderBy('createdAt', 'desc'));
+        const notifsRef = query(collection(db, `users/${user.uid}/notifications`), orderBy('createdAt', 'desc'), limit(30));
         const unsubNotifs = onSnapshot(notifsRef, async (snapshot) => {
             const newNotifs: AppNotification[] = await Promise.all(snapshot.docs.map(async (docSnap) => {
                 const data = docSnap.data();

@@ -14,7 +14,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs, limit } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd, requestPayout, sendMessage, getUserByUsername } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
@@ -300,7 +300,7 @@ export default function ProfilePage() {
       }
     });
 
-    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), where("isArchived", "==", false));
+    const postsQuery = query(collection(db, "posts"), where("authorId", "==", userId), where("isArchived", "==", false), orderBy("createdAt", "desc"), limit(30));
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
       setUserPosts(postsData);

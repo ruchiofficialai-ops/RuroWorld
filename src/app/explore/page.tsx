@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from 'next/image';
@@ -8,7 +9,7 @@ import { PlayCircle, Type, Heart, MessageCircle, Search, Store, Film, LifeBuoy, 
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserCard } from '@/components/user-card';
@@ -142,7 +143,7 @@ export default function ExplorePage() {
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"));
+    const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"), limit(51));
     const usersQuery = query(collection(db, "users"));
 
     const unsubPosts = onSnapshot(postsQuery, (querySnapshot) => {
