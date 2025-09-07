@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -853,37 +854,33 @@ export async function unsavePost(userId: string, postId: string) {
 interface AddStoryParams {
     userId: string;
     username: string;
-    userAvatarUrl: string;
-    file: File;
+    authorAvatarUrl: string;
+    mediaUrl: string;
     type: 'image' | 'video';
     visibility: 'public' | 'close_friends';
 }
 
-export async function addStory({ userId, username, userAvatarUrl, file, type, visibility }: AddStoryParams) {
+export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility }: AddStoryParams) {
     const batch = writeBatch(db);
     
-    const filePath = `stories/${userId}/${Date.now()}_${file.name}`;
-    const mediaUrl = await uploadFile(file, filePath);
-
     const storiesCollectionRef = collection(db, 'stories');
     const newStoryRef = doc(storiesCollectionRef);
     
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
 
-    const storyData: Omit<Story, 'user' | 'createdAt'> & { createdAt: any; expiresAt: any } = {
-        id: newStoryRef.id,
+    const storyData: Omit<Story, 'id' | 'createdAt'> = {
         authorId: userId,
         authorUsername: username,
-        authorAvatarUrl: userAvatarUrl,
+        authorAvatarUrl: authorAvatarUrl,
         mediaUrl: mediaUrl,
         type: type,
         visibility: visibility,
         viewers: [],
-        imageUrl: type === 'image' ? mediaUrl : '',
-        createdAt: serverTimestamp(),
-        expiresAt: Timestamp.fromDate(expiresAt),
+        imageUrl: type === 'image' ? mediaUrl : '', // For compatibility
+        expiresAt: expiresAt,
+        createdAt: serverTimestamp() as Timestamp,
     };
-    batch.set(newStoryRef, storyData);
+    batch.set(newStoryRef, { ...storyData, id: newStoryRef.id });
     
     const userRef = doc(db, 'users', userId);
     batch.update(userRef, { hasActiveStory: true });

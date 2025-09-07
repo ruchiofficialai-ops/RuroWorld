@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { uploadFile } from '@/lib/storage-service';
+
 
 const cameraFilters = [
     { name: 'None', className: '', css: 'none' },
@@ -199,11 +201,14 @@ export default function CreateStoryPage() {
 
         setIsPosting(true);
         try {
+            const filePath = `stories/${user.uid}/${Date.now()}_${mediaFile.name}`;
+            const mediaUrl = await uploadFile(mediaFile, filePath);
+
             await addStory({
                 userId: user.uid,
                 username: userData.username,
                 authorAvatarUrl: userData.photoURL || '',
-                file: mediaFile,
+                mediaUrl: mediaUrl,
                 type: mediaType,
                 visibility: visibility,
             });
