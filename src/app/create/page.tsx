@@ -29,20 +29,23 @@ export default function CreatePage() {
         const adminUser = await getUserByUsername('ruroworld');
         if (adminUser) {
           const chatId = [user.uid, adminUser.uid].sort().join('_');
-          const userMessage = "Namaste, main ek seller banna chahta hoon aur apne products bechne ke liye business card kharidna chahta hoon.";
-          const systemMessage = "RuroWorld Marketplace se judne ke liye dhanyavaad! Aapko per month ₹199 ka bhugtaan karna hoga. Kripya confirm karein taaki hum aage badh sakein.";
+          const messageText = "Namaste, main ek seller banna chahta hoon aur apne products bechne ke liye business card kharidna chahta hoon.";
           
           await sendMessage({
             chatId,
             senderId: user.uid,
             receiverId: adminUser.uid,
-            text: userMessage,
+            text: messageText,
           });
+
+          // This message is a bit more direct for the user.
+          const systemMessage = `RuroWorld Marketplace से जुड़ने के लिए, आपको ₹199/माह का भुगतान करना होगा। अगर आप सहमत हैं तो कृपया पुष्टि करें ताकि हम प्रक्रिया आगे बढ़ा सकें।`;
            await sendMessage({
             chatId,
             senderId: adminUser.uid,
             receiverId: user.uid,
             text: systemMessage,
+            isSystemMessage: true
           });
           
           router.push(`/chat/${adminUser.uid}`);
@@ -50,7 +53,8 @@ export default function CreatePage() {
           toast({ title: "Admin user not found", description: "Please try again later.", variant: "destructive" });
         }
       } catch (error) {
-        toast({ title: "Could not open chat", variant: "destructive" });
+        console.error("Failed to initiate seller verification:", error);
+        toast({ title: "Could not open chat", description: "Please try again.", variant: "destructive" });
       }
     }
   };
@@ -77,7 +81,7 @@ export default function CreatePage() {
         
         <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {creationOptions.map((option) => (
-            <Link href={option.href} key={option.href} onClick={option.onClick} className="glow-effect rounded-lg col-span-1">
+            <Link href={option.href} key={option.href} onClick={option.onClick} className="block">
               <Card className="h-full flex flex-col justify-center items-center text-center p-6 sm:p-8 hover:shadow-primary/20 hover:border-primary/50 transition-all duration-300 transform hover:-translate-y-1">
                 <CardContent className="p-0 flex flex-col items-center gap-4">
                   <option.icon className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
