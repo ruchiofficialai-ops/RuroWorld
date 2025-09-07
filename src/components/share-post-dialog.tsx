@@ -120,6 +120,7 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
             try {
                 await navigator.share(shareData);
             } catch (err) {
+                 console.error("Share failed:", err);
                 // Fallback to copying link if share fails
                 navigator.clipboard.writeText(postUrl);
                 toast({ title: "Link copied to clipboard!"});
@@ -144,13 +145,26 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         }
 
         setIsSending(true);
+
+         // Create a serializable plain object from the post
+        const simplifiedPost: Partial<Post> = {
+            id: post.id,
+            type: post.type,
+            title: post.title || null,
+            textContent: post.textContent || null,
+            imageUrl: post.imageUrl || null,
+            videoUrl: post.videoUrl || null,
+            authorUsername: post.authorUsername,
+            authorAvatarUrl: post.authorAvatarUrl,
+        };
+
         try {
             await addStory({
                 userId: currentUser.uid,
                 username: userData.username,
                 authorAvatarUrl: userData.photoURL || '',
                 type: 'shared_post',
-                sharedPost: post,
+                sharedPost: simplifiedPost as Post,
             });
             toast({ title: "Shared to your story!" });
             onClose();

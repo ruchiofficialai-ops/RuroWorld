@@ -858,7 +858,7 @@ interface AddStoryParams {
     mediaUrl?: string;
     type: 'image' | 'video' | 'shared_post';
     visibility?: 'public' | 'close_friends';
-    sharedPost?: Post;
+    sharedPost?: Partial<Post>;
 }
 
 export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility, sharedPost }: AddStoryParams) {
