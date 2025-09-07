@@ -1,5 +1,4 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
     // Allow read access to everyone for all files.
@@ -7,51 +6,39 @@ service firebase.storage {
       allow read;
     }
     
-    // Allow authenticated users to upload their own content to specific paths
-    // with size restrictions.
-    
-    // Posts (Images, Videos, Reels, Thumbnails)
+    // Allow write access only to authenticated users for specific paths.
     match /posts/{userId}/{category}/{fileName} {
       allow write: if request.auth != null && request.auth.uid == userId
-                   && (
-                     (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
-                     (category == 'images' && request.resource.size < 10 * 1024 * 1024) ||
-                     (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
-                     (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024)
-                   );
+                   && ( (category == 'videos' && request.resource.size < 100 * 1024 * 1024) || 
+                        (category == 'images' && request.resource.size < 5 * 1024 * 1024) ||
+                        (category == 'reels' && request.resource.size < 100 * 1024 * 1024) ||
+                        (category == 'thumbnails' && request.resource.size < 5 * 1024 * 1024) );
     }
 
-    // Products (Only for sellers)
     match /products/{userId}/{fileName} {
-      // Allow write if the user is authenticated, it's their folder, and they are a seller.
-      // This rule requires client-side checks to ensure only sellers can attempt the upload.
-      // A more secure version would use custom claims or a Cloud Function to verify seller status.
+      // Allow write only if the user is authenticated, uploading to their own folder,
+      // and is marked as a seller in Firestore.
       allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 10 * 1024 * 1024; // 10MB limit for product photos
+                   && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+                   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSeller == true
+                   && request.resource.size < 5 * 1024 * 1024;
     }
     
-    // Profile Pictures
     match /profile_pictures/{userId} {
-      allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 5 * 1024 * 1024; // 5MB limit
+        allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024;
     }
 
-    // Chat Media
     match /chats/{chatId}/media/{fileName} {
-      // Allow any authenticated user to upload to a chat they are part of.
-      // For more security, this could be refined with Cloud Functions to check chat participants.
-      allow write: if request.auth != null;
+        allow write: if request.auth != null; // Simplistic rule, can be refined to check chat participants
     }
     
-    // Stories
     match /stories/{userId}/{fileName} {
-      allow write: if request.auth != null && request.auth.uid == userId
+        allow write: if request.auth != null && request.auth.uid == userId
                    && request.resource.size < 100 * 1024 * 1024; // 100MB limit for story media
     }
     
-    // Private Vault
     match /vault/{userId}/{allPaths=**} {
-      // Only the user can write to their own vault.
       allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
