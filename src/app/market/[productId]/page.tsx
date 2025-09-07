@@ -9,7 +9,7 @@ import type { Product, UserData } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown, UserPlus, UserCheck, Hourglass, MonitorDown, Save, ArrowLeft } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreHorizontal, Download, Flag, ThumbsUp, ThumbsDown, UserPlus, UserCheck, Hourglass, MonitorDown, Save, ArrowLeft, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ import { followUser, unfollowUser, cancelFollowRequest, sendMessage } from '@/li
 import { useToast } from '@/hooks/use-toast';
 import { VerifiedTick } from '@/components/verified-tick';
 import { cn } from '@/lib/utils';
+import { ShareProductDialog } from '@/components/share-product-dialog';
 
 const ProductPageSkeleton = () => (
     <div className="container mx-auto max-w-4xl p-4 grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -57,6 +58,7 @@ export default function ProductDetailPage() {
     
     const [isFollowing, setIsFollowing] = useState(false);
     const [followRequestSent, setFollowRequestSent] = useState(false);
+    const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
     useEffect(() => {
         if (!productId) return;
@@ -131,6 +133,7 @@ export default function ProductDetailPage() {
     const isOwnProduct = currentUser?.uid === seller.uid;
 
     return (
+        <>
         <main className="container mx-auto max-w-6xl p-4">
             <div className="mb-4">
                 <Button variant="ghost" onClick={() => router.back()}>
@@ -178,9 +181,12 @@ export default function ProductDetailPage() {
                                 </div>
                             </div>
                             {!isOwnProduct && (
-                                <div className="flex gap-2">
+                                <div className="flex gap-2 flex-wrap">
                                     <Button onClick={handleMessageSeller}>
                                         <MessageCircle className="mr-2 h-4 w-4" /> Message Seller
+                                    </Button>
+                                    <Button variant="outline" onClick={() => setIsShareDialogOpen(true)}>
+                                        <Share2 className="mr-2 h-4 w-4" /> Share
                                     </Button>
                                     <Button variant={isFollowing ? "secondary" : "outline"} onClick={handleFollowToggle}>
                                          {isFollowing ? <UserCheck className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
@@ -197,5 +203,12 @@ export default function ProductDetailPage() {
                 </div>
             </div>
         </main>
+        {isShareDialogOpen && (
+            <ShareProductDialog
+                product={product}
+                onClose={() => setIsShareDialogOpen(false)}
+            />
+        )}
+        </>
     );
 }

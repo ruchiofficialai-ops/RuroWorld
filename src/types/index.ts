@@ -70,7 +70,7 @@ export interface Story {
   // For compatibility with old StoryCircle component
   user: UserData;
   imageUrl?: string;
-  sharedPost?: Partial<Post> | null;
+  sharedPost?: Partial<Post | Product> | null;
   elements?: StoryElement[];
   mediaTransform?: {
     scale: number;
@@ -197,7 +197,7 @@ export interface Comment {
     replies?: Comment[];
     mediaUrl?: string;
     mediaType?: 'image' | 'video' | 'audio';
-    sharedPost?: Post;
+    sharedPost?: Post | Product;
     isSystemMessage?: boolean;
 }
 

@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -280,7 +279,7 @@ interface SendMessageParams {
     text?: string;
     mediaUrl?: string;
     mediaType?: 'image' | 'video' | 'audio';
-    sharedPost?: Partial<Post>;
+    sharedPost?: Partial<Post | Product>;
     isVault?: boolean;
     isGroupChat?: boolean;
     groupName?: string | null;
@@ -320,29 +319,34 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
         const messageCollectionRef = collection(chatRef, 'messages');
         const newMessageRef = doc(messageCollectionRef);
 
-        const payload = {
+        const payload: any = {
             senderId: isSystemMessage ? 'system' : senderId,
             text: text || '',
             mediaUrl: mediaUrl || null,
             mediaType: mediaType || null,
-            sharedPost: sharedPost ? {
-                id: sharedPost.id,
-                type: sharedPost.type,
-                title: sharedPost.title || null,
-                textContent: sharedPost.textContent || null,
-                imageUrl: sharedPost.imageUrl || null,
-                authorUsername: sharedPost.authorUsername || null,
-            } : null,
             createdAt: serverTimestamp(),
             isRead: false,
         };
+
+        if (sharedPost) {
+             payload.sharedPost = {
+                id: sharedPost.id,
+                type: sharedPost.type,
+                title: sharedPost.title || null,
+                textContent: (sharedPost as Post).textContent || (sharedPost as Product).description || null,
+                imageUrl: (sharedPost as Post).imageUrl || (sharedPost as Product).photoURL || null,
+                authorUsername: (sharedPost as Post).authorUsername || (sharedPost as Product).sellerName || null,
+                authorAvatarUrl: (sharedPost as Post).authorAvatarUrl || (sharedPost as Product).sellerPhotoURL || null,
+                videoUrl: (sharedPost as Post).videoUrl || null,
+            };
+        }
         transaction.set(newMessageRef, payload);
 
         let lastMessageText = text || '';
         if (mediaUrl && mediaType === 'image') lastMessageText = 'Sent an image';
         if (mediaUrl && mediaType === 'video') lastMessageText = 'Sent a video';
         if (mediaUrl && mediaType === 'audio') lastMessageText = 'Sent a voice message';
-        if (sharedPost) lastMessageText = `Shared a post: ${sharedPost.title || sharedPost.textContent?.substring(0, 30) || 'Post'}`;
+        if (sharedPost) lastMessageText = `Shared: ${sharedPost.title || (sharedPost as Post).textContent?.substring(0, 30) || 'Post'}`;
         
         const allParticipants = isGroupChat && participantIds ? participantIds : (receiverId ? [senderId, receiverId] : [senderId]);
 
@@ -860,7 +864,7 @@ interface AddStoryParams {
     musicUrl?: string | null;
     type: 'image' | 'video' | 'shared_post';
     visibility?: 'public' | 'close_friends';
-    sharedPost?: Partial<Post>;
+    sharedPost?: Partial<Post | Product>;
     elements?: StoryElement[];
     mediaTransform?: { scale: number, x: number, y: number };
 }
@@ -883,18 +887,18 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, mu
         visibility: visibility || 'public',
         viewers: [],
         likes: {},
-        imageUrl: type === 'image' ? mediaUrl : (sharedPost?.imageUrl || ''),
+        imageUrl: type === 'image' ? mediaUrl : ((sharedPost as Post)?.imageUrl || (sharedPost as Product)?.photoURL || ''),
         expiresAt: expiresAt,
         createdAt: Timestamp.now(),
         sharedPost: sharedPost ? {
             id: sharedPost.id,
             type: sharedPost.type,
             title: sharedPost.title || null,
-            textContent: sharedPost.textContent || null,
-            imageUrl: sharedPost.imageUrl || null,
-            videoUrl: sharedPost.videoUrl || null,
-            authorUsername: sharedPost.authorUsername,
-            authorAvatarUrl: sharedPost.authorAvatarUrl,
+            textContent: (sharedPost as Post).textContent || (sharedPost as Product).description || null,
+            imageUrl: (sharedPost as Post).imageUrl || (sharedPost as Product).photoURL || null,
+            videoUrl: (sharedPost as Post).videoUrl || null,
+            authorUsername: (sharedPost as Post).authorUsername || (sharedPost as Product).sellerName,
+            authorAvatarUrl: (sharedPost as Post).authorAvatarUrl || (sharedPost as Product).sellerPhotoURL,
         } : null,
         elements: elements || [],
         mediaTransform: mediaTransform || { scale: 1, x: 0, y: 0 },
@@ -1019,7 +1023,16 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
-export async function addProduct(productData: Omit<Product, 'id' | 'createdAt' | 'commentsCount'>) {
+export async function addProduct(productData: {
+    title: string;
+    description: string;
+    price: number;
+    category: string;
+    photoURL: string;
+    sellerId: string;
+    sellerName: string;
+    sellerPhotoURL: string;
+}) {
     if (!productData.sellerId) {
         throw new Error("You must be logged in to sell products.");
     }
