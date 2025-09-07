@@ -13,7 +13,7 @@ const MemoizedUserCard = ({ user, className, onClick }: { user: UserData, classN
         <div className="flex items-center gap-4">
           <Avatar className="h-12 w-12">
             <AvatarImage src={user.photoURL || undefined} alt={user.username} />
-            <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback>{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <div className="flex items-center gap-1.5">

@@ -28,6 +28,8 @@ import { getNewUsers, getFollowing } from "@/lib/firebase-actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { differenceInDays } from "date-fns";
+import dynamic from "next/dynamic";
+import { useInView } from "react-intersection-observer";
 
 const SuggestedUsersSkeleton = () => (
   <div className="flex space-x-4 p-1">
@@ -39,36 +41,9 @@ const SuggestedUsersSkeleton = () => (
   </div>
 )
 
-const SuggestedUsers = ({ users }: { users: UserData[] }) => {
-    if (users.length === 0) return null;
-    return (
-        <Card className="my-6 glass-card border-none shadow-lg">
-            <CardContent className="p-4">
-                <h3 className="font-bold text-lg mb-2">Suggested for you</h3>
-                <ScrollArea>
-                    <div className="flex space-x-4 pb-4">
-                        {users.map(user => (
-                            <Link href={`/profile/${user.uid}`} key={user.uid} prefetch={true}>
-                                <Card className="w-32 text-center p-4 flex flex-col items-center gap-2 hover:shadow-primary/10 transition-shadow">
-                                     <Avatar className="h-16 w-16">
-                                        <AvatarImage src={user.photoURL || undefined} alt={user.username} />
-                                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <p className="text-sm font-semibold truncate w-full">{user.username}</p>
-                                    <Button size="sm" variant="outline" className="w-full">
-                                        <UserPlus className="h-4 w-4 mr-1" /> Follow
-                                    </Button>
-                                </Card>
-                            </Link>
-                        ))}
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                </ScrollArea>
-            </CardContent>
-        </Card>
-    );
-};
-
+const DynamicSuggestedUsers = dynamic(() => import('@/components/suggested-users').then(mod => mod.SuggestedUsers), {
+  loading: () => <SuggestedUsersSkeleton />,
+});
 
 const PostFeedSkeleton = () => (
     <div className="space-y-4 max-w-lg mx-auto">
@@ -99,9 +74,18 @@ const GenericFeed = ({ posts }: { posts: Post[] }) => {
 
 
 const AllFeed = ({ posts }: { posts: Post[] }) => {
-    const { user } = useUser();
-    const [suggestedUsers, setSuggestedUsers] = useState<UserData[]>([]);
-    const [loadingSuggestions, setLoadingSuggestions] = useState(true);
+    const [shouldLoadSuggestions, setShouldLoadSuggestions] = useState(false);
+    const { ref, inView } = useInView({
+        triggerOnce: true,
+        rootMargin: '200px 0px', // Load when it's 200px away from viewport
+    });
+
+    useEffect(() => {
+        if (inView) {
+            setShouldLoadSuggestions(true);
+        }
+    }, [inView]);
+
 
     const prioritizedPosts = useMemo(() => {
         const now = new Date();
@@ -122,27 +106,26 @@ const AllFeed = ({ posts }: { posts: Post[] }) => {
         return [...goldenPosts, ...otherPosts];
     }, [posts]);
 
-    useEffect(() => {
-        const fetchSuggestions = async () => {
-            if (!user) return;
-            setLoadingSuggestions(true);
-            const users = await getNewUsers(user.uid);
-            setSuggestedUsers(users);
-            setLoadingSuggestions(false);
-        };
-        fetchSuggestions();
-    }, [user]);
+    
+    const suggestionInsertionIndex = 4; // Insert after the 5th post (index 4)
 
     return (
         <div className="space-y-4 max-w-lg mx-auto">
             {prioritizedPosts.map((post, index) => (
                 <Fragment key={post.id}>
                     <PostCard post={post} />
-                    {(index + 1) % 5 === 0 && (
-                        loadingSuggestions ? <SuggestedUsersSkeleton /> : <SuggestedUsers users={suggestedUsers} />
+                    {index === suggestionInsertionIndex && (
+                        <div ref={ref}>
+                            {shouldLoadSuggestions && <DynamicSuggestedUsers />}
+                        </div>
                     )}
                 </Fragment>
             ))}
+             {prioritizedPosts.length <= suggestionInsertionIndex && (
+                 <div ref={ref}>
+                    {shouldLoadSuggestions && <DynamicSuggestedUsers />}
+                </div>
+            )}
         </div>
     );
 };

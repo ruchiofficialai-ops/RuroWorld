@@ -6,7 +6,7 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
 import Image from 'next/image';
 import { Progress } from './ui/progress';
@@ -21,7 +21,7 @@ import { UserCard } from './user-card';
 import Confetti from 'react-confetti';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Card, CardHeader, CardContent } from './ui/card';
+import { Card, CardContent } from './ui/card';
 
 
 interface StoryViewerProps {
@@ -30,7 +30,7 @@ interface StoryViewerProps {
   onClose: () => void;
 }
 
-const SharedPostInStory = ({ post }: { post: Partial<Post> }) => {
+const SharedPostInStory = memo(({ post }: { post: Partial<Post> }) => {
     const router = useRouter();
 
     if (!post) return null;
@@ -44,55 +44,50 @@ const SharedPostInStory = ({ post }: { post: Partial<Post> }) => {
         router.push(linkHref);
     };
 
-    if (post.type === 'reel' && post.videoUrl) {
-         return (
-            <video
-                src={post.videoUrl}
-                autoPlay
-                playsInline
-                loop
-                muted
-                className="w-full h-full object-contain"
-            />
-        )
-    }
+    const mediaUrl = post.imageUrl || post.videoUrl;
 
     return (
-        <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-primary/20 to-accent/20" onClick={handleClick}>
-             <Card className="w-full max-w-xs glass-card shadow-2xl transform hover:scale-105 transition-transform duration-300">
-                <CardHeader className="p-3 flex-row items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={post.authorAvatarUrl || undefined} />
-                        <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <p className="text-sm font-bold">{post.authorUsername}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{post.type?.replace('-', ' ')}</p>
+        <div className="w-full h-full flex items-center justify-center p-4 bg-black/50" onClick={handleClick}>
+             <div 
+                className="w-full max-w-sm rounded-2xl overflow-hidden glass-card shadow-2xl relative bg-cover bg-center"
+                style={{ backgroundImage: `url(${mediaUrl})`}}
+            >
+                <div className="absolute inset-0 bg-black/20 backdrop-blur-lg"></div>
+                <div className="relative p-4 flex flex-col h-full justify-between">
+                    <div className="flex-shrink-0">
+                         <div className="flex items-center gap-3 p-2 rounded-lg bg-black/30 backdrop-blur-sm">
+                            <Avatar className="h-10 w-10 border-2 border-white/50">
+                                <AvatarImage src={post.authorAvatarUrl || undefined} />
+                                <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <p className="text-sm font-bold text-white shadow-black/50 [text-shadow:1px_1px_2px_var(--tw-shadow-color)]">{post.authorUsername}</p>
+                                <p className="text-xs text-white/80 capitalize">{post.type?.replace('-', ' ')}</p>
+                            </div>
+                        </div>
                     </div>
-                </CardHeader>
 
-                <CardContent className="p-0 aspect-square relative overflow-hidden flex items-center justify-center">
-                   {(post.type === 'image' || post.type === 'long-video') && post.imageUrl && (
-                        <Image src={post.imageUrl} alt={post.title || "Shared post"} fill className="object-contain"/>
-                   )}
-                   {post.type === 'text' && (
-                        <div className="p-4 w-full h-full flex items-center justify-center" style={{ backgroundColor: post.style?.backgroundColor }}>
-                             <p className="whitespace-pre-wrap text-center font-medium" style={{ color: post.style?.textColor }}>{post.textContent}</p>
-                        </div>
-                   )}
-                   {post.type === 'long-video' && post.imageUrl && (
-                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                            <PlayCircle className="h-12 w-12 text-white/80" />
-                        </div>
-                   )}
-                </CardContent>
-                <div className="p-2">
-                   <Button className="w-full" variant="secondary">View Post</Button>
+                    <div className="flex-1 flex items-center justify-center min-h-0">
+                       {(post.type === 'image' || post.type === 'long-video' || post.type === 'reel') && mediaUrl ? (
+                            <div className="relative aspect-square w-48 h-48 rounded-lg overflow-hidden shadow-lg">
+                                <Image src={mediaUrl} alt={post.title || "Shared post"} fill className="object-contain"/>
+                            </div>
+                        ) : post.type === 'text' && (
+                             <div className="p-4 w-full h-full flex items-center justify-center" style={{ backgroundColor: post.style?.backgroundColor }}>
+                                 <p className="whitespace-pre-wrap text-center font-medium line-clamp-6" style={{ color: post.style?.textColor }}>{post.textContent}</p>
+                            </div>
+                       )}
+                    </div>
+                    
+                    <div className="flex-shrink-0">
+                         <Button className="w-full bg-white/20 backdrop-blur-md text-white hover:bg-white/30 border-none">View Post</Button>
+                    </div>
                 </div>
-            </Card>
+            </div>
         </div>
     )
-}
+});
+SharedPostInStory.displayName = 'SharedPostInStory';
 
 const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryViewerProps) => {
   const { user: currentUser, getUser } = useUser();
@@ -196,7 +191,12 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         video.addEventListener('timeupdate', handleTimeUpdate);
         video.addEventListener('ended', handleEnded);
         
-        video.play().catch(e => console.error("Video autoplay failed", e));
+        video.play().catch(e => { 
+            // Ignore interruption errors which can happen on fast navigation
+            if (e.name !== 'AbortError') {
+                console.error("Video autoplay failed", e)
+            }
+        });
         
         return () => {
             video.removeEventListener('timeupdate', handleTimeUpdate);
@@ -428,7 +428,7 @@ interface StoryCircleProps {
   onClick?: () => void;
 }
 
-const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
+const StoryCircle = memo(({ storyGroup, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
     const { userData } = useUser();
     const userProfile = storyGroup ? storyGroup[0]?.user : (isCurrentUser ? userData : null);
 
@@ -461,7 +461,8 @@ const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryC
       </p>
     </div>
   );
-};
+});
+StoryCircle.displayName = 'StoryCircle';
 
 
 interface StoriesBarProps {
@@ -469,7 +470,7 @@ interface StoriesBarProps {
   currentUser: FirebaseUser | null;
 }
 
-export const StoriesBar = ({ storiesGroupedByUser, currentUser }: StoriesBarProps) => {
+export const StoriesBar = memo(({ storiesGroupedByUser, currentUser }: StoriesBarProps) => {
   const [viewingUserIndex, setViewingUserIndex] = useState<number | null>(null);
   const router = useRouter();
 
@@ -512,4 +513,5 @@ export const StoriesBar = ({ storiesGroupedByUser, currentUser }: StoriesBarProp
       )}
     </>
   );
-};
+});
+StoriesBar.displayName = 'StoriesBar';
