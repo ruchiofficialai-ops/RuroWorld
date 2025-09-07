@@ -40,80 +40,6 @@ const stickerOptions = [
     { type: 'text', content: 'OMG!' },
 ];
 
-const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, onPostStory: (visibility: 'public' | 'close_friends', elements: StoryTextElement[]) => void }) => {
-    const [elements, setElements] = useState<StoryTextElement[]>([]);
-    const [isAddingText, setIsAddingText] = useState(false);
-    const [isAddingSticker, setIsAddingSticker] = useState(false);
-    const [isPosting, setIsPosting] = useState(false);
-
-    const handleAddText = () => {
-        setIsAddingText(true);
-        setIsAddingSticker(false);
-    };
-    
-    const handleAddSticker = () => {
-        setIsAddingSticker(true);
-        setIsAddingText(false);
-    }
-    
-    const onTextSubmit = (text: string, style: string) => {
-        setElements([...elements, { type: 'text', content: text, style, x: 50, y: 50, scale: 1, rotation: 0 }]);
-        setIsAddingText(false);
-    }
-
-    const onStickerSelect = (sticker: { type: string, content: string }) => {
-        setElements([...elements, { type: 'emoji', content: sticker.content, style: 'default', x: 50, y: 50, scale: 1, rotation: 0 }]);
-        setIsAddingSticker(false);
-    }
-    
-    const handlePost = async (visibility: 'public' | 'close_friends') => {
-        setIsPosting(true);
-        await onPostStory(visibility, elements);
-        setIsPosting(false);
-    }
-
-    return (
-        <div className="absolute inset-0 z-10 flex flex-col justify-between p-4">
-            <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddText}><Type /></Button>
-                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddSticker}><Smile /></Button>
-            </div>
-            
-            <div className="flex-1 relative pointer-events-none">
-                {/* Render the actual media */}
-                {children}
-                {/* Render draggable text/sticker elements over the media */}
-                {elements.map((el, index) => (
-                    <div key={index} className="absolute" style={{ left: `${el.x}%`, top: `${el.y}%`, transform: `translate(-50%, -50%) scale(${el.scale}) rotate(${el.rotation}deg)`}}>
-                        {el.type === 'text' && <span className={cn('text-2xl', el.style)}>{el.content}</span>}
-                        {el.type === 'emoji' && <span className="text-6xl animate-pulse">{el.content}</span>}
-                    </div>
-                ))}
-            </div>
-
-            <div className="flex justify-between items-center gap-2">
-                <Button onClick={() => handlePost('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
-                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
-                </Button>
-                <Button onClick={() => handlePost('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full">
-                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />} Close Friends
-                </Button>
-            </div>
-            
-             {isAddingText && (
-                <div className="absolute inset-0 bg-black/70 flex flex-col justify-center items-center pointer-events-auto">
-                    <TextEntry onDone={onTextSubmit} onCancel={() => setIsAddingText(false)} />
-                </div>
-            )}
-             {isAddingSticker && (
-                <div className="absolute bottom-20 left-0 right-0 p-4 pointer-events-auto">
-                    <StickerPanel onSelect={onStickerSelect} onCancel={() => setIsAddingSticker(false)}/>
-                </div>
-            )}
-        </div>
-    )
-}
-
 const TextEntry = ({ onDone, onCancel }: { onDone: (text: string, style: string) => void, onCancel: () => void}) => {
     const [text, setText] = useState('');
     const [style, setStyle] = useState(textStyles[0].className);
@@ -178,6 +104,13 @@ export default function CreateStoryPage() {
     
     const [trackCapabilities, setTrackCapabilities] = useState<any>(null);
     const [zoom, setZoom] = useState(1);
+
+    // Editor State
+    const [elements, setElements] = useState<StoryTextElement[]>([]);
+    const [isAddingText, setIsAddingText] = useState(false);
+    const [isAddingSticker, setIsAddingSticker] = useState(false);
+    const [isPosting, setIsPosting] = useState(false);
+
 
     const getCameraPermission = async (mode: 'user' | 'environment') => {
         if (streamRef.current) {
@@ -323,11 +256,13 @@ export default function CreateStoryPage() {
         }
     };
 
-    const handlePostStory = async (visibility: 'public' | 'close_friends', elements: StoryTextElement[]) => {
+    const handlePostStory = async (visibility: 'public' | 'close_friends') => {
         if (!mediaFile || !user || !userData) {
             toast({ title: "Cannot create story", description: "You must be logged in and select a file.", variant: "destructive" });
             return;
         }
+
+        setIsPosting(true);
 
         try {
             const filePath = `stories/${user.uid}/${Date.now()}_${mediaFile.name}`;
@@ -349,25 +284,81 @@ export default function CreateStoryPage() {
             console.error("Error creating story:", error);
             const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
             toast({ title: "Story Creation Failed", description: errorMessage, variant: "destructive" });
+        } finally {
+            setIsPosting(false);
         }
     };
     
+    // Editor functions
+    const handleAddText = () => setIsAddingText(true);
+    const handleAddSticker = () => setIsAddingSticker(true);
+
+    const onTextSubmit = (text: string, style: string) => {
+        setElements([...elements, { type: 'text', content: text, style, x: 50, y: 50, scale: 1, rotation: 0 }]);
+        setIsAddingText(false);
+    }
+
+    const onStickerSelect = (sticker: { type: string, content: string }) => {
+        setElements([...elements, { type: 'emoji', content: sticker.content, style: 'default', x: 50, y: 50, scale: 1, rotation: 0 }]);
+        setIsAddingSticker(false);
+    }
+
+
     const renderContent = () => {
         if (previewUrl) {
             return (
                 <div className="relative w-full h-full rounded-lg overflow-hidden bg-black flex items-center justify-center">
-                    <EditorOverlay onPostStory={handlePostStory}>
+                    {/* Media background */}
+                    <div className="absolute inset-0">
                          {mediaType === 'image' ? (
                             <Image src={previewUrl} alt="Story preview" fill className="object-contain" />
                          ) : (
                             <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
                          )}
-                    </EditorOverlay>
-                     <div className="absolute top-4 left-4 right-4 z-20 flex justify-between">
-                        <Button variant="ghost" size="icon" onClick={() => { setPreviewUrl(null); setMediaFile(null); }} className="bg-black/50 text-white hover:bg-black/70">
-                           <X className="h-5 w-5" />
-                        </Button>
+                    </div>
+                     {/* Draggable elements */}
+                    <div className="absolute inset-0 pointer-events-none">
+                        {elements.map((el, index) => (
+                            <div key={index} className="absolute" style={{ left: `${el.x}%`, top: `${el.y}%`, transform: `translate(-50%, -50%) scale(${el.scale}) rotate(${el.rotation}deg)`}}>
+                                {el.type === 'text' && <span className={cn('text-2xl', el.style)}>{el.content}</span>}
+                                {el.type === 'emoji' && <span className="text-6xl animate-pulse">{el.content}</span>}
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* UI Overlay */}
+                     <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 pointer-events-none">
+                        <div className="flex justify-between pointer-events-auto">
+                           <Button variant="ghost" size="icon" onClick={() => { setPreviewUrl(null); setMediaFile(null); setElements([]); }} className="bg-black/50 text-white hover:bg-black/70">
+                                <X className="h-5 w-5" />
+                            </Button>
+                           <div className="flex gap-2">
+                                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddText}><Type /></Button>
+                                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddSticker}><Smile /></Button>
+                            </div>
+                        </div>
+
+                         <div className="flex justify-between items-center gap-2 pointer-events-auto">
+                            <Button onClick={() => handlePostStory('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
+                                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
+                            </Button>
+                            <Button onClick={() => handlePostStory('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full">
+                                {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />} Close Friends
+                            </Button>
+                        </div>
                      </div>
+
+                      {/* Modal Popups */}
+                     {isAddingText && (
+                        <div className="absolute inset-0 bg-black/70 flex flex-col justify-center items-center pointer-events-auto z-30">
+                            <TextEntry onDone={onTextSubmit} onCancel={() => setIsAddingText(false)} />
+                        </div>
+                    )}
+                     {isAddingSticker && (
+                        <div className="absolute bottom-20 left-0 right-0 p-4 pointer-events-auto z-30">
+                            <StickerPanel onSelect={onStickerSelect} onCancel={() => setIsAddingSticker(false)}/>
+                        </div>
+                    )}
                 </div>
             )
         }
