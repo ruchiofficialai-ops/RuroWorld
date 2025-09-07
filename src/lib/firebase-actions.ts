@@ -1563,3 +1563,28 @@ export async function postNote(params: PostNoteParams) {
         activeNote: noteData
     });
 }
+
+export async function getSavedPosts(userId: string): Promise<Post[]> {
+    if (!userId) return [];
+    
+    const savedPostsRef = collection(db, `users/${userId}/savedPosts`);
+    const savedSnapshot = await getDocs(savedPostsRef);
+    const postIds = savedSnapshot.docs.map(doc => doc.id);
+
+    if (postIds.length === 0) return [];
+    
+    const posts: Post[] = [];
+    // Firestore 'in' query is limited to 30 items. We fetch in chunks.
+    for (let i = 0; i < postIds.length; i += 30) {
+        const chunk = postIds.slice(i, i + 30);
+        const postsQuery = query(collection(db, "posts"), where("__name__", "in", chunk));
+        const postDocsSnapshot = await getDocs(postsQuery);
+        postDocsSnapshot.forEach(doc => {
+            if (doc.exists()) {
+                posts.push({ id: doc.id, ...doc.data() } as Post);
+            }
+        });
+    }
+
+    return posts;
+}

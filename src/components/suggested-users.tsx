@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, memo } from "react";
 import { useUser } from "@/hooks/use-user";
 import { getNewUsers } from "@/lib/firebase-actions";
 import { UserData } from "@/types";
@@ -23,7 +24,7 @@ const SuggestedUsersSkeleton = () => (
   </div>
 );
 
-export const SuggestedUsers = () => {
+const SuggestedUsersComponent = () => {
     const { user } = useUser();
     const [suggestedUsers, setSuggestedUsers] = useState<UserData[]>([]);
     const [loadingSuggestions, setLoadingSuggestions] = useState(true);
@@ -69,3 +70,5 @@ export const SuggestedUsers = () => {
         </Card>
     );
 };
+
+export const SuggestedUsers = memo(SuggestedUsersComponent);

@@ -16,7 +16,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, getDocs, limit } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd, requestPayout, sendMessage, getUserByUsername } from "@/lib/firebase-actions";
+import { followUser, unfollowUser, cancelFollowRequest, getNewUsers, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, addWatchedAd, requestPayout, sendMessage, getUserByUsername, getSavedPosts } from "@/lib/firebase-actions";
 import { UserListDialog } from "@/components/user-list-dialog";
 import { getVaultSettings } from "@/lib/vault-storage";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -247,6 +247,8 @@ export default function ProfilePage() {
   const [userHighlights, setUserHighlights] = useState<Highlight[]>([]);
 
   const [loadingData, setLoadingData] = useState(true);
+  const [activeTab, setActiveTab] = useState('posts');
+  const [tabContent, setTabContent] = useState<React.ReactNode>(<PostGridSkeleton />);
   
   const [isFollowing, setIsFollowing] = useState(false);
   const [followRequestSent, setFollowRequestSent] = useState(false);
@@ -304,13 +306,7 @@ export default function ProfilePage() {
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
       setUserPosts(postsData);
-      setLoadingData(false);
-    });
-    
-    const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
-    const unsubProducts = onSnapshot(productsQuery, (snapshot) => {
-        const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        setUserProducts(productsData);
+      if(activeTab === 'posts') setLoadingData(false);
     });
 
     const highlightsQuery = query(collection(db, 'users', userId, 'highlights'), orderBy('createdAt', 'desc'));
@@ -319,32 +315,12 @@ export default function ProfilePage() {
         setUserHighlights(highlightsData);
     });
 
-    let unsubSavedPosts: () => void = () => {};
-    if (isOwnProfile) {
-        const savedPostsRef = collection(db, `users/${userId}/savedPosts`);
-        unsubSavedPosts = onSnapshot(savedPostsRef, async (snapshot) => {
-            const postIds = snapshot.docs.map(doc => doc.id);
-            if (postIds.length > 0) {
-                 const postPromises = postIds.map(id => getDocs(query(collection(db, "posts"), where("__name__", "==", id))));
-                 const postDocsArray = await Promise.all(postPromises);
-                 const savedPostsData = postDocsArray.flatMap(snap => snap.docs)
-                    .filter(doc => doc.exists())
-                    .map(doc => ({ id: doc.id, ...doc.data() } as Post));
-                setSavedPosts(savedPostsData);
-            } else {
-                setSavedPosts([]);
-            }
-        });
-    }
-
     return () => {
         unsubUser();
         unsubPosts();
-        unsubSavedPosts();
-        unsubProducts();
         unsubHighlights();
     }
-  }, [userId, router, isOwnProfile]);
+  }, [userId, router, activeTab]);
   
   useEffect(() => {
     if (!userId || !currentUser || isOwnProfile) {
@@ -374,19 +350,7 @@ export default function ProfilePage() {
   const publicPosts = useMemo(() => userPosts.filter(p => p.type !== 'reel'), [userPosts]);
   const reels = useMemo(() => userPosts.filter(p => p.type === 'reel'), [userPosts]);
   const postsCount = publicPosts.length;
-
-  const handleLogout = async () => {
-    if (currentUser) {
-        const userRef = doc(db, 'users', currentUser.uid);
-        await updateDoc(userRef, {
-            status: 'offline',
-            lastSeen: serverTimestamp(),
-        });
-    }
-    await auth.signOut();
-    router.push('/login');
-  };
-
+  
   const handleFollowToggle = async () => {
     if (!currentUser || !profileUser) return;
 
@@ -518,6 +482,37 @@ export default function ProfilePage() {
         }
     };
 
+    const handleTabChange = useCallback(async (tab: string) => {
+        setActiveTab(tab);
+        setTabContent(<PostGridSkeleton />); // Show skeleton while loading
+    
+        if (tab === 'posts') {
+            setTabContent(loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser?.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>);
+        } else if (tab === 'reels') {
+            setTabContent(loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>);
+        } else if (tab === 'shop' && user) {
+            const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
+            const snapshot = await getDocs(productsQuery);
+            const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+            setUserProducts(productsData);
+            setTabContent(productsData.length > 0 ? <ProductGrid products={productsData} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>);
+        } else if (tab === 'saved' && isOwnProfile && user) {
+            const saved = await getSavedPosts(user.uid);
+            setSavedPosts(saved);
+            setTabContent(saved.length > 0 ? <PostGrid items={saved} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>);
+        } else if (tab === 'analytics' && profileUser) {
+             setTabContent(<AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />);
+        }
+    
+    }, [userId, user, isOwnProfile, loadingData, publicPosts, reels, profileUser, handlePayoutRequest, isActionLoading]);
+
+    useEffect(() => {
+        // This ensures the content for the initial tab is loaded correctly.
+        if (!loadingData) {
+            handleTabChange(activeTab);
+        }
+    }, [loadingData, userPosts]);
+
 
   if (userLoading || !profileUser || !profileUser.username) {
     return (
@@ -546,11 +541,11 @@ export default function ProfilePage() {
   }
 
   const TABS_CONFIG = [
-    { value: "posts", icon: Grid3x3, label: "Posts", content: loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p> },
-    { value: "reels", icon: VideoIcon, label: "Reels", content: loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p> },
-    { value: "analytics", icon: BarChart, label: "Analytics", content: <AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />, condition: isOwnProfile && profileUser.isCreator },
-    { value: "shop", icon: Store, label: "Shop", content: loadingData ? <PostGridSkeleton /> : userProducts.length > 0 ? <ProductGrid products={userProducts} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>, condition: (isOwnProfile && profileUser.isSeller) || (!isOwnProfile && userProducts.length > 0) },
-    { value: "saved", icon: Bookmark, label: "Saved", content: loadingData ? <PostGridSkeleton /> : savedPosts.length > 0 ? <PostGrid items={savedPosts} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>, condition: isOwnProfile },
+    { value: "posts", icon: Grid3x3, label: "Posts" },
+    { value: "reels", icon: VideoIcon, label: "Reels" },
+    { value: "analytics", icon: BarChart, label: "Analytics", condition: isOwnProfile && profileUser.isCreator },
+    { value: "shop", icon: Store, label: "Shop", condition: (isOwnProfile && profileUser.isSeller) || (!isOwnProfile && userProducts.length > 0) },
+    { value: "saved", icon: Bookmark, label: "Saved", condition: isOwnProfile },
   ];
   
   const TABS = TABS_CONFIG.filter(tab => tab.condition !== false);
@@ -723,7 +718,7 @@ export default function ProfilePage() {
             <HighlightsSection highlights={userHighlights} isOwnProfile={isOwnProfile} />
 
             {canViewProfile ? (
-              <Tabs defaultValue="posts" className="w-full">
+              <Tabs defaultValue="posts" value={activeTab} onValueChange={handleTabChange} className="w-full">
                 <TabsList className="grid w-full bg-transparent border-t border-b rounded-none h-12 sm:h-14" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                   {TABS.map((tab) => (
                     <TabsTrigger 
@@ -737,11 +732,9 @@ export default function ProfilePage() {
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                 {TABS.map((tab) => (
-                  <TabsContent key={tab.value} value={tab.value} className="p-0.5 sm:p-1">
-                    {tab.content}
-                  </TabsContent>
-                ))}
+                 <TabsContent value={activeTab} className="p-0.5 sm:p-1 min-h-[200px]">
+                    {tabContent}
+                 </TabsContent>
               </Tabs>
             ) : (
                 <div className="border-t">
