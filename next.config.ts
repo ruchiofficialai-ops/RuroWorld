@@ -67,6 +67,9 @@ const nextConfig = {
       }
     ],
   },
+  pwa: {
+    webpack_enabled: false,
+  }
 };
 
 module.exports = withPWA(nextConfig);
