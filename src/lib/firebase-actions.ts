@@ -1034,6 +1034,14 @@ interface AddProductParams {
 export async function addProduct(params: AddProductParams) {
     const { title, description, price, photoFile, category, sellerId, sellerName, sellerPhotoURL } = params;
 
+    // Server-side validation
+    if (!title || !description || !price || !photoFile || !category || !sellerId || !sellerName) {
+        throw new Error("Missing required product information.");
+    }
+    if (typeof price !== 'number' || price <= 0) {
+        throw new Error("Invalid price.");
+    }
+
     // 1. Upload photo to storage
     const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
     const photoURL = await uploadFile(photoFile, photoPath);
@@ -1042,7 +1050,7 @@ export async function addProduct(params: AddProductParams) {
     await addDoc(collection(db, 'products'), {
         title,
         description,
-        price,
+        price: parseFloat(price.toString()), // Ensure it's a number
         photoURL,
         category,
         sellerId,

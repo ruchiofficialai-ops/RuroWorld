@@ -37,7 +37,7 @@ export default function CreateProductPage() {
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!user || !userData || !title || !description || !price || !photoFile) {
+        if (!user || !userData || !title.trim() || !description.trim() || !price || !photoFile || !category.trim()) {
             toast({
                 title: "All fields are required",
                 description: "Please fill out all details and upload a photo.",
@@ -45,17 +45,28 @@ export default function CreateProductPage() {
             });
             return;
         }
+        
+        const priceValue = parseFloat(price);
+        if (isNaN(priceValue) || priceValue <= 0) {
+            toast({
+                title: "Invalid Price",
+                description: "Please enter a valid price for your product.",
+                variant: "destructive"
+            });
+            return;
+        }
+
 
         setIsSubmitting(true);
         try {
             await addProduct({
                 title,
                 description,
-                price: parseFloat(price),
+                price: priceValue,
                 photoFile,
                 category,
                 sellerId: user.uid,
-                sellerName: userData.username,
+                sellerName: userData.username || 'unknown_seller',
                 sellerPhotoURL: userData.photoURL || '',
             });
 
@@ -67,9 +78,10 @@ export default function CreateProductPage() {
 
         } catch (error) {
             console.error("Error listing product:", error);
+            const errorMessage = error instanceof Error ? error.message : "There was an error listing your product. Please try again.";
             toast({
                 title: "Listing Failed",
-                description: "There was an error listing your product. Please try again.",
+                description: errorMessage,
                 variant: "destructive"
             });
         } finally {
@@ -106,7 +118,7 @@ export default function CreateProductPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="price">Price (₹)</Label>
-                                <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g., 499" required />
+                                <Input id="price" type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="e.g., 499" required />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="category">Category</Label>
