@@ -67,6 +67,7 @@ export default function LoveMeterPage() {
         
         setIsLoading(true);
         setError('');
+        setResult(null);
 
         try {
             const chatData = await getChatBetweenUsers(name1, name2);
@@ -75,27 +76,24 @@ export default function LoveMeterPage() {
                 setError("No connection found. Start chatting to build your score!");
                 setResult(0);
                 setDialogue("No connection yet. Start a conversation!");
-                setShowResult(true);
-                setIsLoading(false);
-                return;
+            } else {
+                const streak = chatData.streakCount || 0;
+                const messages = chatData.totalMessages || 0;
+
+                // Calculate score based on streak and messages
+                const streakScore = Math.min(streak * 2, 50); // Max 50 points from streak
+                const messageScore = Math.min(Math.floor(messages / 10), 50); // Max 50 points from messages
+                const totalScore = Math.min(streakScore + messageScore, 100);
+
+                setResult(totalScore);
+                setDialogue(getDialogueForScore(totalScore));
             }
-
-            const streak = chatData.streakCount || 0;
-            const messages = chatData.totalMessages || 0;
-
-            // Calculate score based on streak and messages
-            const streakScore = Math.min(streak * 2, 50); // Max 50 points from streak
-            const messageScore = Math.min(Math.floor(messages / 10), 50); // Max 50 points from messages
-            const totalScore = Math.min(streakScore + messageScore, 100);
-
-            setResult(totalScore);
-            setDialogue(getDialogueForScore(totalScore));
-            setShowResult(true);
 
         } catch (err: any) {
              setError(err.message || 'Could not calculate score. Make sure usernames are correct.');
              setResult(null);
         } finally {
+            setShowResult(true);
             setIsLoading(false);
         }
     };
@@ -151,12 +149,17 @@ export default function LoveMeterPage() {
                                 <Button onClick={handleCalculate} size="lg" className="w-full mt-4" disabled={!name1 || !name2 || isLoading}>
                                     {isLoading ? <Loader2 className="animate-spin" /> : 'Calculate Score'}
                                 </Button>
-                                {error && <p className="text-destructive mt-2 text-sm">{error}</p>}
                             </>
                         ) : (
                             <div className="flex flex-col items-center justify-center h-48">
-                                {result !== null && <p className="text-6xl md:text-8xl font-extrabold text-primary animate-pop-in">{result}%</p>}
-                                <p className="mt-4 text-lg font-medium animate-fade-in">{dialogue}</p>
+                                {isLoading ? (
+                                    <Loader2 className="animate-spin h-10 w-10 text-primary" />
+                                ) : result !== null ? (
+                                    <>
+                                        <p className="text-6xl md:text-8xl font-extrabold text-primary animate-pop-in">{result}%</p>
+                                        <p className="mt-4 text-lg font-medium animate-fade-in">{dialogue}</p>
+                                    </>
+                                ) : null}
                                 {error && <p className="text-destructive mt-2 text-sm">{error}</p>}
                                 <Button onClick={handleReset} variant="outline" className="mt-6">
                                     Try Again
