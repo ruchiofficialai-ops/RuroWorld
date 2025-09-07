@@ -1,6 +1,3 @@
-
-'use client'; 
-
 import { storage } from './firebase';
 import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot } from 'firebase/storage';
 
