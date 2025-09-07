@@ -45,6 +45,8 @@ const BottomNavBar = memo(() => {
   const { user } = useUser();
   const router = useRouter();
 
+  const [clickCounts, setClickCounts] = useState<{ [key: string]: number }>({});
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const finalNavItems = navItems.map(item => {
       if (item.href === "/profile") {
@@ -63,18 +65,39 @@ const BottomNavBar = memo(() => {
     if (href.startsWith('/local-services')) return pathname.startsWith('/local-services');
     return pathname.startsWith(href);
   }
+
+  const handleIconClick = (e: React.MouseEvent, itemLabel: string) => {
+      e.preventDefault();
+
+      const newCounts = { ...clickCounts, [itemLabel]: (clickCounts[itemLabel] || 0) + 1 };
+      setClickCounts(newCounts);
+
+      if (clickTimeoutRef.current) {
+          clearTimeout(clickTimeoutRef.current);
+      }
+
+      if (newCounts[itemLabel] >= 5) {
+          router.push('/prank');
+          setClickCounts({});
+      } else {
+          router.push(finalNavItems.find(item => item.label === itemLabel)!.href);
+          clickTimeoutRef.current = setTimeout(() => {
+              setClickCounts({});
+          }, 1500); // Reset after 1.5 seconds if not clicked 5 times
+      }
+  };
   
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/80 backdrop-blur-sm md:hidden shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
       <div className="grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${finalNavItems.length}, 1fr)` }}>
         {finalNavItems.map((item) => (
-          <Link 
-            href={item.href} 
+          <div 
             key={item.label} 
-            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
+            onClick={(e) => handleIconClick(e, item.label)}
+            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1 cursor-pointer"
           >
             <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-foreground/70')} />
-          </Link>
+          </div>
         ))}
       </div>
     </nav>
