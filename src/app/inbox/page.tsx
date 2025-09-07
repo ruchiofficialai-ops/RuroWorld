@@ -217,6 +217,11 @@ export default function InboxPage() {
             
             setChats(validChats.filter(c => c.otherUser || c.isGroup));
             setLoadingChats(false);
+        }, (error) => {
+            // This will catch the index error without crashing the app
+            console.error("Firestore snapshot error (likely index not ready):", error);
+            // Keep loading true so the user sees a spinner
+            setLoadingChats(true);
         });
 
         return () => unsubscribe();
