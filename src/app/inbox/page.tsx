@@ -6,16 +6,84 @@ import { useState, useEffect, memo } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { collection, query, where, onSnapshot, getDoc, doc, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { UserData, Chat } from '@/types';
+import type { UserData, Chat, Note } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Search, MessageSquare, ArrowLeft, Users } from 'lucide-react';
+import { Search, MessageSquare, ArrowLeft, Users, PlusCircle, Music } from 'lucide-react';
 import { UserCard } from '@/components/user-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+
+
+const ActiveUserCircle = memo(({ user, isCurrentUser, onNoteClick }: { user: UserData, isCurrentUser?: boolean, onNoteClick: (user: UserData) => void }) => {
+    return (
+        <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-20" onClick={() => onNoteClick(user)}>
+            <div className="relative">
+                <Avatar className="h-16 w-16 border-2 border-transparent group-hover:border-primary transition-colors">
+                    <AvatarImage src={user.photoURL || undefined} />
+                    <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                {isCurrentUser ? (
+                    <div className="absolute -bottom-1 -right-1 bg-background rounded-full p-0.5">
+                        <PlusCircle className="h-5 w-5 text-primary" />
+                    </div>
+                ) : (
+                    user.activeNote ? (
+                         <div className="absolute -bottom-1 -right-1 bg-background p-1 rounded-full">
+                            <Music className="h-4 w-4 text-accent animate-pulse" />
+                        </div>
+                    ) : (
+                         <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-background" />
+                    )
+                )}
+            </div>
+            <p className="text-xs font-medium truncate w-full text-center">
+                {isCurrentUser ? "Add Note" : user.username}
+            </p>
+        </div>
+    )
+});
+ActiveUserCircle.displayName = 'ActiveUserCircle';
+
+
+const NoteViewerDialog = ({ userWithNote, onClose, onMusicToggle, isPlaying }: { userWithNote: UserData, onClose: () => void, onMusicToggle: () => void, isPlaying: boolean }) => {
+    if (!userWithNote.activeNote) return null;
+    
+    const { text, backgroundColor, textColor } = userWithNote.activeNote;
+
+    return (
+        <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
+            <DialogContent className="max-w-sm h-[60vh] p-0 flex flex-col glass-card border-none overflow-hidden" style={{ backgroundColor: backgroundColor || '#1a2a6c' }}>
+                 <div className="p-4 flex items-center gap-3 bg-black/20">
+                     <Link href={`/profile/${userWithNote.uid}`} className="flex-shrink-0">
+                        <Avatar>
+                            <AvatarImage src={userWithNote.photoURL || undefined} />
+                            <AvatarFallback>{userWithNote.username.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                     </Link>
+                     <p className="font-bold text-white">{userWithNote.username}</p>
+                 </div>
+                 <div className="flex-1 flex items-center justify-center text-center p-6">
+                    <p className="text-2xl font-bold whitespace-pre-wrap" style={{ color: textColor || '#FFFFFF' }}>{text}</p>
+                 </div>
+                 {userWithNote.activeNote.musicUrl && (
+                    <div className="p-4 flex justify-center">
+                        <Button onClick={onMusicToggle} variant="secondary" size="icon" className="rounded-full">
+                           <Music className={cn(isPlaying && "animate-pulse")} />
+                        </Button>
+                    </div>
+                 )}
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 
 const UserListSkeleton = () => (
     <div className="space-y-4 p-4">
@@ -71,10 +139,13 @@ const ChatListItem = memo(({ chat }: { chat: Chat }) => {
     return (
         <div onClick={() => router.push(`/chat/${chat.otherUser!.uid}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
             <div className="flex items-center gap-4">
-                <Avatar className="h-12 w-12">
-                    <AvatarImage src={chat.otherUser.photoURL || undefined} alt={chat.otherUser.username} />
-                    <AvatarFallback>{chat.otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                 <div className="relative">
+                    <Avatar className="h-12 w-12">
+                        <AvatarImage src={chat.otherUser.photoURL || undefined} alt={chat.otherUser.username} />
+                        <AvatarFallback>{chat.otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    {chat.otherUser.status === 'online' && <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-background" />}
+                 </div>
                 <div className="flex-1 overflow-hidden">
                     <div className="flex justify-between items-start">
                         <p className="font-bold">{chat.otherUser.username}</p>
@@ -90,7 +161,7 @@ ChatListItem.displayName = 'ChatListItem';
 
 
 export default function InboxPage() {
-    const { user: currentUser, getUser } = useUser();
+    const { user: currentUser, userData, getUser } = useUser();
     const router = useRouter();
 
     const [chats, setChats] = useState<Chat[]>([]);
@@ -101,13 +172,19 @@ export default function InboxPage() {
     const [searchResults, setSearchResults] = useState<UserData[]>([]);
     const [loadingSearch, setLoadingSearch] = useState(true);
 
+    const [onlineUsers, setOnlineUsers] = useState<UserData[]>([]);
+    const [userWithNoteToView, setUserWithNoteToView] = useState<UserData | null>(null);
+    const audioRef = React.useRef<HTMLAudioElement | null>(null);
+    const [isPlayingMusic, setIsPlayingMusic] = useState(false);
+
     // Effect for fetching existing chats
     useEffect(() => {
         if (!currentUser) return;
 
         const chatsQuery = query(
             collection(db, `chats`), 
-            where('participants', 'array-contains', currentUser.uid)
+            where('participants', 'array-contains', currentUser.uid),
+            orderBy('lastMessageTimestamp', 'desc')
         );
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
@@ -124,7 +201,6 @@ export default function InboxPage() {
                 const otherUserId = chatData.participants.find((p: string) => p !== currentUser.uid);
                 
                 if (!otherUserId) {
-                    // This could be a group chat document that wasn't properly marked, or a solo chat. Ignore for now.
                     return null;
                 }
 
@@ -137,12 +213,7 @@ export default function InboxPage() {
                 } as Chat;
             }));
             
-            // Filter out null values from failed lookups
             let validChats = chatsData.filter(c => c !== null) as Chat[];
-
-            validChats.sort((a, b) => 
-                (b.lastMessageTimestamp?.toMillis() || 0) - (a.lastMessageTimestamp?.toMillis() || 0)
-            );
             
             setChats(validChats.filter(c => c.otherUser || c.isGroup));
             setLoadingChats(false);
@@ -151,7 +222,7 @@ export default function InboxPage() {
         return () => unsubscribe();
     }, [currentUser, getUser]);
 
-    // Effect for fetching all users for search
+    // Effect for fetching users for search and online status bar
     useEffect(() => {
         if (!currentUser) return;
         setLoadingSearch(true);
@@ -159,6 +230,12 @@ export default function InboxPage() {
         const unsubscribe = onSnapshot(usersQuery, (snapshot) => {
             const usersData = snapshot.docs.map(doc => doc.data() as UserData);
             setAllUsers(usersData);
+            
+            // Filter for online users with active notes
+            const now = new Date();
+            const onlineWithNotes = usersData.filter(u => u.status === 'online' && u.activeNote && u.activeNote.expiresAt.toDate() > now);
+            setOnlineUsers(onlineWithNotes);
+
             setLoadingSearch(false);
         });
 
@@ -182,6 +259,41 @@ export default function InboxPage() {
 
     }, [searchQuery, allUsers]);
 
+    const handleNoteClick = (user: UserData) => {
+        if (user.uid === currentUser?.uid) {
+            router.push('/create/note');
+        } else if (user.activeNote) {
+            setUserWithNoteToView(user);
+        }
+    };
+    
+    useEffect(() => {
+        if (userWithNoteToView?.activeNote?.musicUrl) {
+            const audio = new Audio(userWithNoteToView.activeNote.musicUrl);
+            audioRef.current = audio;
+            audio.loop = true;
+            audio.play().catch(e => console.log(e));
+            setIsPlayingMusic(true);
+        }
+        return () => {
+            audioRef.current?.pause();
+            audioRef.current = null;
+            setIsPlayingMusic(false);
+        }
+    }, [userWithNoteToView]);
+
+    const handleMusicToggle = () => {
+        if (audioRef.current) {
+            if (isPlayingMusic) {
+                audioRef.current.pause();
+                setIsPlayingMusic(false);
+            } else {
+                audioRef.current.play().catch(e => console.log(e));
+                setIsPlayingMusic(true);
+            }
+        }
+    };
+
     const handleUserClick = (otherUserId: string) => {
         router.push(`/chat/${otherUserId}`);
     };
@@ -190,64 +302,86 @@ export default function InboxPage() {
     const showSearchResults = searchQuery.length > 0;
 
     return (
-        <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
-            <div className="flex items-center gap-4 mb-4">
-                <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                    <ArrowLeft />
-                </Button>
-                <h1 className="text-3xl font-bold">Inbox</h1>
-            </div>
-
-            <div className="flex items-center gap-2 mb-6">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search for people to message..."
-                        className="pl-10"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
+        <>
+            <main className="container mx-auto max-w-2xl p-4 sm:p-6 lg:p-8">
+                <div className="flex items-center gap-4 mb-4">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                        <ArrowLeft />
+                    </Button>
+                    <h1 className="text-3xl font-bold">Inbox</h1>
                 </div>
-                <Button variant="outline" size="icon" asChild>
-                    <Link href="/inbox/create-group">
-                        <Users />
-                    </Link>
-                </Button>
-            </div>
 
-            <div className="space-y-3">
-                {isLoading && <UserListSkeleton />}
+                <div className="flex items-center gap-2 mb-6">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search for people to message..."
+                            className="pl-10"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/inbox/create-group">
+                            <Users />
+                        </Link>
+                    </Button>
+                </div>
                 
-                {!isLoading && showSearchResults && (
-                    <>
-                        {searchResults.length > 0 ? (
-                             searchResults.map(user => (
-                                <div key={user.uid} onClick={() => handleUserClick(user.uid)}>
-                                    <UserCard user={user} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer border-none shadow-none" />
-                                </div>
-                            ))
-                        ) : (
-                            <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
-                        )}
-                    </>
-                )}
+                 <div className="mb-6">
+                    <ScrollArea>
+                        <div className="flex space-x-4">
+                             {userData && <ActiveUserCircle user={userData} isCurrentUser onNoteClick={handleNoteClick} />}
+                            {onlineUsers.map(user => (
+                                <ActiveUserCircle key={user.uid} user={user} onNoteClick={handleNoteClick} />
+                            ))}
+                        </div>
+                        <ScrollBar orientation="horizontal" />
+                    </ScrollArea>
+                </div>
 
-                {!isLoading && !showSearchResults && (
-                     <>
-                        {chats.length > 0 ? (
-                             chats.map(chat => (
-                                <ChatListItem key={chat.id} chat={chat} />
-                            ))
-                        ) : (
-                            <div className="text-center py-20 flex flex-col items-center">
-                                <MessageSquare className="h-12 w-12 text-muted-foreground mb-4"/>
-                                <h2 className="font-bold text-xl">Your Messages</h2>
-                                <p className="text-muted-foreground">Search for people to start a conversation.</p>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
-        </main>
+                <div className="space-y-3">
+                    {isLoading && <UserListSkeleton />}
+                    
+                    {!isLoading && showSearchResults && (
+                        <>
+                            {searchResults.length > 0 ? (
+                                searchResults.map(user => (
+                                    <div key={user.uid} onClick={() => handleUserClick(user.uid)}>
+                                        <UserCard user={user} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer border-none shadow-none" />
+                                    </div>
+                                ))
+                            ) : (
+                                <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
+                            )}
+                        </>
+                    )}
+
+                    {!isLoading && !showSearchResults && (
+                        <>
+                            {chats.length > 0 ? (
+                                chats.map(chat => (
+                                    <ChatListItem key={chat.id} chat={chat} />
+                                ))
+                            ) : (
+                                <div className="text-center py-20 flex flex-col items-center">
+                                    <MessageSquare className="h-12 w-12 text-muted-foreground mb-4"/>
+                                    <h2 className="font-bold text-xl">Your Messages</h2>
+                                    <p className="text-muted-foreground">Search for people to start a conversation.</p>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            </main>
+            {userWithNoteToView && (
+                <NoteViewerDialog 
+                    userWithNote={userWithNoteToView} 
+                    onClose={() => setUserWithNoteToView(null)}
+                    onMusicToggle={handleMusicToggle}
+                    isPlaying={isPlayingMusic}
+                />
+            )}
+        </>
     );
 }

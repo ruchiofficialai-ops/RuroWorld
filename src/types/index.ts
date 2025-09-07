@@ -79,6 +79,15 @@ export interface Story {
   }
 }
 
+export interface Note {
+  userId: string;
+  text: string;
+  musicUrl?: string | null;
+  backgroundColor?: string;
+  textColor?: string;
+  createdAt: Timestamp;
+  expiresAt: Timestamp;
+}
 
 export interface UserData {
     uid: string;
@@ -108,6 +117,7 @@ export interface UserData {
     ghostModeEnabled?: boolean;
     hasActiveStory?: boolean;
     pinnedPostId?: string | null;
+    activeNote?: Note | null;
 
     // Monetization fields
     coinsBalance: number;

@@ -1528,3 +1528,38 @@ export async function unlikeStory(storyId: string, userId: string) {
         [`likes.${userId}`]: deleteField()
     });
 }
+
+interface PostNoteParams {
+    userId: string;
+    text: string;
+    musicFile: File | null;
+    backgroundColor: string;
+    textColor: string;
+}
+
+export async function postNote(params: PostNoteParams) {
+    const { userId, text, musicFile, backgroundColor, textColor } = params;
+
+    let musicUrl: string | null = null;
+    if (musicFile) {
+        const musicPath = `notes/${userId}/${Date.now()}_${musicFile.name}`;
+        musicUrl = await uploadFile(musicFile, musicPath);
+    }
+
+    const userRef = doc(db, 'users', userId);
+    const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    const noteData = {
+        text,
+        musicUrl,
+        backgroundColor,
+        textColor,
+        createdAt: serverTimestamp(),
+        expiresAt,
+        userId: userId,
+    };
+
+    await updateDoc(userRef, {
+        activeNote: noteData
+    });
+}
