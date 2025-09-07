@@ -64,19 +64,17 @@ const SharedPostInStory = memo(({ post }: { post: Partial<Post> }) => {
                         </div>
                     </CardHeader>
                     <CardContent className="p-0">
-                         {post.type === 'image' || post.type === 'long-video' || (post.type === 'reel' && !post.videoUrl) && mediaUrl ? (
-                             <div className="relative aspect-[4/3] w-full">
+                         <div className="relative aspect-[4/3] w-full bg-muted/20">
+                            {post.type === 'image' || post.type === 'long-video' || (post.type === 'reel' && !post.videoUrl) && mediaUrl ? (
                                 <Image src={mediaUrl} alt={post.title || "Shared post"} layout="fill" className="object-contain"/>
-                            </div>
-                        ) : post.type === 'reel' && post.videoUrl ? (
-                            <div className="relative aspect-[9/16] w-full bg-black">
-                                <video src={post.videoUrl} className="w-full h-full" muted loop autoPlay playsInline />
-                            </div>
-                        ) : post.type === 'text' ? (
-                             <div className="p-4 min-h-[150px] flex items-center justify-center text-center" style={{ backgroundColor: post.style?.backgroundColor }}>
-                                 <p className="whitespace-pre-wrap font-medium line-clamp-6" style={{ color: post.style?.textColor }}>{post.textContent}</p>
-                            </div>
-                        ) : null}
+                            ) : post.type === 'reel' && post.videoUrl ? (
+                                <video src={post.videoUrl} className="w-full h-full object-contain" muted loop autoPlay playsInline />
+                            ) : post.type === 'text' ? (
+                                <div className="p-4 h-full flex items-center justify-center text-center" style={{ backgroundColor: post.style?.backgroundColor }}>
+                                    <p className="whitespace-pre-wrap font-medium line-clamp-6" style={{ color: post.style?.textColor }}>{post.textContent}</p>
+                                </div>
+                            ) : null}
+                         </div>
                     </CardContent>
                     <CardHeader className="p-3">
                         <Button className="w-full">View Post</Button>
@@ -128,16 +126,13 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   const handleNextStory = () => {
     setZoomLevel(1);
-    // Try to go to the next story in the same user's group
     if (currentStoryIndexInGroup < storiesForCurrentUserGroup.length - 1) {
       setCurrentStoryIndexInGroup(prev => prev + 1);
     } 
-    // If it's the last story, try to go to the next user's group
     else if (currentUserGroupIndex < storiesGroupedByUser.length - 1) {
       setCurrentUserGroupIndex(prev => prev + 1);
       setCurrentStoryIndexInGroup(0);
     } 
-    // If it's the last story of the last user, close the viewer
     else {
       onClose();
     }
@@ -145,15 +140,12 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   const handlePrevStory = () => {
     setZoomLevel(1);
-     // Try to go to the previous story in the same user's group
     if (currentStoryIndexInGroup > 0) {
       setCurrentStoryIndexInGroup(prev => prev - 1);
     }
-    // If it's the first story, try to go to the previous user's group
     else if (currentUserGroupIndex > 0) {
       const prevUserGroupIndex = currentUserGroupIndex - 1;
       setCurrentUserGroupIndex(prevUserGroupIndex);
-       // Go to the last story of the previous user
        const prevUserStories = storiesGroupedByUser[prevUserGroupIndex];
        setCurrentStoryIndexInGroup(prevUserStories.length - 1);
     }
@@ -184,49 +176,36 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                 setProgress((video.currentTime / video.duration) * 100);
             }
         };
-        const handleEnded = () => {
-            handleNextStory();
-        };
-
+        const handleEnded = () => { handleNextStory(); };
         video.addEventListener('timeupdate', handleTimeUpdate);
         video.addEventListener('ended', handleEnded);
         
-        video.play().catch(e => { 
-            if (e.name !== 'AbortError') {
-                console.error("Video autoplay failed", e)
-            }
-        });
+        video.play().catch(e => { if (e.name !== 'AbortError') console.error("Video autoplay failed", e) });
         
         return () => {
             video.removeEventListener('timeupdate', handleTimeUpdate);
             video.removeEventListener('ended', handleEnded);
+            video.pause();
         };
     } else {
-        const storyDuration = 5000; // 5 seconds for image or shared post
+        const storyDuration = 5000;
         timerRef.current = setInterval(() => {
             setProgress(prev => {
-                if (prev >= 100) {
-                    handleNextStory();
-                    return 0;
-                }
-                return prev + (100 / (storyDuration / 100)); // Increment to reach 100 in 5s
+                if (prev >= 100) { handleNextStory(); return 0; }
+                return prev + (100 / (storyDuration / 100));
             });
         }, 100);
     }
 
-    return () => {
-        if (timerRef.current) clearInterval(timerRef.current);
-    };
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [currentStory, currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
   
-  const handleMediaDoubleClick = () => {
-    setZoomLevel(prev => prev > 1 ? 1 : 2);
-  }
+  const handleMediaDoubleClick = () => setZoomLevel(prev => prev > 1 ? 1 : 2);
 
   if (!currentStory || !currentStory.user) return null;
 
   const handleCommentSend = async () => {
-    if (!comment.trim() || !currentUser || !currentStory) return;
+    if (!comment.trim() || !currentUser) return;
     try {
       await sendStoryComment(currentUser.uid, currentStory.user.uid, currentStory.id, comment);
       toast({ title: "Reply sent!" });
@@ -237,7 +216,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
   };
 
   const handleSaveStory = async () => {
-    if (!currentUser || !currentStory) return;
+    if (!currentUser) return;
      try {
       await saveStoryAndNotify(currentUser.uid, currentStory.user.uid, currentStory.id);
       toast({ title: "Story saved!", description: `${currentStory.user.username} will be notified.` });
@@ -248,7 +227,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
   
    const handleDeleteStory = async () => {
         if (!currentUser || currentUser.uid !== currentStory.authorId) return;
-        onClose(); // Close the viewer immediately
+        onClose();
         await deleteStory(currentStory.id, currentUser.uid);
         toast({ title: "Story Deleted" });
     };
@@ -258,77 +237,49 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         const newLikedState = !isLiked;
         setIsLiked(newLikedState); // Optimistic update
         try {
-            if (newLikedState) {
-                await likeStory(currentStory.id, currentUser.uid);
-            } else {
-                await unlikeStory(currentStory.id, currentUser.uid);
-            }
+            if (newLikedState) await likeStory(currentStory.id, currentUser.uid);
+            else await unlikeStory(currentStory.id, currentUser.uid);
         } catch (error) {
-            setIsLiked(!newLikedState); // Revert on error
+            setIsLiked(!newLikedState);
             toast({ title: "Action failed", variant: "destructive" });
         }
     };
 
-  const handleMute = () => {
-    if (!currentStory) return;
-    toast({ title: `Muted ${currentStory.user.username}`, description: "You won't see their stories anymore."})
-  }
+  const handleMute = () => toast({ title: `Muted ${currentStory.user.username}`, description: "You won't see their stories anymore."})
 
   const handleShowViewers = async () => {
-    if (!currentStory || !currentStory.viewers) return;
+    if (!currentStory.viewers) return;
     const viewerPromises = currentStory.viewers.map(uid => getUser(uid));
     const resolvedViewers = (await Promise.all(viewerPromises)).filter(Boolean) as UserData[];
-    
-     // Sort viewers: liked users first
-    resolvedViewers.sort((a, b) => {
-        const aLiked = currentStory.likes?.[a.uid];
-        const bLiked = currentStory.likes?.[b.uid];
-        if (aLiked && !bLiked) return -1;
-        if (!aLiked && bLiked) return 1;
-        return 0;
-    });
-
+    resolvedViewers.sort((a, b) => (currentStory.likes?.[b.uid] ? 1 : 0) - (currentStory.likes?.[a.uid] ? 1 : 0));
     setViewersList(resolvedViewers);
     setShowViewers(true);
   };
 
-
   const isOwnStory = currentUser?.uid === currentStory.authorId;
-
-  const mediaTransformStyle = {
-    transform: `scale(${currentStory.mediaTransform?.scale || 1}) translateX(${currentStory.mediaTransform?.x || 0}px) translateY(${currentStory.mediaTransform?.y || 0}px)`,
-  };
 
   return (
      <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent 
         className="p-0 m-0 bg-black/90 border-none max-w-full h-screen sm:max-w-md sm:h-[95vh] sm:rounded-lg flex items-center justify-center"
-        onPointerDown={() => setIsPaused(true)}
-        onPointerUp={() => setIsPaused(false)}
-        onPointerLeave={() => setIsPaused(false)}
+        onPointerDown={() => setIsPaused(true)} onPointerUp={() => setIsPaused(false)} onPointerLeave={() => setIsPaused(false)}
       >
         {showLikeConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} recycle={false} numberOfPieces={200} />}
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0 overflow-hidden" onDoubleClick={handleMediaDoubleClick}>
              <div className="transition-transform duration-300 w-full h-full" style={{ transform: `scale(${zoomLevel})`}}>
-                 <div className="absolute inset-0" style={mediaTransformStyle}>
+                 <div className="absolute inset-0" style={{ transform: `translate(${currentStory.mediaTransform?.x || 0}px, ${currentStory.mediaTransform?.y || 0}px) scale(${currentStory.mediaTransform?.scale || 1})` }}>
                      {currentStory.type === 'video' ? (
-                        <video
-                          ref={videoRef}
-                          src={currentStory.mediaUrl}
-                          playsInline
-                          className="w-full h-full object-contain"
-                        />
+                        <video ref={videoRef} src={currentStory.mediaUrl} playsInline className="w-full h-full object-contain" />
                       ) : currentStory.type === 'image' ? (
-                        <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+                        <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} layout="fill" className="object-contain" />
                       ) : currentStory.type === 'shared_post' && currentStory.sharedPost ? (
                         <SharedPostInStory post={currentStory.sharedPost} />
                       ) : null}
                  </div>
              </div>
            </div>
-          
           <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">
             <div className="flex items-center gap-1 mb-2">
                 {storiesForCurrentUserGroup.map((_, index) => (
@@ -340,27 +291,18 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
             </div>
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <Avatar className="h-8 w-8">
-                        <AvatarImage src={currentStory.user.photoURL || undefined} />
-                        <AvatarFallback>{currentStory.user.username.charAt(0)}</AvatarFallback>
-                    </Avatar>
+                    <Avatar className="h-8 w-8"><AvatarImage src={currentStory.user.photoURL || undefined} /><AvatarFallback>{currentStory.user.username.charAt(0)}</AvatarFallback></Avatar>
                     <p className="text-white text-sm font-bold">{currentStory.user.username}</p>
-                    <p className="text-white/70 text-xs">{currentStory.createdAt as string}</p>
+                    <p className="text-white/70 text-xs">{typeof currentStory.createdAt === 'string' ? currentStory.createdAt : ''}</p>
                 </div>
                 <div className="flex items-center">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-white"><MoreVertical/></Button>
-                      </DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="text-white"><MoreVertical/></Button></DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {isOwnStory ? (
-                             <DropdownMenuItem onClick={handleDeleteStory} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4"/> Delete Story
-                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={handleDeleteStory} className="text-destructive"><Trash2 className="mr-2 h-4 w-4"/> Delete Story</DropdownMenuItem>
                         ) : (
-                             <DropdownMenuItem onClick={handleMute}>
-                                <VolumeX className="mr-2 h-4 w-4"/> Mute {currentStory.user.username}
-                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={handleMute}><VolumeX className="mr-2 h-4 w-4"/> Mute {currentStory.user.username}</DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -368,8 +310,6 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                  </div>
             </div>
           </div>
-           
-           {/* Render text/sticker elements */}
            <div className="absolute inset-0 pointer-events-none">
                 {currentStory.elements?.map((el, index) => (
                     <div key={index} className="absolute" style={{ left: `${el.x}%`, top: `${el.y}%`, transform: `translate(-50%, -50%) scale(${el.scale}) rotate(${el.rotation}deg)`}}>
@@ -379,46 +319,24 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                     </div>
                 ))}
             </div>
-
-          {/* Navigation controls */}
           <div className="absolute inset-y-0 left-0 w-1/3 z-0" onClick={handlePrevStory}></div>
           <div className="absolute inset-y-0 right-0 w-2/3 z-0" onClick={handleNextStory}></div>
-
           <div className="relative z-10 p-4 flex items-center gap-2 bg-gradient-to-t from-black/50 to-transparent">
             {isOwnStory ? (
-                <Button variant="ghost" className="text-white" onClick={handleShowViewers}>
-                    <Eye className="mr-2 h-4 w-4"/> {currentStory.viewers?.length || 0} Views
-                </Button>
+                <Button variant="ghost" className="text-white" onClick={handleShowViewers}><Eye className="mr-2 h-4 w-4"/> {currentStory.viewers?.length || 0} Views</Button>
             ) : (
                 <>
-                  <Input 
-                    placeholder={`Reply to ${currentStory.user.username}...`}
-                    className="bg-black/30 border-white/50 text-white placeholder:text-white/70"
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                  />
-                   <Button variant="ghost" size="icon" className="text-white" onClick={handleLikeToggle}>
-                        <Heart className={isLiked ? "fill-red-500 text-red-500" : ""} />
-                    </Button>
-                  <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}>
-                    <Send />
-                  </Button>
-                   <Button variant="ghost" size="icon" className="text-white" onClick={handleSaveStory}>
-                    <Save />
-                  </Button>
+                  <Input placeholder={`Reply to ${currentStory.user.username}...`} className="bg-black/30 border-white/50 text-white placeholder:text-white/70" value={comment} onChange={(e) => setComment(e.target.value)} />
+                   <Button variant="ghost" size="icon" className="text-white" onClick={handleLikeToggle}><Heart className={isLiked ? "fill-red-500 text-red-500" : ""} /></Button>
+                  <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}><Send /></Button>
+                   <Button variant="ghost" size="icon" className="text-white" onClick={handleSaveStory}><Save /></Button>
                 </>
             )}
           </div>
         </div>
-
         <Dialog open={showViewers} onOpenChange={setShowViewers}>
             <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Viewers</DialogTitle>
-                    <DialogDescription>
-                        {viewersList.length} people have viewed your story.
-                    </DialogDescription>
-                </DialogHeader>
+                <DialogHeader><DialogTitle>Viewers</DialogTitle><DialogDescription>{viewersList.length} people have viewed your story.</DialogDescription></DialogHeader>
                 <ScrollArea className="h-64">
                     <div className="space-y-2">
                         {viewersList.map(viewer => (

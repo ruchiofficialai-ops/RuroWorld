@@ -62,6 +62,7 @@ export async function claimUsername(userId: string, newUsername: string, oldUser
             updates.isOwner = true;
             updates.isCreator = true;
             updates.isPremium = true;
+            updates.isSeller = true;
         }
 
         transaction.update(userRef, updates);
