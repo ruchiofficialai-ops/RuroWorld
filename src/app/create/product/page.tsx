@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, ChangeEvent, FormEvent } from 'react';
+import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Loader2, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Loader2, Image as ImageIcon, ShieldAlert } from 'lucide-react';
 import Image from 'next/image';
 import { addProduct } from '@/lib/firebase-actions';
 import { ImageCropper } from '@/components/image-cropper';
@@ -96,6 +96,25 @@ export default function CreateProductPage() {
               aspect={1}
               cropShape="rect"
             />
+        )
+    }
+    
+    // Show a message if the user is not a seller
+    if (userData && !userData.isSeller && !userData.isOwner) {
+        return (
+            <main className="container mx-auto max-w-2xl p-4 flex items-center justify-center min-h-[80vh]">
+                 <Card className="text-center p-8">
+                     <CardHeader>
+                        <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
+                        <CardTitle>Seller Access Required</CardTitle>
+                        <CardDescription>You need to be a verified seller to list products.</CardDescription>
+                     </CardHeader>
+                     <CardContent>
+                        <p className="text-muted-foreground">Please contact the admin to get your business card and start selling.</p>
+                        <Button className="mt-4" onClick={() => router.push('/create')}>Go Back</Button>
+                     </CardContent>
+                 </Card>
+            </main>
         )
     }
 
