@@ -880,7 +880,7 @@ export async function addStory({ userId, username, userAvatarUrl, file, type, vi
         mediaUrl: mediaUrl,
         type: type,
         visibility: visibility,
-        createdAt: serverTimestamp() as Timestamp,
+        createdAt: Timestamp.now(),
         expiresAt: Timestamp.fromDate(expiresAt),
         viewers: [],
         imageUrl: type === 'image' ? mediaUrl : '',
