@@ -868,7 +868,7 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
     
     const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
 
-    const storyData: Omit<Story, 'id' | 'createdAt'> = {
+    const storyData: Omit<Story, 'id'> = {
         authorId: userId,
         authorUsername: username,
         authorAvatarUrl: authorAvatarUrl,
@@ -876,9 +876,9 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
         type: type,
         visibility: visibility,
         viewers: [],
-        imageUrl: type === 'image' ? mediaUrl : '', // For compatibility
+        imageUrl: type === 'image' ? mediaUrl : '',
         expiresAt: expiresAt,
-        createdAt: serverTimestamp() as Timestamp,
+        createdAt: Timestamp.now(),
     };
     batch.set(newStoryRef, { ...storyData, id: newStoryRef.id });
     
@@ -1465,4 +1465,14 @@ export async function checkCreatorStatus(userId: string): Promise<void> {
     } else {
         throw new Error('Could not verify creator status.');
     }
+}
+
+export async function viewStory(storyId: string, viewerId: string) {
+    const storyRef = doc(db, 'stories', storyId);
+    return updateDoc(storyRef, {
+        viewers: arrayUnion(viewerId)
+    }).catch(err => {
+        // Ignore errors, e.g., if the story is deleted while trying to view
+        console.warn("Could not record story view:", err.message);
+    });
 }

@@ -4,10 +4,10 @@
 import type { Story, UserData } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X, Send, Save, MoreVertical, VolumeX } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { useState, useEffect, useRef } from 'react';
-import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
 import Image from 'next/image';
 import { Progress } from './ui/progress';
 import { useUser } from '@/hooks/use-user';
@@ -15,8 +15,9 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { sendStoryComment, saveStoryAndNotify } from '@/lib/firebase-actions';
+import { sendStoryComment, saveStoryAndNotify, viewStory } from '@/lib/firebase-actions';
 import { useRouter } from 'next/navigation';
+import { UserCard } from './user-card';
 
 interface StoryViewerProps {
   stories: Story[];
@@ -25,12 +26,14 @@ interface StoryViewerProps {
 }
 
 const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) => {
-  const { user: currentUser } = useUser();
+  const { user: currentUser, getUser } = useUser();
   const { toast } = useToast();
   const [currentStoryIndex, setCurrentStoryIndex] = useState(initialStoryIndex);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [comment, setComment] = useState('');
+  const [showViewers, setShowViewers] = useState(false);
+  const [viewersList, setViewersList] = useState<UserData[]>([]);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -48,6 +51,14 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
       onClose(); // Close when last story finishes
     }
   };
+
+  useEffect(() => {
+    const currentStory = stories[currentStoryIndex];
+    if (currentUser && currentStory && currentUser.uid !== currentStory.authorId) {
+        viewStory(currentStory.id, currentUser.uid);
+    }
+  }, [currentStoryIndex, stories, currentUser]);
+
 
   useEffect(() => {
     resetTimer();
@@ -103,7 +114,17 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
     toast({ title: `Muted ${currentStory.user.username}`, description: "You won't see their stories anymore."})
   }
 
+  const handleShowViewers = async () => {
+    if (!currentStory || !currentStory.viewers) return;
+    const viewerPromises = currentStory.viewers.map(uid => getUser(uid));
+    const resolvedViewers = (await Promise.all(viewerPromises)).filter(Boolean) as UserData[];
+    setViewersList(resolvedViewers);
+    setShowViewers(true);
+  };
+
+
   if (!currentStory) return null;
+  const isOwnStory = currentUser?.uid === currentStory.authorId;
 
   return (
      <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -116,7 +137,7 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0">
-             <Image src={currentStory.imageUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+             <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
            </div>
           
           <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">
@@ -131,11 +152,11 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8">
-                        <AvatarImage src={currentStory.user.avatarUrl} />
+                        <AvatarImage src={currentStory.user.photoURL || undefined} />
                         <AvatarFallback>{currentStory.user.username.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <p className="text-white text-sm font-bold">{currentStory.user.username}</p>
-                    <p className="text-white/70 text-xs">{currentStory.createdAt}</p>
+                    <p className="text-white/70 text-xs">{currentStory.createdAt as string}</p>
                 </div>
                 <div className="flex items-center">
                     <DropdownMenu>
@@ -158,20 +179,44 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
           <div className="absolute inset-y-0 right-0 w-2/3 z-0" onClick={handleNextStory}></div>
 
           <div className="relative z-10 p-4 flex items-center gap-2 bg-gradient-to-t from-black/50 to-transparent">
-              <Input 
-                placeholder={`Reply to ${currentStory.user.username}...`}
-                className="bg-black/30 border-white/50 text-white placeholder:text-white/70"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-              />
-              <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}>
-                <Send />
-              </Button>
-               <Button variant="ghost" size="icon" className="text-white" onClick={handleSaveStory}>
-                <Save />
-              </Button>
+            {isOwnStory ? (
+                <Button variant="ghost" className="text-white" onClick={handleShowViewers}>
+                    <Eye className="mr-2 h-4 w-4"/> {currentStory.viewers?.length || 0} Views
+                </Button>
+            ) : (
+                <>
+                  <Input 
+                    placeholder={`Reply to ${currentStory.user.username}...`}
+                    className="bg-black/30 border-white/50 text-white placeholder:text-white/70"
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                  />
+                  <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}>
+                    <Send />
+                  </Button>
+                   <Button variant="ghost" size="icon" className="text-white" onClick={handleSaveStory}>
+                    <Save />
+                  </Button>
+                </>
+            )}
           </div>
         </div>
+
+        <Dialog open={showViewers} onOpenChange={setShowViewers}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Viewers</DialogTitle>
+                    <DialogDescription>
+                        {viewersList.length} people have viewed your story.
+                    </DialogDescription>
+                </DialogHeader>
+                <ScrollArea className="h-64">
+                    <div className="space-y-2">
+                        {viewersList.map(viewer => <UserCard key={viewer.uid} user={viewer} />)}
+                    </div>
+                </ScrollArea>
+            </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   )

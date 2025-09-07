@@ -50,11 +50,11 @@ export interface Story {
   mediaUrl: string;
   type: 'image' | 'video';
   visibility: 'public' | 'close_friends';
-  createdAt: Timestamp;
+  createdAt: Timestamp | string; // Allow string for serializable version
   expiresAt: Timestamp;
   viewers: string[]; // List of UIDs who have viewed the story
   // For compatibility with old StoryCircle component
-  user?: UserData;
+  user: UserData;
   imageUrl?: string;
 }
 
