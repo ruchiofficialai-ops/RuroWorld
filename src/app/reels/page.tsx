@@ -44,7 +44,7 @@ const ReelSkeleton = () => (
 const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isMuted, setIsMuted] = useState(true);
+    const [isMuted, setIsMuted] = useState(false); // Default to unmuted
 
     useEffect(() => {
         if (isVisible) {
@@ -57,12 +57,9 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
     }, [isVisible]);
 
     const handleVideoClick = () => {
-        if (isPlaying) {
-            videoRef.current?.pause();
-            setIsPlaying(false);
-        } else {
-            videoRef.current?.play();
-            setIsPlaying(true);
+        if (videoRef.current) {
+            videoRef.current.muted = !videoRef.current.muted;
+            setIsMuted(videoRef.current.muted);
         }
     };
     
@@ -75,25 +72,18 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
     }
     
     return (
-        <div className="relative h-full w-full bg-black">
+        <div className="relative h-full w-full bg-black" onClick={handleVideoClick}>
              <video
                 ref={videoRef}
                 src={post.videoUrl}
                 loop
                 muted={isMuted}
                 playsInline
+                autoPlay
                 className="h-full w-full object-contain"
-                onClick={handleVideoClick}
              />
-             {!isPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none">
-                    <Play className="h-16 w-16 text-white/50" />
-                </div>
-             )}
-             <div className="absolute top-4 right-4 z-10">
-                <Button size="icon" variant="ghost" className="bg-black/30 hover:bg-black/50" onClick={() => setIsMuted(!isMuted)}>
-                    {isMuted ? <VolumeX className="h-6 w-6 text-white" /> : <Volume2 className="h-6 w-6 text-white" />}
-                </Button>
+             <div className="absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                {isMuted ? <VolumeX className="h-16 w-16 text-white/70" /> : <Volume2 className="h-16 w-16 text-white/70" />}
              </div>
         </div>
     )
@@ -180,7 +170,7 @@ const Reel = ({ post, isFollowing: initialIsFollowing, onFollowToggle }: { post:
 
     return (
         <>
-            <div ref={ref} className="h-full w-full snap-center flex-shrink-0 relative" >
+            <div ref={ref} className="h-full w-full snap-center flex-shrink-0 relative group" >
                 <ReelVideo post={post} isVisible={inView} />
                 <div className="absolute bottom-4 left-4 text-white z-10 w-3/4">
                     <div className="flex items-center gap-2 mb-2">
@@ -431,3 +421,5 @@ export default function ReelsPage() {
         </div>
     );
 }
+
+    
