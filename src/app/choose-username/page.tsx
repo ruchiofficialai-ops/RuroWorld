@@ -52,14 +52,21 @@ export default function ChooseUsernamePage() {
       await claimUsername(user.uid, username);
 
       const userRef = doc(db, 'users', user.uid);
+      
+      const isOwner = username.toLowerCase() === 'ruroworld';
+      
       const updates: { [key: string]: any } = {
         username: username,
         usernameLastChangedAt: serverTimestamp(),
+        // If the user is the owner, grant all special roles
+        isOwner: isOwner,
+        isCreator: isOwner,
+        isPremium: isOwner,
+        isSeller: isOwner,
       };
 
-      // If userData already exists from a previous step (like social sign-in), merge with it.
-      // Otherwise, create a new document with all the default fields.
-      const isOwner = username.toLowerCase() === 'ruroworld';
+      // Ensure all default fields are set when creating the user document
+      // This prevents missing fields if the user was just created via social auth
       const defaultData = {
           uid: user.uid,
           email: user.email,
@@ -70,11 +77,7 @@ export default function ChooseUsernamePage() {
           followingCount: 0,
           postsCount: 0,
           isPrivate: false,
-          isPremium: isOwner,
-          isCreator: isOwner,
-          isSeller: isOwner, // Grant seller status to owner
           isVerified: false,
-          isOwner: isOwner,
           hasAcceptedTerms: false,
           status: 'online',
           lastSeen: serverTimestamp(),
