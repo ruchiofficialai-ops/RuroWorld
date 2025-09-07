@@ -202,7 +202,7 @@ export default function CreateStoryPage() {
             await addStory({
                 userId: user.uid,
                 username: userData.username,
-                userAvatarUrl: userData.photoURL || '',
+                authorAvatarUrl: userData.photoURL || '',
                 file: mediaFile,
                 type: mediaType,
                 visibility: visibility,
