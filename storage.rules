@@ -1,12 +1,18 @@
-
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow read access to everyone for all files.
+    // Public read access for all files.
+    // Anyone can see images, videos, etc.
     match /{allPaths=**} {
       allow read;
-      // Allow write only to authenticated users.
-      // This is a broad rule; specific logic is handled by server actions.
+    }
+
+    // Write access is granted only to authenticated users.
+    // The specific logic (e.g., is this user a seller? is it their own profile pic?)
+    // is now handled in the server actions (Cloud Functions / Firebase Actions)
+    // before the upload call is made. This simplifies the rules and prevents
+    // complex, error-prone cross-service checks.
+    match /{allPaths=**} {
       allow write: if request.auth != null;
     }
   }
