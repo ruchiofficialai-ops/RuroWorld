@@ -25,13 +25,33 @@ import Link from 'next/link';
 import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 import { PostCard } from "@/components/post-card";
 
-const SharedPostBubble = ({ post }: { post: Post }) => {
+const SharedPostBubble = ({ post }: { post: Partial<Post> }) => {
+    if (!post || !post.id) {
+        return (
+            <div className="w-full max-w-sm rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg p-4">
+                <p className="text-sm text-muted-foreground">Post not available.</p>
+            </div>
+        );
+    }
+    
     let linkHref = `/post/${post.id}`;
     if (post.type === 'long-video') linkHref = `/watch/${post.id}`;
     else if (post.type === 'reel') linkHref = `/reels`;
 
+    const getPostTypeDisplay = () => {
+        switch (post.type) {
+            case 'long-video': return 'Video';
+            case 'reel': return 'Reel';
+            case 'image': return 'Photo';
+            case 'text': return 'Shayari';
+            default: return 'Post';
+        }
+    };
+    
+    const mediaUrl = post.imageUrl || post.videoUrl;
+
     const MiniPostCard = () => (
-        <div className="w-full max-w-sm rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg hover:shadow-xl transition-shadow duration-300 transform hover:-translate-y-1">
+        <div className="w-full max-w-xs rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg hover:shadow-xl transition-shadow duration-300 transform hover:-translate-y-1">
              <div className="p-3 flex items-center gap-3 border-b">
                 <Avatar className="h-8 w-8">
                     <AvatarImage src={post.authorAvatarUrl || undefined} />
@@ -39,12 +59,15 @@ const SharedPostBubble = ({ post }: { post: Post }) => {
                 </Avatar>
                 <div>
                     <p className="text-sm font-bold">{post.authorUsername}</p>
-                    <p className="text-xs text-muted-foreground">{post.type === 'long-video' ? 'Video' : 'Post'}</p>
+                    <p className="text-xs text-muted-foreground">{getPostTypeDisplay()}</p>
                 </div>
             </div>
-            <div className="p-3 bg-muted/50">
-                 <p className="text-sm font-semibold truncate">{post.title || post.textContent || 'Check out this post!'}</p>
-            </div>
+            {(post.textContent || mediaUrl) && (
+                <div className="p-3 bg-muted/50">
+                    {post.textContent && <p className="text-sm font-semibold truncate">{post.textContent}</p>}
+                    {!post.textContent && mediaUrl && <p className="text-sm text-muted-foreground italic">View media</p>}
+                </div>
+            )}
             <div className="p-3">
                 <Link href={linkHref}>
                     <Button className="w-full">View Post</Button>
@@ -270,28 +293,6 @@ export default function ChatPage() {
             unsubMessages = onSnapshot(messagesQuery, (querySnapshot) => {
                 const msgs = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MessageType));
                 setMessages(msgs);
-
-                 if (!autoReplySentRef.current && msgs.length === 0 && !isVaultChat && otherUser) {
-                    const source = searchParams.get('source');
-                    let autoReplyText = '';
-                    if (source === 'verification') {
-                        autoReplyText = `नमस्ते! वेरिफिकेशन के लिए, कृपया उस पोस्ट को शेयर करें जिस पर 100,000 से ज़्यादा लाइक्स और आपके प्रोफ़ाइल पर 100,000 से ज़्यादा फ़ॉलोअर्स हों। हमारी टीम 24 घंटे के अंदर आपके अकाउंट को वेरिफाई कर देगी।`;
-                    } else if (source === 'premium') {
-                        autoReplyText = `नमस्ते! RuroWorld प्रीमियम में आपका स्वागत है। कृपया अपनी पसंदीदा योजना चुनें। भुगतान के बाद, आपका प्रीमियम स्टेटस 24 घंटे के भीतर सक्रिय हो जाएगा।`;
-                    } else if (source === 'product_inquiry' && otherUser && productDetails) {
-                        autoReplyText = `Hi, I'm interested in your product: ${productDetails.title}`;
-                    }
-
-                    if (autoReplyText) {
-                        autoReplySentRef.current = true;
-                        sendMessage({
-                            chatId: [currentUser.uid, otherUser.uid].sort().join('_'),
-                            senderId: otherUser.uid, 
-                            receiverId: currentUser.uid,
-                            text: autoReplyText,
-                        });
-                    }
-                }
                 setLoading(false);
             }, (error) => {
                 console.error("Error listening to messages:", error);
@@ -336,17 +337,29 @@ export default function ChatPage() {
     const productDetails = productTitle ? { title: productTitle } : null;
 
     useEffect(() => {
-        if (loading) return; // Wait for initial chat data to load
-        // Auto-reply logic for product inquiry moved here to ensure otherUser is available
-        if (!autoReplySentRef.current && messages.length === 0 && !isVaultChat && otherUser && productDetails) {
-            autoReplySentRef.current = true;
-            sendMessage({
-                chatId: [currentUser!.uid, otherUser.uid].sort().join('_'),
-                senderId: currentUser!.uid, 
-                receiverId: otherUser.uid,
-                text: `Hi, I'm interested in your product: ${productDetails.title}`,
-            });
-        }
+        if (loading) return; 
+        
+        const sendAutoReply = async () => {
+            if (autoReplySentRef.current || messages.length > 0 || isVaultChat || !otherUser || !productDetails) {
+                 return;
+            }
+    
+            autoReplySentRef.current = true; // Mark as sent to prevent re-sending
+            try {
+                await sendMessage({
+                    chatId: [currentUser!.uid, otherUser.uid].sort().join('_'),
+                    senderId: currentUser!.uid, 
+                    receiverId: otherUser.uid,
+                    text: `Hi, I'm interested in your product: ${productDetails.title}`,
+                });
+            } catch (error) {
+                 console.error("Failed to send auto-reply:", error);
+                 autoReplySentRef.current = false; // Allow retrying if it failed
+            }
+        };
+    
+        sendAutoReply();
+
     }, [loading, messages, isVaultChat, otherUser, productDetails, currentUser]);
 
 
