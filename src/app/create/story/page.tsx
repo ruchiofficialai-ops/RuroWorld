@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw, Users, Star, Type, Smile, Wand2 } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw, Users, Star, Type, Smile, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { uploadFile } from '@/lib/storage-service';
 import { Input } from '@/components/ui/input';
 import type { StoryTextElement } from '@/types';
+import { Slider } from '@/components/ui/slider';
 
 // New Story Editor Components
 
@@ -166,11 +167,16 @@ export default function CreateStoryPage() {
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
+    
+    const [trackCapabilities, setTrackCapabilities] = useState<any>(null);
+    const [zoom, setZoom] = useState(1);
 
     const getCameraPermission = async (mode: 'user' | 'environment') => {
         if (streamRef.current) {
             streamRef.current.getTracks().forEach(track => track.stop());
         }
+        setTrackCapabilities(null);
+        setZoom(1);
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode }, audio: true });
@@ -179,6 +185,14 @@ export default function CreateStoryPage() {
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
             }
+            const videoTrack = stream.getVideoTracks()[0];
+            if (videoTrack && 'getCapabilities' in videoTrack) {
+                 const capabilities = videoTrack.getCapabilities();
+                 if (capabilities.zoom) {
+                     setTrackCapabilities(capabilities);
+                 }
+            }
+
         } catch (error) {
             console.error('Error accessing camera:', error);
             setHasCameraPermission(false);
@@ -199,6 +213,14 @@ export default function CreateStoryPage() {
             }
         }
     }, [facingMode]);
+    
+     useEffect(() => {
+        if (!streamRef.current || !trackCapabilities?.zoom) return;
+        const videoTrack = streamRef.current.getVideoTracks()[0];
+        videoTrack.applyConstraints({ advanced: [{ zoom: zoom }] })
+            .catch(e => console.error("Failed to apply zoom", e));
+    }, [zoom, trackCapabilities]);
+
 
     const handleToggleCamera = () => {
         setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
@@ -364,6 +386,22 @@ export default function CreateStoryPage() {
                     <video ref={videoRef} className={cn("w-full h-full object-cover transform-gpu", facingMode === 'user' ? 'scale-x-[-1]' : '')} autoPlay muted playsInline />
                 </div>
                 <canvas ref={canvasRef} className="hidden" />
+
+                {trackCapabilities?.zoom && (
+                    <div className="absolute bottom-36 left-4 right-4 z-20">
+                         <div className="w-full max-w-xs mx-auto bg-black/30 rounded-full p-2 flex items-center gap-2">
+                             <ZoomOut className="text-white h-5 w-5" />
+                             <Slider 
+                                min={trackCapabilities.zoom.min}
+                                max={trackCapabilities.zoom.max}
+                                step={trackCapabilities.zoom.step}
+                                value={[zoom]}
+                                onValueChange={(vals) => setZoom(vals[0])}
+                             />
+                             <ZoomIn className="text-white h-5 w-5" />
+                         </div>
+                    </div>
+                )}
 
                 <div className="relative z-10 bottom-4 left-4 right-4 flex justify-between items-center px-4">
                     <Button onClick={() => fileInputRef.current?.click()} size="icon" variant="secondary" className="rounded-full">
