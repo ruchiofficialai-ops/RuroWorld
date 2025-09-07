@@ -87,8 +87,9 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isFollowing, setIsFollowing] = useState<boolean | null>(null);
   const [isSaved, setIsSaved] = useState(false);
-  const [showParticleBurst, setShowParticleBurst] = useState(false);
+  const [showLikeHeart, setShowLikeHeart] = useState(false);
   const [showFlyingHearts, setShowFlyingHearts] = useState(false);
+  const [flyingHearts, setFlyingHearts] = useState<any[]>([]);
 
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
@@ -96,34 +97,6 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const isPinned = userData?.pinnedPostId === post.id;
   
   const cardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      const rotateY = (x - rect.width / 2) / (rect.width / 2) * -5; // Rotate up to 5 degrees
-      const rotateX = (y - rect.height / 2) / (rect.height / 2) * 5; // Rotate up to 5 degrees
-
-      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    };
-    
-    const handleMouseLeave = () => {
-        card.style.transform = `rotateX(0) rotateY(0)`;
-    }
-    
-    card.addEventListener('mousemove', handleMouseMove);
-    card.addEventListener('mouseleave', handleMouseLeave);
-    
-    return () => {
-        card.removeEventListener('mousemove', handleMouseMove);
-        card.removeEventListener('mouseleave', handleMouseLeave);
-    }
-  }, []);
 
   useEffect(() => {
     if (!user || isDummyPost || isOwner) {
@@ -177,21 +150,21 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   }, [post?.id, user, isDummyPost]);
   
 
-  const handleLikeClick = async (event?: React.MouseEvent<HTMLButtonElement>) => {
+  const handleLikeClick = (event?: React.MouseEvent<HTMLButtonElement>) => {
     if (!user || !post || isDummyPost) return;
     
     if (!isLiked) {
         setShowFlyingHearts(true);
-        setTimeout(() => setShowFlyingHearts(false), 5000); // Animation duration
+        setTimeout(() => setShowFlyingHearts(false), 4000);
     }
     
     setIsLiked(!isLiked);
     setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
 
     if (isLiked) {
-      await unlikePost(user.uid, post.id);
+      unlikePost(user.uid, post.id);
     } else {
-      await likePost(user.uid, post.id, post.authorId, post.title);
+      likePost(user.uid, post.id, post.authorId, post.title);
     }
   };
   
@@ -357,6 +330,8 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
     
     const handleDoubleClickLike = () => {
         if (!user || isDummyPost || isLiked) return;
+        setShowLikeHeart(true);
+        setTimeout(() => setShowLikeHeart(false), 1000);
         handleLikeClick();
     }
 
@@ -376,12 +351,12 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 
   const PostContent = () => (
      <div className="relative" onDoubleClick={handleDoubleClickLike}>
+        {showLikeHeart && (
+            <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                <Heart className="w-24 h-24 text-white/90 drop-shadow-lg like-heart-animation" fill="currentColor"/>
+            </div>
+        )}
         <CardContent className="p-0 relative">
-          <div className="cinematic-card-bg">
-            <div className="particles"></div>
-            <div className="holographic-shine"></div>
-          </div>
-          <div className="relative z-10">
               {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
               {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
               {post.type === "image" && post.imageUrl && (
@@ -435,7 +410,6 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
                   </p>
                 </div>
               )}
-          </div>
         </CardContent>
     </div>
   )
@@ -546,7 +520,7 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
                 </Button>
                 {showFlyingHearts && (
                     <div className="absolute bottom-full left-0 pointer-events-none">
-                        {Array.from({ length: 15 }).map((_, i) => {
+                        {Array.from({ length: 20 }).map((_, i) => {
                             const colors = ['#FF9933', '#FFFFFF', '#138808']; // Saffron, White, Green
                             const color = colors[i % colors.length];
                             return (
@@ -556,7 +530,8 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
                                     style={{
                                         color: color,
                                         left: `${Math.random() * 40 - 10}px`,
-                                        animationDelay: `${Math.random() * 0.5}s`,
+                                        animationDelay: `${i * 0.1}s`,
+                                        animationDuration: '3s',
                                         fontSize: `${Math.random() * 12 + 8}px`,
                                         '--rotation': `${Math.random() * 90 - 45}deg`
                                     } as React.CSSProperties}
@@ -622,3 +597,5 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 }
 
 export const PostCard = memo(MemoizedPostCard);
+
+    
