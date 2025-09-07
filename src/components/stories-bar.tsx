@@ -22,7 +22,7 @@ import { UserCard } from './user-card';
 import Confetti from 'react-confetti';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Card, CardHeader } from './ui/card';
+import { Card, CardContent, CardHeader } from './ui/card';
 
 
 interface StoryViewerProps {
@@ -59,31 +59,50 @@ const SharedPostInStory = ({ post }: { post: Partial<Post> }) => {
     }
 
     return (
-        <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-primary/20 to-accent/20" onClick={handleClick}>
-             <Card className="w-full max-w-xs glass-card shadow-2xl transform hover:scale-105 transition-transform duration-300">
-                <CardHeader className="p-3 flex-row items-center gap-3">
+        <div className="w-full h-full flex items-center justify-center p-4" onClick={handleClick}>
+            {/* Background blur effect */}
+            {post.imageUrl && (
+                 <Image src={post.imageUrl} alt="background" fill className="object-cover filter blur-lg scale-110" />
+            )}
+            <div className="absolute inset-0 bg-black/30"></div>
+            
+            <Card className="w-full max-w-sm h-[80%] glass-card shadow-2xl flex flex-col justify-between cursor-pointer">
+                {/* Header */}
+                 <CardHeader className="p-3 flex-row items-center gap-3 bg-black/20">
                     <Avatar className="h-10 w-10">
                         <AvatarImage src={post.authorAvatarUrl || undefined} />
                         <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <p className="text-sm font-bold">{post.authorUsername}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{post.type?.replace('-', ' ')}</p>
+                        <p className="text-sm font-bold text-white">{post.authorUsername}</p>
+                        <p className="text-xs text-white/80 capitalize">{post.type?.replace('-', ' ')}</p>
                     </div>
                 </CardHeader>
-                <div className="relative aspect-video bg-muted/50">
-                    {post.imageUrl && <Image src={post.imageUrl} alt={post.title || "Shared post"} fill className="object-cover"/>}
-                     {(post.type === 'long-video' || post.type === 'reel') && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                            <PlayCircle className="h-10 w-10 text-white" />
+
+                {/* Content */}
+                <div className="flex-1 relative overflow-hidden flex items-center justify-center">
+                   {post.type === 'image' && post.imageUrl && (
+                        <Image src={post.imageUrl} alt={post.title || "Shared post"} fill className="object-contain"/>
+                   )}
+                   {post.type === 'text' && (
+                        <div className="p-4 w-full h-full flex items-center justify-center" style={{ backgroundColor: post.style?.backgroundColor }}>
+                             <p className="whitespace-pre-wrap text-center font-medium" style={{ color: post.style?.textColor }}>{post.textContent}</p>
                         </div>
-                    )}
+                   )}
+                   {post.type === 'long-video' && post.imageUrl && (
+                        <>
+                         <Image src={post.imageUrl} alt={post.title || "Shared post"} fill className="object-cover"/>
+                         <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                            <PlayCircle className="h-12 w-12 text-white/80" />
+                        </div>
+                        </>
+                   )}
                 </div>
-                {(post.title || post.textContent) && (
-                    <div className="p-3">
-                        <p className="text-sm font-semibold truncate">{post.title || post.textContent}</p>
-                    </div>
-                )}
+                
+                 {/* Footer */}
+                <div className="p-3 bg-black/20">
+                   <Button className="w-full" variant="secondary">View Post</Button>
+                </div>
             </Card>
         </div>
     )
@@ -187,6 +206,8 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
         video.addEventListener('timeupdate', handleTimeUpdate);
         video.addEventListener('ended', handleEnded);
+        
+        video.play().catch(e => console.error("Video autoplay failed", e));
         
         return () => {
             video.removeEventListener('timeupdate', handleTimeUpdate);
@@ -299,7 +320,6 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                 <video
                   ref={videoRef}
                   src={currentStory.mediaUrl}
-                  autoPlay
                   playsInline
                   className="w-full h-full object-contain"
                 />
@@ -415,7 +435,8 @@ interface StoryCircleProps {
 }
 
 const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
-    const userProfile = storyGroup?.[0]?.user || (isCurrentUser ? useUser().userData : null);
+    const { userData } = useUser();
+    const userProfile = storyGroup ? storyGroup[0]?.user : (isCurrentUser ? userData : null);
 
     if (!userProfile) return null;
 
@@ -424,10 +445,10 @@ const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryC
   return (
     <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-20" onClick={onClick}>
       <div 
-        className={`
-          relative rounded-full p-0.5
-          ${hasStory ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500' : ''}
-        `}
+        className={cn(
+          "relative rounded-full p-0.5",
+          hasStory ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500' : ''
+        )}
       >
         <div className="p-0.5 bg-background rounded-full">
             <Avatar className="h-16 w-16">
@@ -442,7 +463,7 @@ const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryC
         )}
       </div>
       <p className="text-xs font-medium truncate w-full text-center">
-        {isCurrentUser ? 'Your Story' : userProfile.displayName}
+        {isCurrentUser ? 'Your Story' : userProfile.username}
       </p>
     </div>
   );
