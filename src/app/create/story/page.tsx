@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useRef, ChangeEvent, PointerEvent, TouchEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
