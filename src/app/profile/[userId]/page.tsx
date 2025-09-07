@@ -448,7 +448,7 @@ export default function ProfilePage() {
       }
   };
   
-  const handlePayoutRequest = async (amount: number) => {
+  const handlePayoutRequest = useCallback(async (amount: number) => {
         if (!currentUser) return;
 
         try {
@@ -480,7 +480,7 @@ export default function ProfilePage() {
             console.error("Payout request failed:", error);
             toast({ title: 'Payout Request Failed', description: error.message, variant: 'destructive' });
         }
-    };
+    }, [currentUser, router, toast]);
 
     const handleTabChange = useCallback(async (tab: string) => {
         setActiveTab(tab);
@@ -490,28 +490,28 @@ export default function ProfilePage() {
             setTabContent(loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser?.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>);
         } else if (tab === 'reels') {
             setTabContent(loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>);
-        } else if (tab === 'shop' && user) {
+        } else if (tab === 'shop' && currentUser) {
             const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
             const snapshot = await getDocs(productsQuery);
             const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
             setUserProducts(productsData);
             setTabContent(productsData.length > 0 ? <ProductGrid products={productsData} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>);
-        } else if (tab === 'saved' && isOwnProfile && user) {
-            const saved = await getSavedPosts(user.uid);
+        } else if (tab === 'saved' && isOwnProfile && currentUser) {
+            const saved = await getSavedPosts(currentUser.uid);
             setSavedPosts(saved);
             setTabContent(saved.length > 0 ? <PostGrid items={saved} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>);
         } else if (tab === 'analytics' && profileUser) {
              setTabContent(<AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />);
         }
     
-    }, [userId, user, isOwnProfile, loadingData, publicPosts, reels, profileUser, handlePayoutRequest, isActionLoading]);
+    }, [userId, currentUser, isOwnProfile, loadingData, publicPosts, reels, profileUser, handlePayoutRequest, isActionLoading]);
 
     useEffect(() => {
         // This ensures the content for the initial tab is loaded correctly.
         if (!loadingData) {
             handleTabChange(activeTab);
         }
-    }, [loadingData, userPosts]);
+    }, [loadingData, userPosts, activeTab, handleTabChange]);
 
 
   if (userLoading || !profileUser || !profileUser.username) {
@@ -755,3 +755,4 @@ export default function ProfilePage() {
     </>
   );
 }
+
