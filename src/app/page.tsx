@@ -32,7 +32,7 @@ import dynamic from "next/dynamic";
 import { useInView } from "react-intersection-observer";
 
 const SuggestedUsersSkeleton = () => (
-  <div class="flex space-x-4 p-1">
+  <div className="flex space-x-4 p-1">
     {[...Array(5)].map((_, i) => (
       <div key={i} className="min-w-[150px] space-y-2">
         <Skeleton className="w-full h-24 rounded-lg" />
