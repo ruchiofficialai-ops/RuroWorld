@@ -64,9 +64,9 @@ export default function CreateReelPage() {
         router.push('/login');
         return;
     }
-    if (userData && !userData.isCreator) {
+    if (userData && !userData.isCreator && !userData.isOwner) {
         setShowCreatorPrompt(true);
-    } else if (userData && userData.isCreator) {
+    } else if (userData && (userData.isCreator || userData.isOwner)) {
         setShowAgreement(true);
     }
   }, [user, userData, userLoading, router]);
@@ -212,7 +212,7 @@ export default function CreateReelPage() {
       )
   }
   
-  if (!userData?.isCreator) {
+  if (!userData || (!userData.isCreator && !userData.isOwner)) {
     // This view is shown while the useEffect logic decides where to redirect or what to show.
     return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin h-8 w-8" /></div>;
   }

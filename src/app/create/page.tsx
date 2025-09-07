@@ -21,7 +21,7 @@ export default function CreatePage() {
       return;
     }
 
-    if (userData.isSeller) {
+    if (userData.isSeller || userData.isOwner) {
       router.push('/create/product');
     } else {
       toast({ title: 'Redirecting to admin for seller verification...' });

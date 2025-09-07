@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, ChangeEvent, useRef, useEffect } from 'react';
@@ -47,7 +46,7 @@ export default function CreateLongVideoPostPage() {
         router.push('/login');
         return;
     }
-    if (userData && !userData.isCreator) {
+    if (userData && !userData.isCreator && !userData.isOwner) {
       toast({
         title: "Creator Access Required",
         description: "Redirecting you to the creator sign-up page.",
@@ -126,7 +125,7 @@ export default function CreateLongVideoPostPage() {
     }
   };
 
-  if (userLoading || !userData || !userData.isCreator) {
+  if (userLoading || !userData || (!userData.isCreator && !userData.isOwner)) {
     return (
         <div className="flex flex-col items-center justify-center h-screen">
             <Loader2 className="h-8 w-8 animate-spin" />
