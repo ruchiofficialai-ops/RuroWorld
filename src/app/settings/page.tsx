@@ -23,7 +23,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
-import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage, deactivateAccount, deleteAccount } from "@/lib/firebase-actions";
+import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage, deactivateAccount, deleteAccount, makeUserCreatorAndPremium } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -318,6 +318,19 @@ export default function SettingsPage() {
             setIsRedirecting(false);
         }
     };
+
+    const handleGetFreePremium = async () => {
+        if (!user) return;
+        setIsActionLoading(true);
+        try {
+            await makeUserCreatorAndPremium(user.uid);
+            toast({ title: "Success!", description: "You are now a Premium Member and a Creator!" });
+        } catch (error: any) {
+            toast({ title: "Failed to get premium", description: error.message, variant: "destructive" });
+        } finally {
+            setIsActionLoading(false);
+        }
+    }
     
     const handleComingSoon = (feature: string) => {
         toast({ title: "Coming Soon!", description: `The "${feature}" feature is under development.`})
@@ -357,20 +370,14 @@ export default function SettingsPage() {
                     <CardHeader>
                         <div className="flex items-center gap-3">
                             <Star className="h-6 w-6 text-yellow-300"/>
-                            <CardTitle>Go Premium</CardTitle>
+                            <CardTitle>Go Premium for Free!</CardTitle>
                         </div>
-                        <CardDescription className="text-primary-foreground/80">Unlock exclusive features and an ad-free experience.</CardDescription>
+                        <CardDescription className="text-primary-foreground/80">Unlock exclusive features and an ad-free experience instantly.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            {premiumPlans.map(plan => (
-                                <div key={plan.price} onClick={() => handleContactAdmin('premium', `${plan.title} - ₹${plan.price}`)} className={cn("border-2 rounded-lg p-3 text-center cursor-pointer hover:border-yellow-300 transition-all", plan.popular ? "border-yellow-300 bg-black/20" : "border-primary-foreground/30")}>
-                                     {plan.popular && <Badge variant="secondary" className="mb-2">Best Value</Badge>}
-                                    <p className="font-bold">{plan.title}</p>
-                                    <p className="text-2xl font-bold">₹{plan.price}</p>
-                                </div>
-                            ))}
-                        </div>
+                        <Button onClick={handleGetFreePremium} disabled={isActionLoading} className="w-full bg-yellow-400 text-yellow-900 hover:bg-yellow-500">
+                             {isActionLoading ? <Loader2 className="animate-spin" /> : 'Get Free Premium Access'}
+                        </Button>
                         <ul className="text-xs space-y-1 text-primary-foreground/90 list-disc list-inside">
                             <li>Ad-free experience</li>
                             <li><Ghost className="inline-block h-4 w-4 mr-1"/> Ghost Mode (view stories anonymously, hide status)</li>

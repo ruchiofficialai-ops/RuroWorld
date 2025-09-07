@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1470,4 +1469,13 @@ export async function checkCreatorStatus(userId: string): Promise<void> {
     } else {
         throw new Error('Could not verify creator status.');
     }
+}
+
+export async function makeUserCreatorAndPremium(userId: string): Promise<void> {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        isCreator: true,
+        isPremium: true,
+        premiumExpiresAt: deleteField(), // Make premium permanent
+    });
 }
