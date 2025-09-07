@@ -49,7 +49,7 @@ export interface Story {
   authorUsername: string;
   authorAvatarUrl: string | null;
   mediaUrl: string;
-  type: 'image' | 'video';
+  type: 'image' | 'video' | 'shared_post';
   visibility: 'public' | 'close_friends';
   createdAt: Timestamp | string; // Allow string for serializable version
   expiresAt: Timestamp;
@@ -58,6 +58,7 @@ export interface Story {
   // For compatibility with old StoryCircle component
   user: UserData;
   imageUrl?: string;
+  sharedPost?: Partial<Post> | null;
 }
 
 

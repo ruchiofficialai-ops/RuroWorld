@@ -855,12 +855,13 @@ interface AddStoryParams {
     userId: string;
     username: string;
     authorAvatarUrl: string;
-    mediaUrl: string;
-    type: 'image' | 'video';
-    visibility: 'public' | 'close_friends';
+    mediaUrl?: string;
+    type: 'image' | 'video' | 'shared_post';
+    visibility?: 'public' | 'close_friends';
+    sharedPost?: Post;
 }
 
-export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility }: AddStoryParams) {
+export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility, sharedPost }: AddStoryParams) {
     const batch = writeBatch(db);
     
     const storiesCollectionRef = collection(db, 'stories');
@@ -872,14 +873,24 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
         authorId: userId,
         authorUsername: username,
         authorAvatarUrl: authorAvatarUrl,
-        mediaUrl: mediaUrl,
+        mediaUrl: mediaUrl || '',
         type: type,
-        visibility: visibility,
+        visibility: visibility || 'public',
         viewers: [],
         likes: {},
-        imageUrl: type === 'image' ? mediaUrl : '',
+        imageUrl: type === 'image' ? mediaUrl : (sharedPost?.imageUrl || ''),
         expiresAt: expiresAt,
         createdAt: Timestamp.now(),
+        sharedPost: sharedPost ? {
+            id: sharedPost.id,
+            type: sharedPost.type,
+            title: sharedPost.title || null,
+            textContent: sharedPost.textContent || null,
+            imageUrl: sharedPost.imageUrl || null,
+            videoUrl: sharedPost.videoUrl || null,
+            authorUsername: sharedPost.authorUsername,
+            authorAvatarUrl: sharedPost.authorAvatarUrl,
+        } : null,
     };
     batch.set(newStoryRef, { ...storyData, id: newStoryRef.id });
     

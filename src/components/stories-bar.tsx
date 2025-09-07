@@ -2,10 +2,10 @@
 
 'use client';
 
-import type { Story, UserData } from '@/types';
+import type { Story, UserData, Post } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2 } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle, Video, MessageCircle } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
@@ -20,12 +20,72 @@ import { sendStoryComment, saveStoryAndNotify, viewStory, deleteStory, likeStory
 import { useRouter } from 'next/navigation';
 import { UserCard } from './user-card';
 import Confetti from 'react-confetti';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 
 interface StoryViewerProps {
   storiesGroupedByUser: Story[][];
   initialUserIndex: number;
   onClose: () => void;
+}
+
+const SharedPostInStory = ({ post }: { post: Partial<Post> }) => {
+    const router = useRouter();
+
+    if (!post) return null;
+
+    let linkHref = `/post/${post.id}`;
+    if (post.type === 'long-video') linkHref = `/watch/${post.id}`;
+    if (post.type === 'reel') linkHref = `/reels`;
+
+    const handleClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        router.push(linkHref);
+    };
+
+    if (post.type === 'reel' && post.videoUrl) {
+         return (
+            <video
+                src={post.videoUrl}
+                autoPlay
+                playsInline
+                loop
+                muted
+                className="w-full h-full object-contain"
+            />
+        )
+    }
+
+    return (
+        <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-primary/20 to-accent/20" onClick={handleClick}>
+             <Card className="w-full max-w-xs glass-card shadow-2xl transform hover:scale-105 transition-transform duration-300">
+                <CardHeader className="p-3 flex-row items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                        <AvatarImage src={post.authorAvatarUrl || undefined} />
+                        <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <p className="text-sm font-bold">{post.authorUsername}</p>
+                        <p className="text-xs text-muted-foreground capitalize">{post.type?.replace('-', ' ')}</p>
+                    </div>
+                </CardHeader>
+                <div className="relative aspect-video bg-muted/50">
+                    {post.imageUrl && <Image src={post.imageUrl} alt={post.title || "Shared post"} fill className="object-cover"/>}
+                     {(post.type === 'long-video' || post.type === 'reel') && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <PlayCircle className="h-10 w-10 text-white" />
+                        </div>
+                    )}
+                </div>
+                {(post.title || post.textContent) && (
+                    <div className="p-3">
+                        <p className="text-sm font-semibold truncate">{post.title || post.textContent}</p>
+                    </div>
+                )}
+            </Card>
+        </div>
+    )
 }
 
 const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryViewerProps) => {
@@ -111,12 +171,12 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   useEffect(() => {
     resetTimer();
-    if (isPaused) return;
+    if (isPaused || !currentStory) return;
 
     if (currentStory.type === 'video' && videoRef.current) {
         const video = videoRef.current;
         const handleTimeUpdate = () => {
-            if (video.duration) {
+            if (video.duration && !isNaN(video.duration)) {
                 setProgress((video.currentTime / video.duration) * 100);
             }
         };
@@ -132,13 +192,14 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
             video.removeEventListener('ended', handleEnded);
         };
     } else {
+        const storyDuration = 5000; // 5 seconds for image or shared post
         timerRef.current = setInterval(() => {
             setProgress(prev => {
                 if (prev >= 100) {
                     handleNextStory();
                     return 0;
                 }
-                return prev + 2; // ~5 seconds per image story
+                return prev + (100 / (storyDuration / 100)); // Increment to reach 100 in 5s
             });
         }, 100);
     }
@@ -242,9 +303,11 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                   loop={false}
                   className="w-full h-full object-contain"
                 />
-              ) : (
+              ) : currentStory.type === 'image' ? (
                 <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
-              )}
+              ) : currentStory.type === 'shared_post' && currentStory.sharedPost ? (
+                <SharedPostInStory post={currentStory.sharedPost} />
+              ) : null}
            </div>
           
           <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">

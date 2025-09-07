@@ -4,14 +4,14 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useUser } from '@/hooks/use-user';
-import { getFollowers, sendMessage } from '@/lib/firebase-actions';
+import { getFollowers, sendMessage, addStory } from '@/lib/firebase-actions';
 import type { Post, UserData } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Send, Share2, Copy, Search, CheckCircle } from 'lucide-react';
+import { Loader2, Send, Share2, Copy, Search, CheckCircle, PlusCircle } from 'lucide-react';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -33,7 +33,7 @@ interface SharePostDialogProps {
 }
 
 export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
-    const { user: currentUser } = useUser();
+    const { user: currentUser, userData } = useUser();
     const { toast } = useToast();
     
     const [followers, setFollowers] = useState<UserData[]>([]);
@@ -136,6 +136,31 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
         toast({ title: "Link copied to clipboard!"});
     }
 
+    const handleShareToStory = async () => {
+        if (!currentUser || !userData) {
+            toast({ title: "Please login to share.", variant: "destructive" });
+            return;
+        }
+
+        setIsSending(true);
+        try {
+            await addStory({
+                userId: currentUser.uid,
+                username: userData.username,
+                authorAvatarUrl: userData.photoURL || '',
+                type: 'shared_post',
+                sharedPost: post,
+            });
+            toast({ title: "Shared to your story!" });
+            onClose();
+        } catch (error) {
+            console.error("Failed to share to story:", error);
+            toast({ title: "Failed to share to story", variant: "destructive" });
+        } finally {
+            setIsSending(false);
+        }
+    };
+
 
     const { selectedFollowers, unselectedFollowers } = useMemo(() => {
         const filtered = followers.filter(f => 
@@ -156,6 +181,10 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
                 <DialogHeader>
                     <DialogTitle className="text-center">Share Post</DialogTitle>
                 </DialogHeader>
+
+                 <Button onClick={handleShareToStory} variant="outline" className="w-full" disabled={isSending}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Share to your Story
+                </Button>
 
                 <div className="relative">
                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
