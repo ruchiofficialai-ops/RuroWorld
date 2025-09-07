@@ -148,7 +148,7 @@ export default function CreateProductPage() {
                                     </label>
                                 )}
                             </div>
-                            <Input id="photo-upload" type="file" className="sr-only" accept="image/*" onChange={handlePhotoChange} required />
+                            <Input id="photo-upload" type="file" className="sr-only" accept="image/*" onChange={handlePhotoChange} />
                         </div>
 
                     </CardContent>
