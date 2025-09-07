@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Story, UserData, Post } from '@/types';
+import type { Story, UserData, Post, StoryElement } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle } from 'lucide-react';
@@ -21,7 +21,7 @@ import { UserCard } from './user-card';
 import Confetti from 'react-confetti';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Card, CardHeader, CardContent } from './ui/card';
+import { Card, CardHeader, CardContent, CardDescription } from '@/components/ui/card';
 
 
 interface StoryViewerProps {
@@ -47,37 +47,42 @@ const SharedPostInStory = memo(({ post }: { post: Partial<Post> }) => {
     const mediaUrl = post.imageUrl || post.videoUrl;
 
     return (
-        <div className="w-full h-full flex items-center justify-center p-8 bg-gradient-to-br from-primary/20 to-accent/20" onClick={handleClick}>
-             <Card className="w-full max-w-xs glass-card shadow-2xl transform hover:scale-105 transition-transform duration-300">
-                <CardHeader className="p-3 flex-row items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={post.authorAvatarUrl || undefined} />
-                        <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <p className="font-bold">{post.authorUsername}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{post.type?.replace('-', ' ')}</p>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                    {(post.type === 'image' || post.type === 'long-video') && mediaUrl ? (
-                         <div className="relative aspect-square w-full">
-                            <Image src={mediaUrl} alt={post.title || "Shared post"} fill className="object-contain"/>
+        <div className="w-full h-full flex items-center justify-center p-4" onClick={handleClick}>
+             <div className="relative w-full h-full max-w-sm max-h-[80%] flex items-center justify-center">
+                 {/* Blurred Background */}
+                 {mediaUrl && <Image src={mediaUrl} alt="background" layout="fill" className="object-cover filter blur-lg opacity-30"/>}
+                 
+                 <Card className="w-full max-w-xs glass-card shadow-2xl transform hover:scale-105 transition-transform duration-300 z-10">
+                    <CardHeader className="p-3 flex-row items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={post.authorAvatarUrl || undefined} />
+                            <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-bold">{post.authorUsername}</p>
+                            <p className="text-xs text-muted-foreground capitalize">{post.type?.replace('-', ' ')}</p>
                         </div>
-                    ) : post.type === 'reel' && post.videoUrl ? (
-                        <div className="relative aspect-[9/16] w-full bg-black">
-                            <video src={post.videoUrl} className="w-full h-full" muted loop autoPlay playsInline />
-                            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                               <PlayCircle className="w-12 h-12 text-white/70"/>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                         {post.type === 'image' || post.type === 'long-video' || (post.type === 'reel' && !post.videoUrl) && mediaUrl ? (
+                             <div className="relative aspect-[4/3] w-full">
+                                <Image src={mediaUrl} alt={post.title || "Shared post"} layout="fill" className="object-contain"/>
                             </div>
-                        </div>
-                    ) : post.type === 'text' ? (
-                         <div className="p-4 min-h-[150px] flex items-center justify-center text-center" style={{ backgroundColor: post.style?.backgroundColor }}>
-                             <p className="whitespace-pre-wrap font-medium" style={{ color: post.style?.textColor }}>{post.textContent}</p>
-                        </div>
-                    ) : null}
-                </CardContent>
-            </Card>
+                        ) : post.type === 'reel' && post.videoUrl ? (
+                            <div className="relative aspect-[9/16] w-full bg-black">
+                                <video src={post.videoUrl} className="w-full h-full" muted loop autoPlay playsInline />
+                            </div>
+                        ) : post.type === 'text' ? (
+                             <div className="p-4 min-h-[150px] flex items-center justify-center text-center" style={{ backgroundColor: post.style?.backgroundColor }}>
+                                 <p className="whitespace-pre-wrap font-medium line-clamp-6" style={{ color: post.style?.textColor }}>{post.textContent}</p>
+                            </div>
+                        ) : null}
+                    </CardContent>
+                    <CardHeader className="p-3">
+                        <Button className="w-full">View Post</Button>
+                    </CardHeader>
+                </Card>
+             </div>
         </div>
     )
 });
@@ -142,13 +147,14 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
     setZoomLevel(1);
      // Try to go to the previous story in the same user's group
     if (currentStoryIndexInGroup > 0) {
-      setCurrentStoryIndexInGroup(prev => prev + 1);
+      setCurrentStoryIndexInGroup(prev => prev - 1);
     }
     // If it's the first story, try to go to the previous user's group
     else if (currentUserGroupIndex > 0) {
-      setCurrentUserGroupIndex(prev => prev - 1);
+      const prevUserGroupIndex = currentUserGroupIndex - 1;
+      setCurrentUserGroupIndex(prevUserGroupIndex);
        // Go to the last story of the previous user
-       const prevUserStories = storiesGroupedByUser[currentUserGroupIndex - 1];
+       const prevUserStories = storiesGroupedByUser[prevUserGroupIndex];
        setCurrentStoryIndexInGroup(prevUserStories.length - 1);
     }
   };
@@ -242,9 +248,9 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
   
    const handleDeleteStory = async () => {
         if (!currentUser || currentUser.uid !== currentStory.authorId) return;
+        onClose(); // Close the viewer immediately
         await deleteStory(currentStory.id, currentUser.uid);
         toast({ title: "Story Deleted" });
-        onClose(); // Close the viewer after deletion
     };
 
     const handleLikeToggle = async () => {
@@ -289,6 +295,10 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
   const isOwnStory = currentUser?.uid === currentStory.authorId;
 
+  const mediaTransformStyle = {
+    transform: `scale(${currentStory.mediaTransform?.scale || 1}) translateX(${currentStory.mediaTransform?.x || 0}px) translateY(${currentStory.mediaTransform?.y || 0}px)`,
+  };
+
   return (
      <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent 
@@ -302,18 +312,20 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0 overflow-hidden" onDoubleClick={handleMediaDoubleClick}>
              <div className="transition-transform duration-300 w-full h-full" style={{ transform: `scale(${zoomLevel})`}}>
-                 {currentStory.type === 'video' ? (
-                    <video
-                      ref={videoRef}
-                      src={currentStory.mediaUrl}
-                      playsInline
-                      className="w-full h-full object-contain"
-                    />
-                  ) : currentStory.type === 'image' ? (
-                    <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
-                  ) : currentStory.type === 'shared_post' && currentStory.sharedPost ? (
-                    <SharedPostInStory post={currentStory.sharedPost} />
-                  ) : null}
+                 <div className="absolute inset-0" style={mediaTransformStyle}>
+                     {currentStory.type === 'video' ? (
+                        <video
+                          ref={videoRef}
+                          src={currentStory.mediaUrl}
+                          playsInline
+                          className="w-full h-full object-contain"
+                        />
+                      ) : currentStory.type === 'image' ? (
+                        <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+                      ) : currentStory.type === 'shared_post' && currentStory.sharedPost ? (
+                        <SharedPostInStory post={currentStory.sharedPost} />
+                      ) : null}
+                 </div>
              </div>
            </div>
           
@@ -359,10 +371,11 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
            
            {/* Render text/sticker elements */}
            <div className="absolute inset-0 pointer-events-none">
-                {currentStory.textElements?.map((el, index) => (
+                {currentStory.elements?.map((el, index) => (
                     <div key={index} className="absolute" style={{ left: `${el.x}%`, top: `${el.y}%`, transform: `translate(-50%, -50%) scale(${el.scale}) rotate(${el.rotation}deg)`}}>
                         {el.type === 'text' && <span className={cn('text-2xl', el.style)}>{el.content}</span>}
-                        {el.type === 'emoji' && <span className="text-6xl animate-pulse">{el.content}</span>}
+                        {(el.type === 'emoji' || el.type === 'sticker') && <span className={el.type === 'emoji' ? 'text-6xl' : 'text-xl font-bold bg-white/80 text-black p-2 rounded-lg'}>{el.content}</span>}
+                        {el.type === 'image' && el.content && <Image src={el.content} width={150} height={150} alt="story element" className="object-contain" />}
                     </div>
                 ))}
             </div>
