@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1018,23 +1019,18 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
-export async function addProduct(formData: FormData) {
-    const { getAuth } = await import('firebase/auth');
-    const auth = getAuth();
-    const currentUser = auth.currentUser;
-
-    if (!currentUser) {
+export async function addProduct(sellerId: string, formData: FormData) {
+    if (!sellerId) {
         throw new Error("You must be logged in to sell products.");
     }
 
-    const sellerId = currentUser.uid;
     const title = formData.get('title') as string;
     const description = formData.get('description') as string;
     const price = formData.get('price') as string;
     const category = formData.get('category') as string;
     const photoFile = formData.get('photoFile') as File;
 
-    if (!title || !description || !price || !photoFile || !category || !sellerId) {
+    if (!title || !description || !price || !photoFile || !category) {
         throw new Error("Missing required product information.");
     }
 

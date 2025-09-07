@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
@@ -63,7 +64,7 @@ export default function CreateProductPage() {
             formData.append('category', category);
             formData.append('photoFile', photoFile);
 
-            await addProduct(formData);
+            await addProduct(user.uid, formData);
 
             toast({
                 title: "Product Listed!",
