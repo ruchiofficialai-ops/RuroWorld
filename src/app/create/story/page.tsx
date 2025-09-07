@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect, useRef, ChangeEvent, PointerEvent, TouchEvent } from 'react';
+import { useState, useEffect, useRef, ChangeEvent, PointerEvent, TouchEvent, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle, X } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, RotateCw, Users, Star, Type, Smile, PlusCircle, X, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -17,17 +17,8 @@ import type { StoryElement } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 
 // --- Helper Functions and Types ---
-
-// Function to calculate distance between two points
-const getDistance = (p1: { clientX: number, clientY: number }, p2: { clientX: number, clientY: number }) => {
-  return Math.sqrt(Math.pow(p2.clientX - p1.clientX, 2) + Math.pow(p2.clientY - p1.clientY, 2));
-};
-
-// Function to calculate angle between two points
-const getAngle = (p1: { clientX: number, clientY: number }, p2: { clientX: number, clientY: number }) => {
-  return Math.atan2(p2.clientY - p1.clientY, p2.clientX - p1.clientX) * 180 / Math.PI;
-};
-
+const getDistance = (p1: { clientX: number, clientY: number }, p2: { clientX: number, clientY: number }) => Math.sqrt(Math.pow(p2.clientX - p1.clientX, 2) + Math.pow(p2.clientY - p1.clientY, 2));
+const getAngle = (p1: { clientX: number, clientY: number }, p2: { clientX: number, clientY: number }) => Math.atan2(p2.clientY - p1.clientY, p2.clientX - p1.clientX) * 180 / Math.PI;
 
 // --- Editor Components ---
 
@@ -40,14 +31,12 @@ const textStyles = [
 ];
 
 const stickerOptions = [
-    { type: 'emoji', content: '😍' }, { type: 'emoji', content: '😂' },
-    { type: 'emoji', content: '🥳' }, { type: 'emoji', content: '🤡' },
-    { type: 'emoji', content: '🤩' }, { type: 'emoji', content: '👻' },
-    { type: 'emoji', content: '🔥' }, { type: 'emoji', content: '💯' },
-    { type: 'emoji', content: '🙏' }, { type: 'emoji', content: '😎' },
-    { type: 'text', content: 'Happy Birthday' }, { type: 'text', content: 'Happy Anniversary' },
-    { type: 'text', content: 'Congratulations!' }, { type: 'text', content: 'OMG!' },
-    { type: 'text', content: 'Good Morning' }, { type: 'text', content: 'Good Night' },
+    { type: 'emoji', content: '😍' }, { type: 'emoji', content: '😂' }, { type: 'emoji', content: '🥳' },
+    { type: 'emoji', content: '🤡' }, { type: 'emoji', content: '🤩' }, { type: 'emoji', content: '👻' },
+    { type: 'emoji', content: '🔥' }, { type: 'emoji', content: '💯' }, { type: 'emoji', content: '🙏' },
+    { type: 'emoji', content: '😎' }, { type: 'text', content: 'Happy Birthday' },
+    { type: 'text', content: 'Happy Anniversary' }, { type: 'text', content: 'Congratulations!' },
+    { type: 'text', content: 'OMG!' }, { type: 'text', content: 'Good Morning' }, { type: 'text', content: 'Good Night' },
 ];
 
 const TextEntry = ({ onDone }: { onDone: (text: string, style: string) => void }) => {
@@ -84,15 +73,20 @@ const StickerPanel = ({ onSelect }: { onSelect: (sticker: any) => void }) => (
     </Card>
 )
 
-const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected }: { element: StoryElement, index: number, onUpdate: (index: number, newElement: StoryElement) => void, onSelect: (index: number | null) => void, isSelected: boolean }) => {
+const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected, onDragStart, onDragEnd, setDeleteHover }: { 
+    element: StoryElement, index: number, onUpdate: (index: number, newElement: StoryElement) => void, onSelect: (index: number | null) => void, 
+    isSelected: boolean, onDragStart: () => void, onDragEnd: (shouldDelete: boolean) => void, setDeleteHover: (isHovering: boolean) => void 
+}) => {
     const elRef = useRef<HTMLDivElement>(null);
     const pointers = useRef<{ [key: number]: PointerEvent }>({}).current;
+    const isDraggingToDelete = useRef(false);
 
     const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
         e.preventDefault();
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
         pointers[e.pointerId] = e;
         onSelect(index);
+        onDragStart();
     };
 
     const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -106,6 +100,15 @@ const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected }: { 
             const dx = e.clientX - prevPointers[e.pointerId].clientX;
             const dy = e.clientY - prevPointers[e.pointerId].clientY;
             onUpdate(index, { ...element, x: element.x + (dx / window.innerWidth * 100), y: element.y + (dy / window.innerHeight * 100) });
+            
+            // Check if dragging over delete zone
+            const deleteZone = document.getElementById('delete-zone');
+            if (deleteZone) {
+                const rect = deleteZone.getBoundingClientRect();
+                isDraggingToDelete.current = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+                setDeleteHover(isDraggingToDelete.current);
+            }
+
         } else if (pointerIds.length === 2) { // Pinch & Rotate
             const p1 = pointers[pointerIds[0]];
             const p2 = pointers[pointerIds[1]];
@@ -117,7 +120,7 @@ const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected }: { 
             const scale = element.scale * (dist / prevDist);
 
             const angle = getAngle(p1, p2);
-            const prevAngle = getAngle(prevP1, prevP2);
+            const prevAngle = getAngle(prevP1, prevAngle);
             const rotation = element.rotation + (angle - prevAngle);
             
             onUpdate(index, { ...element, scale, rotation });
@@ -126,6 +129,9 @@ const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected }: { 
     
     const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
         delete pointers[e.pointerId];
+        onDragEnd(isDraggingToDelete.current);
+        setDeleteHover(false);
+        isDraggingToDelete.current = false;
     };
     
     return (
@@ -138,7 +144,8 @@ const DraggableElement = ({ element, index, onUpdate, onSelect, isSelected }: { 
             className={cn("absolute touch-none p-2", isSelected ? "border-2 border-dashed border-white" : "")}
             style={{ 
                 left: `${element.x}%`, top: `${element.y}%`, 
-                transform: `translate(-50%, -50%) scale(${element.scale}) rotate(${element.rotation}deg)`
+                transform: `translate(-50%, -50%) scale(${element.scale}) rotate(${element.rotation}deg)`,
+                transition: isDraggingToDelete.current ? 'transform 0.2s ease-out' : 'none'
             }}
         >
              {element.type === 'text' && <span className={cn('text-2xl', element.style)}>{element.content}</span>}
@@ -154,14 +161,20 @@ export default function CreateStoryPage() {
     const { user, userData } = useUser();
     const router = useRouter();
 
+    // Media State
     const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
     const [mediaFile, setMediaFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
     
+    // Camera Controls
     const [isRecording, setIsRecording] = useState(false);
     const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+    const [trackCapabilities, setTrackCapabilities] = useState<any>(null);
+    const [zoom, setZoom] = useState(1);
+    const zoomDragStartY = useRef<number | null>(null);
     
+    // Refs
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -169,10 +182,6 @@ export default function CreateStoryPage() {
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     
-    const [trackCapabilities, setTrackCapabilities] = useState<any>(null);
-    const [zoom, setZoom] = useState(1);
-    const zoomDragStartY = useRef<number | null>(null);
-
     // Editor State
     const [elements, setElements] = useState<StoryElement[]>([]);
     const [isAddingText, setIsAddingText] = useState(false);
@@ -180,7 +189,8 @@ export default function CreateStoryPage() {
     const [isPosting, setIsPosting] = useState(false);
     const [selectedElementIndex, setSelectedElementIndex] = useState<number | null>(null);
     const [mainMediaTransform, setMainMediaTransform] = useState({ scale: 1, x: 0, y: 0 });
-
+    const [isDraggingElement, setIsDraggingElement] = useState(false);
+    const [isDeleteHover, setIsDeleteHover] = useState(false);
 
     const getCameraPermission = async (mode: 'user' | 'environment') => {
         if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
@@ -323,6 +333,14 @@ export default function CreateStoryPage() {
     const updateElement = (index: number, newElement: StoryElement) => {
         setElements(prev => prev.map((el, i) => i === index ? newElement : el));
     };
+    
+    const handleDragEnd = (shouldDelete: boolean) => {
+        setIsDraggingElement(false);
+        if (shouldDelete && selectedElementIndex !== null) {
+            setElements(prev => prev.filter((_, i) => i !== selectedElementIndex));
+        }
+        setSelectedElementIndex(null);
+    };
 
     const renderPreview = () => (
         <div className="relative w-full h-full rounded-lg overflow-hidden bg-black flex items-center justify-center" onClick={() => setSelectedElementIndex(null)}>
@@ -336,7 +354,17 @@ export default function CreateStoryPage() {
                 </div>
             </div>
              {elements.map((el, index) => (
-                <DraggableElement key={index} element={el} index={index} onUpdate={updateElement} onSelect={setSelectedElementIndex} isSelected={selectedElementIndex === index} />
+                <DraggableElement 
+                    key={index} 
+                    element={el} 
+                    index={index} 
+                    onUpdate={updateElement} 
+                    onSelect={setSelectedElementIndex} 
+                    isSelected={selectedElementIndex === index}
+                    onDragStart={() => setIsDraggingElement(true)}
+                    onDragEnd={handleDragEnd}
+                    setDeleteHover={setIsDeleteHover}
+                />
             ))}
             {isAddingText && <div className="absolute inset-0 z-30"><TextEntry onDone={onTextDone} /></div>}
             {isAddingSticker && <div className="absolute bottom-0 left-0 right-0 z-30"><StickerPanel onSelect={onStickerSelect} /></div>}
@@ -352,10 +380,17 @@ export default function CreateStoryPage() {
                         <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={() => imageStickerInputRef.current?.click()}><ImageUp /></Button>
                    </div>
                 </div>
-                 <div className="flex justify-between items-center gap-2 pointer-events-auto">
+                 <div className="flex justify-between items-end gap-2 pointer-events-auto">
                     <Button onClick={() => handlePostStory('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full h-12 text-base">
                         {isPosting ? <Loader2 className="animate-spin" /> : <><Users className="mr-2 h-5 w-5" /> Your Story</>}
                     </Button>
+                    <div id="delete-zone" className={cn(
+                        "transition-all duration-300 pointer-events-auto",
+                        isDraggingElement ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10',
+                        isDeleteHover ? 'scale-125' : 'scale-100'
+                    )}>
+                        <Trash2 className="h-10 w-10 text-white bg-red-500/80 p-2 rounded-full"/>
+                    </div>
                     <Button onClick={() => handlePostStory('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full h-12 text-base">
                         {isPosting ? <Loader2 className="animate-spin" /> : <><Star className="mr-2 h-5 w-5" /> Close Friends</>}
                     </Button>
@@ -414,3 +449,4 @@ export default function CreateStoryPage() {
         </main>
     );
 }
+
