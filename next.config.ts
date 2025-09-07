@@ -6,6 +6,9 @@ const withPWA = require('next-pwa')({
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
   cacheOnFrontEndNav: true,
+  pwa: {
+    webpack_enabled: false,
+  }
 });
 
 const nextConfig = {
@@ -67,9 +70,6 @@ const nextConfig = {
       }
     ],
   },
-  pwa: {
-    webpack_enabled: false,
-  }
 };
 
 module.exports = withPWA(nextConfig);

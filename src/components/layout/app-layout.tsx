@@ -128,7 +128,7 @@ const FollowRequestItem = memo(({ request, onAction }: { request: FollowRequest,
 
     return (
         <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted">
-            <Link href={`/profile/${request.fromUser.uid}`} className="flex-shrink-0">
+            <Link href={`/profile/${request.fromUser.uid}`} className="flex-shrink-0" prefetch={true}>
                 <Avatar>
                     <AvatarImage src={request.fromUser.photoURL || undefined} alt={request.fromUser.username} />
                     <AvatarFallback>{request.fromUser.username.charAt(0).toUpperCase()}</AvatarFallback>
@@ -136,7 +136,7 @@ const FollowRequestItem = memo(({ request, onAction }: { request: FollowRequest,
             </Link>
             <div className="flex-1">
                 <p className="text-sm">
-                    <Link href={`/profile/${request.fromUser.uid}`} className="font-bold hover:underline">{request.fromUser.username}</Link> wants to follow you.
+                    <Link href={`/profile/${request.fromUser.uid}`} className="font-bold hover:underline" prefetch={true}>{request.fromUser.username}</Link> wants to follow you.
                 </p>
             </div>
             <div className="flex gap-2">

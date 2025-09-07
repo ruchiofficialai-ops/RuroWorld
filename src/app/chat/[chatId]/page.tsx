@@ -4,7 +4,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/hooks/use-user";
-import { useEffect, useState, useRef, ChangeEvent } from "react";
+import { useEffect, useState, useRef, ChangeEvent, memo } from "react";
 import { doc, collection, query, onSnapshot, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { sendMessage, blockUser, unblockUser, toggleOwnerStatus, toggleVerifiedStatus, togglePremiumStatus, grantCoinsToUser, toggleSellerStatus } from "@/lib/firebase-actions";
@@ -28,7 +28,7 @@ import { PostCard } from "@/components/post-card";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 
-const SharedPostBubble = ({ post }: { post: Partial<Post | Product> }) => {
+const SharedPostBubble = memo(({ post }: { post: Partial<Post | Product> }) => {
     const router = useRouter();
 
     if (!post || !post.id) {
@@ -88,10 +88,11 @@ const SharedPostBubble = ({ post }: { post: Partial<Post | Product> }) => {
     );
 
     return <MiniPostCard />;
-}
+});
+SharedPostBubble.displayName = 'SharedPostBubble';
 
 
-const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' | 'audio' }) => {
+const MediaBubble = memo(({ url, type }: { url: string, type: 'image' | 'video' | 'audio' }) => {
     if (type === 'audio') {
         return <audio src={url} controls className="w-full max-w-xs" />
     }
@@ -115,9 +116,10 @@ const MediaBubble = ({ url, type }: { url: string, type: 'image' | 'video' | 'au
             </DialogContent>
         </Dialog>
     )
-}
+});
+MediaBubble.displayName = 'MediaBubble';
 
-const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
+const ChatBubble = memo(({ message, isOwnMessage }: { message: MessageType, isOwnMessage: boolean }) => {
     
     if (message.isSystemMessage) {
         return (
@@ -175,7 +177,8 @@ const ChatBubble = ({ message, isOwnMessage }: { message: MessageType, isOwnMess
             </div>
         </div>
     );
-}
+});
+ChatBubble.displayName = 'ChatBubble';
 
 const DateSeparator = ({ date }: { date: Date | string }) => {
   const d = typeof date === 'string' ? new Date(date) : date;
@@ -609,7 +612,7 @@ export default function ChatPage() {
                 <Button variant="ghost" size="icon" onClick={handleBack}>
                     <ArrowLeft />
                 </Button>
-                 <Link href={`/chat/${chatId}/details`} className="flex-1 flex items-center gap-4 cursor-pointer">
+                 <Link href={`/chat/${chatId}/details`} className="flex-1 flex items-center gap-4 cursor-pointer" prefetch={true}>
                     <Avatar>
                         <AvatarImage src={headerData.photoURL || undefined} alt={headerData.username}/>
                         <AvatarFallback>{headerData.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
@@ -763,7 +766,7 @@ export default function ChatPage() {
                         {mediaFile && <MediaPreview file={mediaFile} onRemove={() => setMediaFile(null)} />}
                         <div className="flex items-center gap-2">
                             <Button size="icon" variant="ghost" asChild>
-                                <Link href={`/chat/${chatId}/camera`}>
+                                <Link href={`/chat/${chatId}/camera`} prefetch={true}>
                                     <Camera />
                                 </Link>
                             </Button>

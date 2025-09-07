@@ -1,4 +1,5 @@
 
+
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
@@ -31,7 +32,7 @@ const MemoizedUserCard = ({ user, className, onClick }: { user: UserData, classN
   }
   
   return (
-    <Link href={`/profile/${user.uid}`}>
+    <Link href={`/profile/${user.uid}`} prefetch={true}>
       {content}
     </Link>
   );
