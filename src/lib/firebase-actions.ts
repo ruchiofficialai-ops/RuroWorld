@@ -5,7 +5,7 @@
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType, StoryElement, Note } from '@/types';
-import { uploadFile, uploadFileFromBuffer } from './storage-service';
+import { uploadFile } from './storage-service';
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
 
@@ -1005,7 +1005,7 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     const user2 = await getUserByUsername(username2);
 
     if (!user1 || !user2) {
-        return null;
+        throw new Error("One or both users not found.");
     }
     
     const chatId = [user1.uid, user2.uid].sort().join('_');
@@ -1048,12 +1048,7 @@ export async function addProduct(formData: FormData) {
     // 1. Upload photo to storage
     const photoFile = rawFormData.photoFile;
     const photoPath = `products/${rawFormData.sellerId}/${Date.now()}_${photoFile.name}`;
-    
-    const arrayBuffer = await photoFile.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    
-    const photoURL = await uploadFileFromBuffer(buffer, photoPath, photoFile.type);
-
+    const photoURL = await uploadFile(photoFile, photoPath);
 
     // 2. Add product document to 'products' collection
     await addDoc(collection(db, 'products'), {
@@ -1605,3 +1600,5 @@ export async function getSavedPosts(userId: string): Promise<Post[]> {
 
     return posts;
 }
+
+    

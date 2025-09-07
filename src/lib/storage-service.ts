@@ -1,5 +1,5 @@
 import { storage } from './firebase';
-import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot, uploadBytes } from 'firebase/storage';
+import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot } from 'firebase/storage';
 
 export async function uploadFile(
   file: File,
@@ -51,12 +51,4 @@ export async function uploadFile(
   });
 }
 
-export async function uploadFileFromBuffer(buffer: Buffer, path: string, contentType: string): Promise<string> {
-  if (!buffer || !path || !contentType) {
-    throw new Error('Buffer, path, and content type are required for upload.');
-  }
-  const fileRef = ref(storage, path);
-  await uploadBytes(fileRef, buffer, { contentType });
-  const downloadURL = await getDownloadURL(fileRef);
-  return downloadURL;
-}
+    
