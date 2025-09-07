@@ -868,7 +868,7 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
     
     const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
 
-    const storyData: Omit<Story, 'id'> = {
+    const storyData: Omit<Story, 'id'| 'user'> = {
         authorId: userId,
         authorUsername: username,
         authorAvatarUrl: authorAvatarUrl,
@@ -876,6 +876,7 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
         type: type,
         visibility: visibility,
         viewers: [],
+        likes: {},
         imageUrl: type === 'image' ? mediaUrl : '',
         expiresAt: expiresAt,
         createdAt: Timestamp.now(),
@@ -1474,5 +1475,38 @@ export async function viewStory(storyId: string, viewerId: string) {
     }).catch(err => {
         // Ignore errors, e.g., if the story is deleted while trying to view
         console.warn("Could not record story view:", err.message);
+    });
+}
+
+export async function deleteStory(storyId: string, userId: string) {
+    const storyRef = doc(db, 'stories', storyId);
+    await deleteDoc(storyRef);
+    
+    // Check if user has any other active stories
+    const userStoriesQuery = query(
+        collection(db, 'stories'),
+        where('authorId', '==', userId),
+        where('expiresAt', '>', Timestamp.now()),
+        limit(1)
+    );
+    const snapshot = await getDocs(userStoriesQuery);
+    if (snapshot.empty) {
+        // No other active stories, update user profile
+        const userRef = doc(db, 'users', userId);
+        await updateDoc(userRef, { hasActiveStory: false });
+    }
+}
+
+export async function likeStory(storyId: string, userId: string) {
+    const storyRef = doc(db, 'stories', storyId);
+    await updateDoc(storyRef, {
+        [`likes.${userId}`]: true
+    });
+}
+
+export async function unlikeStory(storyId: string, userId: string) {
+    const storyRef = doc(db, 'stories', storyId);
+    await updateDoc(storyRef, {
+        [`likes.${userId}`]: deleteField()
     });
 }

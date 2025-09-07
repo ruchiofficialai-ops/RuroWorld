@@ -1,11 +1,12 @@
 
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Music, Play, Pause } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,8 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { shayariCategories } from '@/lib/shayari-data';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { uploadFile } from '@/lib/storage-service';
 
 
 const extractHashtags = (text: string): string[] => {
@@ -35,9 +38,14 @@ export default function CreateTextPostPage() {
   const [backgroundColor, setBackgroundColor] = useState(colorOptions.background[0]);
   const [textColor, setTextColor] = useState(colorOptions.text[0]);
   const [shayariCategory, setShayariCategory] = useState<string | undefined>(undefined);
+  const [musicFile, setMusicFile] = useState<File | null>(null);
+  const [musicPreviewUrl, setMusicPreviewUrl] = useState<string | null>(null);
   const { toast } = useToast();
   const { user, userData } = useUser();
   const router = useRouter();
+
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
 
 
   const handlePost = async () => {
@@ -53,6 +61,11 @@ export default function CreateTextPostPage() {
     setIsPosting(true);
     try {
       const tags = extractHashtags(text);
+      let musicUrl = null;
+      if (musicFile) {
+        const musicPath = `posts/${user.uid}/music/${Date.now()}_${musicFile.name}`;
+        musicUrl = await uploadFile(musicFile, musicPath);
+      }
 
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
@@ -61,6 +74,7 @@ export default function CreateTextPostPage() {
         type: 'text',
         textContent: text,
         imageUrl: null,
+        musicUrl: musicUrl,
         tags: tags,
         shayariCategory: shayariCategory,
         likes: {},
@@ -94,6 +108,30 @@ export default function CreateTextPostPage() {
   const handleColorSelect = (bg: string, text: string) => {
     setBackgroundColor(bg);
     setTextColor(text);
+  }
+
+  const handleMusicChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        if (file.size > 10 * 1024 * 1024) { // 10MB limit
+            toast({ title: "Music file too large", description: "Please select a file smaller than 10MB.", variant: "destructive" });
+            return;
+        }
+        setMusicFile(file);
+        setMusicPreviewUrl(URL.createObjectURL(file));
+        setIsPlaying(false);
+    }
+  };
+  
+  const togglePlay = () => {
+    if (audioRef.current) {
+        if (isPlaying) {
+            audioRef.current.pause();
+        } else {
+            audioRef.current.play();
+        }
+        setIsPlaying(!isPlaying);
+    }
   }
 
   return (
@@ -156,6 +194,21 @@ export default function CreateTextPostPage() {
                                 ))}
                             </SelectContent>
                         </Select>
+                    </div>
+                </div>
+
+                <div>
+                    <Label htmlFor="music-upload">Add Music (optional)</Label>
+                    <div className="flex items-center gap-2 mt-2">
+                        <Input id="music-upload" type="file" accept="audio/*" onChange={handleMusicChange} className="flex-1"/>
+                        {musicPreviewUrl && (
+                            <>
+                             <audio ref={audioRef} src={musicPreviewUrl} onEnded={() => setIsPlaying(false)} />
+                             <Button type="button" size="icon" variant="outline" onClick={togglePlay}>
+                                {isPlaying ? <Pause /> : <Play />}
+                             </Button>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>

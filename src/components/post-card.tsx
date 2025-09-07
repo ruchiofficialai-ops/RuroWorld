@@ -3,7 +3,7 @@
 'use client';
 
 import Image from "next/image";
-import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck, Pin, Edit, ArchiveRestore, MonitorDown } from "lucide-react";
+import { Heart, MessageCircle, Send, MoreHorizontal, Bookmark, Flag, Download, Play, Pause, Trash2, Archive, Gift, UserPlus, UserCheck, Pin, Edit, ArchiveRestore, MonitorDown, Music } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -90,6 +90,8 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
   const [showLikeHeart, setShowLikeHeart] = useState(false);
   const [showFlyingHearts, setShowFlyingHearts] = useState(false);
   const [flyingHearts, setFlyingHearts] = useState<any[]>([]);
+  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
 
   const isDummyPost = cartoonPosts.some(p => p.id === post.id);
@@ -334,6 +336,18 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
         setTimeout(() => setShowLikeHeart(false), 1000);
         handleLikeClick();
     }
+    
+     const handleMusicToggle = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (audioRef.current) {
+            if (isPlayingMusic) {
+                audioRef.current.pause();
+            } else {
+                audioRef.current.play();
+            }
+            setIsPlayingMusic(!isPlayingMusic);
+        }
+    };
 
 
   const hasTextContent = post.textContent && post.textContent.trim() !== '';
@@ -359,6 +373,16 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
         <CardContent className="p-0 relative">
               {isPinned && !post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Pin className="h-3 w-3"/> Pinned</div>}
               {post.isArchived && <div className="absolute top-2 left-2 z-10 bg-black/50 text-white text-xs font-bold p-1 rounded-md flex items-center gap-1"><Archive className="h-3 w-3"/> Archived</div>}
+              
+              {post.musicUrl && (
+                    <div className="absolute bottom-2 right-2 z-10">
+                        <audio ref={audioRef} src={post.musicUrl} loop />
+                        <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full" onClick={handleMusicToggle}>
+                            {isPlayingMusic ? <Pause className="h-4 w-4"/> : <Music className="h-4 w-4"/>}
+                        </Button>
+                    </div>
+                )}
+
               {post.type === "image" && post.imageUrl && (
                  <Link href={`/post/${post.id}`} prefetch={true}>
                   <div className="relative aspect-square w-full">
@@ -597,5 +621,3 @@ const MemoizedPostCard = ({ post, className, isDetailedView = false }: { post: P
 }
 
 export const PostCard = memo(MemoizedPostCard);
-
-    

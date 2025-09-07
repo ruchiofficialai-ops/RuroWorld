@@ -1,11 +1,12 @@
 
+
 'use client';
 
-import { useState, ChangeEvent } from 'react';
+import { useState, ChangeEvent, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Image as ImageIcon, X, ArrowLeft } from 'lucide-react';
+import { Loader2, Image as ImageIcon, X, ArrowLeft, Music, Play, Pause } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -14,6 +15,7 @@ import { db } from '@/lib/firebase';
 import { uploadFile } from '@/lib/storage-service';
 import Image from 'next/image';
 import { ImageCropper } from '@/components/image-cropper';
+import { Input } from '@/components/ui/input';
 
 const extractHashtags = (text: string): string[] => {
   const regex = /#(\w+)/g;
@@ -27,11 +29,15 @@ export default function CreateImagePostPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [musicFile, setMusicFile] = useState<File | null>(null);
+  const [musicPreviewUrl, setMusicPreviewUrl] = useState<string | null>(null);
 
   const [isPosting, setIsPosting] = useState(false);
   const { toast } = useToast();
   const { user, userData } = useUser();
   const router = useRouter();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -39,6 +45,30 @@ export default function CreateImagePostPage() {
       setImageToCrop(URL.createObjectURL(file));
     }
   };
+
+  const handleMusicChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        if (file.size > 10 * 1024 * 1024) { // 10MB limit
+            toast({ title: "Music file too large", description: "Please select a file smaller than 10MB.", variant: "destructive" });
+            return;
+        }
+        setMusicFile(file);
+        setMusicPreviewUrl(URL.createObjectURL(file));
+        setIsPlaying(false);
+    }
+  };
+  
+  const togglePlay = () => {
+    if (audioRef.current) {
+        if (isPlaying) {
+            audioRef.current.pause();
+        } else {
+            audioRef.current.play();
+        }
+        setIsPlaying(!isPlaying);
+    }
+  }
   
   const onCropComplete = (file: File) => {
     setImageFile(file);
@@ -62,10 +92,17 @@ export default function CreateImagePostPage() {
       const imagePath = `posts/${user.uid}/images/${Date.now()}_${imageFile.name}`;
       const imageUrl = await uploadFile(imageFile, imagePath);
 
-      // 2. Extract hashtags from caption
+      // 2. Upload music if selected
+      let musicUrl = null;
+      if (musicFile) {
+        const musicPath = `posts/${user.uid}/music/${Date.now()}_${musicFile.name}`;
+        musicUrl = await uploadFile(musicFile, musicPath);
+      }
+
+      // 3. Extract hashtags from caption
       const tags = extractHashtags(caption);
 
-      // 3. Create post document in Firestore
+      // 4. Create post document in Firestore
       await addDoc(collection(db, 'posts'), {
         authorId: user.uid,
         authorUsername: userData.username,
@@ -73,6 +110,7 @@ export default function CreateImagePostPage() {
         type: 'image',
         textContent: caption,
         imageUrl: imageUrl,
+        musicUrl: musicUrl,
         tags: tags,
         likes: {},
         likesCount: 0,
@@ -157,6 +195,20 @@ export default function CreateImagePostPage() {
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
             />
+             <div>
+                <label htmlFor="music-upload" className="text-sm font-medium">Add Music (optional)</label>
+                <div className="flex items-center gap-2 mt-2">
+                    <Input id="music-upload" type="file" accept="audio/*" onChange={handleMusicChange} className="flex-1"/>
+                    {musicPreviewUrl && (
+                        <>
+                         <audio ref={audioRef} src={musicPreviewUrl} onEnded={() => setIsPlaying(false)} />
+                         <Button type="button" size="icon" variant="outline" onClick={togglePlay}>
+                            {isPlaying ? <Pause /> : <Play />}
+                         </Button>
+                        </>
+                    )}
+                </div>
+            </div>
           </div>
 
           <div className="mt-6">

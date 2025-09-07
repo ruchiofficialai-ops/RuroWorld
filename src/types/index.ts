@@ -19,6 +19,7 @@ export interface Post {
   textContent?: string;
   imageUrl?: string | null; // Thumbnail for videos or image for reels
   videoUrl?: string;
+  musicUrl?: string; // For background music on posts
   aiHint?: string;
   tags?: string[];
   shayariCategory?: string; // For text posts that are shayari
@@ -53,6 +54,7 @@ export interface Story {
   createdAt: Timestamp | string; // Allow string for serializable version
   expiresAt: Timestamp;
   viewers: string[]; // List of UIDs who have viewed the story
+  likes?: { [key: string]: boolean };
   // For compatibility with old StoryCircle component
   user: UserData;
   imageUrl?: string;

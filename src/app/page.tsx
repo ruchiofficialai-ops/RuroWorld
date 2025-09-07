@@ -149,7 +149,7 @@ const AllFeed = ({ posts }: { posts: Post[] }) => {
 
 export default function Home() {
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
-  const [stories, setStories] = useState<Story[]>([]);
+  const [stories, setStories] = useState<Story[][]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { user: currentUser, getUser } = useUser();
@@ -184,7 +184,10 @@ export default function Home() {
     if (currentUser) {
         getFollowing(currentUser.uid).then(followingUsers => {
             const followedIds = [...followingUsers.map(u => u.uid), currentUser.uid];
-            if (followedIds.length === 0) return;
+            if (followedIds.length === 0) {
+              setStories([]);
+              return;
+            };
 
             const storiesQuery = query(
                 collection(db, 'stories'),
@@ -198,12 +201,30 @@ export default function Home() {
                     const storyAuthorData = await getUser(story.authorId);
                     return {
                         ...story,
+                        id: doc.id,
                         user: storyAuthorData || undefined, // Handle case where user might not be found
                         createdAt: (story.createdAt as Timestamp)?.toDate()?.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
                     };
                 }));
-                // Merge new stories with existing ones, preventing duplicates
-                setStories(storiesData.filter(s => s.user));
+                
+                const validStories = storiesData.filter(s => s.user);
+
+                // Group stories by authorId
+                const groupedStories: {[key: string]: Story[]} = {};
+                for (const story of validStories) {
+                    if (!groupedStories[story.authorId]) {
+                        groupedStories[story.authorId] = [];
+                    }
+                    groupedStories[story.authorId].push(story);
+                }
+
+                // Sort stories within each group by creation date
+                for (const authorId in groupedStories) {
+                    groupedStories[authorId].sort((a,b) => (a.createdAt as any) - (b.createdAt as any));
+                }
+                
+                const finalStories = Object.values(groupedStories);
+                setStories(finalStories);
             });
         });
     }
@@ -296,7 +317,7 @@ export default function Home() {
 
       <main className="w-full">
         <div className="py-4">
-            <StoriesBar stories={stories} currentUser={currentUser} />
+            <StoriesBar storiesGroupedByUser={stories} currentUser={currentUser} />
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
