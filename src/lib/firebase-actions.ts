@@ -1039,7 +1039,7 @@ export async function addProduct(params: AddProductParams) {
     }
 
     const sellerDoc = await getDoc(doc(db, 'users', sellerId));
-    if (!sellerDoc.exists() || !sellerDoc.data()?.isSeller) {
+    if (!sellerDoc.exists() || (!sellerDoc.data()?.isSeller && !sellerDoc.data()?.isOwner)) {
         throw new Error("User is not authorized to sell products.");
     }
 
