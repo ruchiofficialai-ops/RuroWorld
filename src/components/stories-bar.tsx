@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import type { Story, UserData } from '@/types';
@@ -43,6 +44,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
 
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const storiesForCurrentUserGroup = storiesGroupedByUser[currentUserGroupIndex] || [];
   const currentStory = storiesForCurrentUserGroup[currentStoryIndexInGroup];
@@ -111,20 +113,40 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
     resetTimer();
     if (isPaused) return;
 
-    timerRef.current = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 100) {
-          handleNextStory();
-          return 0;
-        }
-        return prev + 2; // ~5 seconds per story
-      });
-    }, 100);
+    if (currentStory.type === 'video' && videoRef.current) {
+        const video = videoRef.current;
+        const handleTimeUpdate = () => {
+            if (video.duration) {
+                setProgress((video.currentTime / video.duration) * 100);
+            }
+        };
+        const handleEnded = () => {
+            handleNextStory();
+        };
+
+        video.addEventListener('timeupdate', handleTimeUpdate);
+        video.addEventListener('ended', handleEnded);
+        
+        return () => {
+            video.removeEventListener('timeupdate', handleTimeUpdate);
+            video.removeEventListener('ended', handleEnded);
+        };
+    } else {
+        timerRef.current = setInterval(() => {
+            setProgress(prev => {
+                if (prev >= 100) {
+                    handleNextStory();
+                    return 0;
+                }
+                return prev + 2; // ~5 seconds per image story
+            });
+        }, 100);
+    }
 
     return () => {
-        if (timerRef.current) clearInterval(timerRef.current)
+        if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
+  }, [currentStory, currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
   
 
   if (!currentStory) return null;
@@ -213,10 +235,11 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
            <div className="absolute inset-0">
              {currentStory.type === 'video' ? (
                 <video
+                  ref={videoRef}
                   src={currentStory.mediaUrl}
                   autoPlay
                   playsInline
-                  loop
+                  loop={false}
                   className="w-full h-full object-contain"
                 />
               ) : (
