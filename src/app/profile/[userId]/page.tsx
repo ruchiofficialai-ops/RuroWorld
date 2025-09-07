@@ -248,7 +248,6 @@ export default function ProfilePage() {
 
   const [loadingData, setLoadingData] = useState(true);
   const [activeTab, setActiveTab] = useState('posts');
-  const [tabContent, setTabContent] = useState<React.ReactNode>(<PostGridSkeleton />);
   
   const [isFollowing, setIsFollowing] = useState(false);
   const [followRequestSent, setFollowRequestSent] = useState(false);
@@ -306,7 +305,7 @@ export default function ProfilePage() {
     const unsubPosts = onSnapshot(postsQuery, (snapshot) => {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
       setUserPosts(postsData);
-      if(activeTab === 'posts') setLoadingData(false);
+      if(activeTab === 'posts' || activeTab === 'reels') setLoadingData(false);
     });
 
     const highlightsQuery = query(collection(db, 'users', userId, 'highlights'), orderBy('createdAt', 'desc'));
@@ -448,7 +447,7 @@ export default function ProfilePage() {
       }
   };
   
-  const handlePayoutRequest = useCallback(async (amount: number) => {
+  const handlePayoutRequest = async (amount: number) => {
         if (!currentUser) return;
 
         try {
@@ -480,38 +479,63 @@ export default function ProfilePage() {
             console.error("Payout request failed:", error);
             toast({ title: 'Payout Request Failed', description: error.message, variant: 'destructive' });
         }
-    }, [currentUser, router, toast]);
+    };
 
-    const handleTabChange = useCallback(async (tab: string) => {
+    const handleTabChange = (tab: string) => {
         setActiveTab(tab);
-        setTabContent(<PostGridSkeleton />); // Show skeleton while loading
-    
-        if (tab === 'posts') {
-            setTabContent(loadingData ? <PostGridSkeleton /> : publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser?.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>);
-        } else if (tab === 'reels') {
-            setTabContent(loadingData ? <PostGridSkeleton /> : reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>);
-        } else if (tab === 'shop' && currentUser) {
-            const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
-            const snapshot = await getDocs(productsQuery);
-            const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-            setUserProducts(productsData);
-            setTabContent(productsData.length > 0 ? <ProductGrid products={productsData} /> : <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>);
-        } else if (tab === 'saved' && isOwnProfile && currentUser) {
-            const saved = await getSavedPosts(currentUser.uid);
-            setSavedPosts(saved);
-            setTabContent(saved.length > 0 ? <PostGrid items={saved} /> : <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>);
-        } else if (tab === 'analytics' && profileUser) {
-             setTabContent(<AnalyticsTab user={profileUser} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />);
-        }
-    
-    }, [userId, currentUser, isOwnProfile, loadingData, publicPosts, reels, profileUser, handlePayoutRequest, isActionLoading]);
+    };
 
-    useEffect(() => {
-        // This ensures the content for the initial tab is loaded correctly.
-        if (!loadingData) {
-            handleTabChange(activeTab);
+    const TabContent = () => {
+        const getTabContent = async () => {
+            if (loadingData) return <PostGridSkeleton />;
+            
+            switch(activeTab) {
+                case 'posts':
+                    return publicPosts.length > 0 ? <PostGrid items={publicPosts} type="post" pinnedPostId={profileUser?.pinnedPostId} /> : <p className="text-center p-8 text-muted-foreground">No posts yet.</p>;
+                case 'reels':
+                    return reels.length > 0 ? <PostGrid items={reels} type="reel" /> : <p className="text-center p-8 text-muted-foreground">No reels yet.</p>;
+                case 'shop':
+                     if (isOwnProfile && !profileUser?.isSeller) {
+                        return <p className="text-center p-8 text-muted-foreground">Become a seller to list products.</p>;
+                    }
+                    if (userProducts.length === 0 && !loadingData) {
+                         return <p className="text-center p-8 text-muted-foreground">No products listed yet.</p>;
+                    }
+                    return <ProductGrid products={userProducts} />;
+                case 'saved':
+                    if (savedPosts.length === 0) {
+                        return <p className="text-center p-8 text-muted-foreground">You haven't saved any posts yet.</p>;
+                    }
+                    return <PostGrid items={savedPosts} />;
+                case 'analytics':
+                    return <AnalyticsTab user={profileUser!} onPayoutRequest={handlePayoutRequest} isActionLoading={isActionLoading} setIsActionLoading={setIsActionLoading} />;
+                default:
+                    return <PostGridSkeleton />;
+            }
         }
-    }, [loadingData, userPosts, activeTab, handleTabChange]);
+        
+        const [content, setContent] = useState<React.ReactNode>(<PostGridSkeleton />);
+        
+        useEffect(() => {
+            const loadContent = async () => {
+                 if (activeTab === 'shop' && userProducts.length === 0) {
+                    const productsQuery = query(collection(db, "products"), where("sellerId", "==", userId));
+                    const snapshot = await getDocs(productsQuery);
+                    const productsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+                    setUserProducts(productsData);
+                } else if (activeTab === 'saved' && isOwnProfile && currentUser && savedPosts.length === 0) {
+                     const saved = await getSavedPosts(currentUser.uid);
+                     setSavedPosts(saved);
+                }
+                
+                const tabContent = await getTabContent();
+                setContent(tabContent);
+            }
+            loadContent();
+        }, [activeTab, loadingData, userPosts, userProducts, savedPosts, profileUser]);
+
+        return content;
+    }
 
 
   if (userLoading || !profileUser || !profileUser.username) {
@@ -733,7 +757,7 @@ export default function ProfilePage() {
                   ))}
                 </TabsList>
                  <TabsContent value={activeTab} className="p-0.5 sm:p-1 min-h-[200px]">
-                    {tabContent}
+                    <TabContent/>
                  </TabsContent>
               </Tabs>
             ) : (
@@ -755,4 +779,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
