@@ -120,11 +120,12 @@ export function SharePostDialog({ post, onClose }: SharePostDialogProps) {
             try {
                 await navigator.share(shareData);
             } catch (err) {
-                console.error("Share failed:", err);
+                // Fallback to copying link if share fails
                 navigator.clipboard.writeText(postUrl);
                 toast({ title: "Link copied to clipboard!"});
             }
         } else {
+            // Fallback for browsers that don't support navigator.share
             navigator.clipboard.writeText(postUrl);
             toast({ title: "Link copied to clipboard!"});
         }
