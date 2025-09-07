@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
@@ -57,16 +56,14 @@ export default function CreateProductPage() {
 
         setIsSubmitting(true);
         try {
-            await addProduct({
-              title,
-              description,
-              price: parseFloat(price),
-              category,
-              photoFile,
-              sellerId: user.uid,
-              sellerName: userData.username,
-              sellerPhotoURL: userData.photoURL || '',
-            });
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('price', price);
+            formData.append('category', category);
+            formData.append('photoFile', photoFile);
+
+            await addProduct(formData);
 
             toast({
                 title: "Product Listed!",

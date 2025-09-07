@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, storage, auth } from './firebase';
@@ -1019,22 +1018,23 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
-interface AddProductParams {
-    title: string;
-    description: string;
-    price: number;
-    category: string;
-    photoFile: File;
-    sellerId: string;
-    sellerName: string;
-    sellerPhotoURL: string;
-}
+export async function addProduct(formData: FormData) {
+    const { getAuth } = await import('firebase/auth');
+    const auth = getAuth();
+    const currentUser = auth.currentUser;
 
-export async function addProduct(params: AddProductParams) {
-    const { title, description, price, category, photoFile, sellerId, sellerName, sellerPhotoURL } = params;
-    
-    // --- Server-side validation ---
-    if (!title || !description || !price || !photoFile || !category || !sellerId || !sellerName) {
+    if (!currentUser) {
+        throw new Error("You must be logged in to sell products.");
+    }
+
+    const sellerId = currentUser.uid;
+    const title = formData.get('title') as string;
+    const description = formData.get('description') as string;
+    const price = formData.get('price') as string;
+    const category = formData.get('category') as string;
+    const photoFile = formData.get('photoFile') as File;
+
+    if (!title || !description || !price || !photoFile || !category || !sellerId) {
         throw new Error("Missing required product information.");
     }
 
@@ -1042,25 +1042,26 @@ export async function addProduct(params: AddProductParams) {
     if (!sellerDoc.exists() || (!sellerDoc.data()?.isSeller && !sellerDoc.data()?.isOwner)) {
         throw new Error("User is not authorized to sell products.");
     }
+    
+    const sellerData = sellerDoc.data();
 
-    // 1. Upload photo to storage
     const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
     const photoURL = await uploadFile(photoFile, photoPath);
 
-    // 2. Add product document to 'products' collection
     await addDoc(collection(db, 'products'), {
         title,
         description,
-        price,
+        price: parseFloat(price),
         photoURL,
         category,
         sellerId,
-        sellerName,
-        sellerPhotoURL,
+        sellerName: sellerData.username,
+        sellerPhotoURL: sellerData.photoURL || '',
         createdAt: serverTimestamp(),
         commentsCount: 0,
     });
 }
+
 
 export async function switchAccount(targetUid: string): Promise<void> {
   const currentUid = auth.currentUser?.uid;
