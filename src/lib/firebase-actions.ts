@@ -1019,47 +1019,44 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
+interface AddProductParams {
+    title: string;
+    description: string;
+    price: number;
+    category: string;
+    photoFile: File;
+    sellerId: string;
+    sellerName: string;
+    sellerPhotoURL: string;
+}
 
-export async function addProduct(formData: FormData) {
-    const rawFormData = {
-        title: formData.get('title') as string,
-        description: formData.get('description') as string,
-        price: formData.get('price') as string,
-        category: formData.get('category') as string,
-        photoFile: formData.get('photoFile') as File,
-        sellerId: formData.get('sellerId') as string,
-    };
+export async function addProduct(params: AddProductParams) {
+    const { title, description, price, category, photoFile, sellerId, sellerName, sellerPhotoURL } = params;
     
     // --- Server-side validation ---
-    if (!rawFormData.title || !rawFormData.description || !rawFormData.price || !rawFormData.photoFile || !rawFormData.category || !rawFormData.sellerId) {
+    if (!title || !description || !price || !photoFile || !category || !sellerId || !sellerName) {
         throw new Error("Missing required product information.");
     }
-    const priceValue = parseFloat(rawFormData.price);
-    if (isNaN(priceValue) || priceValue <= 0) {
-        throw new Error("Invalid price.");
-    }
 
-    const sellerDoc = await getDoc(doc(db, 'users', rawFormData.sellerId));
+    const sellerDoc = await getDoc(doc(db, 'users', sellerId));
     if (!sellerDoc.exists() || !sellerDoc.data()?.isSeller) {
         throw new Error("User is not authorized to sell products.");
     }
-    const sellerData = sellerDoc.data();
 
     // 1. Upload photo to storage
-    const photoFile = rawFormData.photoFile;
-    const photoPath = `products/${rawFormData.sellerId}/${Date.now()}_${photoFile.name}`;
+    const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
     const photoURL = await uploadFile(photoFile, photoPath);
 
     // 2. Add product document to 'products' collection
     await addDoc(collection(db, 'products'), {
-        title: rawFormData.title,
-        description: rawFormData.description,
-        price: priceValue,
-        photoURL: photoURL,
-        category: rawFormData.category,
-        sellerId: rawFormData.sellerId,
-        sellerName: sellerData.username || 'unknown_seller',
-        sellerPhotoURL: sellerData.photoURL || '',
+        title,
+        description,
+        price,
+        photoURL,
+        category,
+        sellerId,
+        sellerName,
+        sellerPhotoURL,
         createdAt: serverTimestamp(),
         commentsCount: 0,
     });
@@ -1600,5 +1597,3 @@ export async function getSavedPosts(userId: string): Promise<Post[]> {
 
     return posts;
 }
-
-    

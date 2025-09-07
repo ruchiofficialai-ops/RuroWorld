@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Loader2, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import { addProduct } from '@/lib/firebase-actions';
+import { ImageCropper } from '@/components/image-cropper';
 
 export default function CreateProductPage() {
     const router = useRouter();
@@ -26,15 +27,22 @@ export default function CreateProductPage() {
     const [category, setCategory] = useState('');
     const [photoFile, setPhotoFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [imageToCrop, setImageToCrop] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
-            setPhotoFile(file);
-            setPreviewUrl(URL.createObjectURL(file));
+            setImageToCrop(URL.createObjectURL(file));
         }
     };
+    
+    const onCropComplete = (file: File) => {
+        setPhotoFile(file);
+        setPreviewUrl(URL.createObjectURL(file));
+        setImageToCrop(null);
+    }
+
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -49,15 +57,16 @@ export default function CreateProductPage() {
 
         setIsSubmitting(true);
         try {
-            const formData = new FormData();
-            formData.append('title', title);
-            formData.append('description', description);
-            formData.append('price', price);
-            formData.append('category', category);
-            formData.append('photoFile', photoFile);
-            formData.append('sellerId', user.uid);
-
-            await addProduct(formData);
+            await addProduct({
+              title,
+              description,
+              price: parseFloat(price),
+              category,
+              photoFile,
+              sellerId: user.uid,
+              sellerName: userData.username,
+              sellerPhotoURL: userData.photoURL || '',
+            });
 
             toast({
                 title: "Product Listed!",
@@ -77,6 +86,18 @@ export default function CreateProductPage() {
             setIsSubmitting(false);
         }
     };
+    
+    if (imageToCrop) {
+        return (
+            <ImageCropper 
+              imageSrc={imageToCrop}
+              onCropComplete={onCropComplete}
+              onCancel={() => setImageToCrop(null)}
+              aspect={1}
+              cropShape="rect"
+            />
+        )
+    }
 
     return (
         <main className="container mx-auto max-w-2xl p-4">
