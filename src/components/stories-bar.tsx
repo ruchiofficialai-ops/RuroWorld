@@ -22,6 +22,7 @@ import { UserCard } from './user-card';
 import Confetti from 'react-confetti';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { Card, CardHeader } from './ui/card';
 
 
 interface StoryViewerProps {
