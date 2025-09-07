@@ -2,7 +2,7 @@
 'use server';
 
 import { db, storage, auth } from './firebase';
-import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp, startAfter } from 'firebase/firestore';
 import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType, StoryElement, Note } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
@@ -1049,6 +1049,36 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
+export async function searchUsers(searchTerm: string, currentUserId: string): Promise<UserData[]> {
+  if (!searchTerm) return [];
+  const usersRef = collection(db, 'users');
+  const usernameQuery = query(
+    usersRef,
+    where('username', '>=', searchTerm.toLowerCase()),
+    where('username', '<=', searchTerm.toLowerCase() + '\uf8ff'),
+    limit(10)
+  );
+  
+  const displayNameQuery = query(
+    usersRef,
+    where('displayName', '>=', searchTerm),
+    where('displayName', '<=', searchTerm + '\uf8ff'),
+    limit(10)
+  );
+
+  const [usernameSnapshot, displayNameSnapshot] = await Promise.all([
+    getDocs(usernameQuery),
+    getDocs(displayNameQuery),
+  ]);
+  
+  const usersMap = new Map<string, UserData>();
+  usernameSnapshot.docs.forEach(doc => usersMap.set(doc.id, toSerializableObject(doc.data()) as UserData));
+  displayNameSnapshot.docs.forEach(doc => usersMap.set(doc.id, toSerializableObject(doc.data()) as UserData));
+
+  return Array.from(usersMap.values()).filter(user => user.uid !== currentUserId);
+}
+
+
 export async function addProduct(productData: {
     title: string;
     description: string;
@@ -1059,11 +1089,12 @@ export async function addProduct(productData: {
     sellerName: string;
     sellerPhotoURL: string;
 }) {
-    if (!productData.sellerId) {
+    const { sellerId } = productData;
+    if (!sellerId) {
         throw new Error("You must be logged in to sell products.");
     }
 
-    const sellerDoc = await getDoc(doc(db, 'users', productData.sellerId));
+    const sellerDoc = await getDoc(doc(db, 'users', sellerId));
     if (!sellerDoc.exists() || (!sellerDoc.data()?.isSeller && !sellerDoc.data()?.isOwner)) {
         throw new Error("User is not authorized to sell products.");
     }

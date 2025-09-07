@@ -3,9 +3,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type { Post, UserData } from '@/types';
-import { PlayCircle, Type, Heart, MessageCircle, Search, Store, Film, LifeBuoy, Wrench } from 'lucide-react';
+import { PlayCircle, Type, Heart, MessageCircle, Search, Store, Film } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +18,9 @@ import { posts as dummyPosts, cartoonPosts } from '@/lib/dummy-data';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from '@/components/ui/button';
+import { useDebounce } from 'use-debounce';
+import { searchUsers } from '@/lib/firebase-actions';
+import { useUser } from '@/hooks/use-user';
 
 const ExploreGridItem = ({ post, className }: { post: Post; className?: string }) => {
     let icon = null;
@@ -38,7 +41,7 @@ const ExploreGridItem = ({ post, className }: { post: Post; className?: string }
     }
 
     return (
-        <Link href={linkHref} className={cn("relative block w-full h-full overflow-hidden rounded-lg group cursor-pointer", className)}>
+        <Link href={linkHref} className={cn("relative block w-full h-full overflow-hidden rounded-lg group cursor-pointer", className)} prefetch={true}>
             {(post.type === 'image' || post.type === 'reel' || post.type === 'long-video') && post.imageUrl && (
                 <Image
                     src={post.imageUrl}
@@ -133,10 +136,14 @@ const MasonryLayout = ({ posts }: { posts: Post[] }) => {
 
 
 export default function ExplorePage() {
+  const { user } = useUser();
   const [allPosts, setAllPosts] = useState<Post[]>([]);
-  const [allUsers, setAllUsers] = useState<UserData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery] = useDebounce(searchQuery, 300);
+  
+  const [searchedUsers, setSearchedUsers] = useState<UserData[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
   
   const router = useRouter();
   const [clickCount, setClickCount] = useState(0);
@@ -144,7 +151,6 @@ export default function ExplorePage() {
 
   useEffect(() => {
     const postsQuery = query(collection(db, "posts"), orderBy("likesCount", "desc"), limit(51));
-    const usersQuery = query(collection(db, "users"));
 
     const unsubPosts = onSnapshot(postsQuery, (querySnapshot) => {
       const postsData = querySnapshot.docs.map(doc => {
@@ -157,42 +163,47 @@ export default function ExplorePage() {
         } as Post
       });
       
-      // Combine Firebase posts with dummy video posts for a richer feed
       const combinedPosts = [...postsData, ...cartoonPosts, ...dummyPosts];
-
-      // Simple shuffle to mix content
       combinedPosts.sort(() => Math.random() - 0.5);
 
       setAllPosts(combinedPosts);
-      if(loading) setLoading(false);
+      setLoadingPosts(false);
     });
 
-     const unsubUsers = onSnapshot(usersQuery, (querySnapshot) => {
-        const usersData = querySnapshot.docs.map(doc => doc.data() as UserData);
-        setAllUsers(usersData);
-        if(loading) setLoading(false);
-    });
-
-    return () => {
-        unsubPosts();
-        unsubUsers();
-    }
+    return () => unsubPosts();
   }, []);
-  
-  const filteredPosts = allPosts.filter(post => 
-      !searchQuery ||
-      post.authorUsername?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (post.textContent && post.textContent.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (post.title && post.title.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
-  
-  const filteredUsers = allUsers.filter(user =>
-      !searchQuery ||
-      user.username?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.displayName?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
-  const showSearchResults = searchQuery.length > 0;
+  const handleSearchUsers = useCallback(async (query: string) => {
+    if (!query) {
+      setSearchedUsers([]);
+      return;
+    }
+    setLoadingUsers(true);
+    try {
+      const users = await searchUsers(query, user?.uid || '');
+      setSearchedUsers(users);
+    } catch (error) {
+      console.error("Failed to search users:", error);
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    handleSearchUsers(debouncedSearchQuery);
+  }, [debouncedSearchQuery, handleSearchUsers]);
+  
+  
+  const filteredPosts = useMemo(() => {
+    if (!debouncedSearchQuery) return allPosts;
+    return allPosts.filter(post => 
+      post.authorUsername?.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+      (post.textContent && post.textContent.toLowerCase().includes(debouncedSearchQuery.toLowerCase())) ||
+      (post.title && post.title.toLowerCase().includes(debouncedSearchQuery.toLowerCase()))
+    );
+  }, [allPosts, debouncedSearchQuery]);
+
+  const showSearchResults = debouncedSearchQuery.length > 0;
   
   const handleTitleClick = () => {
     if (clickTimeoutRef.current) {
@@ -232,12 +243,12 @@ export default function ExplorePage() {
               />
             </div>
              <Button asChild variant="outline" size="icon">
-                <Link href="/series">
+                <Link href="/series" prefetch={true}>
                     <Film />
                 </Link>
             </Button>
             <Button asChild variant="outline" size="icon">
-                <Link href="/market">
+                <Link href="/market" prefetch={true}>
                     <Store />
                 </Link>
             </Button>
@@ -245,13 +256,13 @@ export default function ExplorePage() {
       </div>
       
       <div className="space-y-8">
-        {loading ? (
+        {loadingPosts ? (
             <ExploreGridSkeleton />
         ) : showSearchResults ? (
             <Tabs defaultValue="posts" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="posts">Posts ({filteredPosts.length})</TabsTrigger>
-                <TabsTrigger value="users">Users ({filteredUsers.length})</TabsTrigger>
+                <TabsTrigger value="users">Users ({searchedUsers.length})</TabsTrigger>
               </TabsList>
               <TabsContent value="posts" className="mt-4">
                 {filteredPosts.length > 0 ? (
@@ -261,18 +272,20 @@ export default function ExplorePage() {
                 )}
               </TabsContent>
               <TabsContent value="users" className="mt-4">
-                 {filteredUsers.length > 0 ? (
-                     <Card className="glass-card border-none shadow-lg overflow-hidden">
-                        <CardContent className="p-2 sm:p-4">
-                            <div className="space-y-3">
-                                {filteredUsers.map(user => (
-                                    <UserCard key={user.uid} user={user} />
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                 ) : (
-                     <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
+                 {loadingUsers ? <UserListSkeleton /> : (
+                   searchedUsers.length > 0 ? (
+                       <Card className="glass-card border-none shadow-lg overflow-hidden">
+                          <CardContent className="p-2 sm:p-4">
+                              <div className="space-y-3">
+                                  {searchedUsers.map(user => (
+                                      <UserCard key={user.uid} user={user} />
+                                  ))}
+                              </div>
+                          </CardContent>
+                      </Card>
+                   ) : (
+                       <p className="text-center text-muted-foreground py-10">No users found for &quot;{searchQuery}&quot;.</p>
+                   )
                  )}
               </TabsContent>
             </Tabs>

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from "next/link";
@@ -91,13 +90,14 @@ const BottomNavBar = memo(() => {
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t bg-background/80 backdrop-blur-sm md:hidden shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
       <div className="grid h-16 items-center" style={{ gridTemplateColumns: `repeat(${finalNavItems.length}, 1fr)` }}>
         {finalNavItems.map((item) => (
-          <div 
+          <Link 
             key={item.label} 
-            onClick={(e) => handleIconClick(e, item.label)}
-            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1 cursor-pointer"
+            href={item.href}
+            prefetch={true}
+            className="flex flex-col items-center justify-center gap-1 text-muted-foreground w-full flex-1"
           >
             <item.icon className={cn("h-6 w-6 transition-colors", isActive(item.href) ? 'text-primary' : 'text-foreground/70')} />
-          </div>
+          </Link>
         ))}
       </div>
     </nav>
