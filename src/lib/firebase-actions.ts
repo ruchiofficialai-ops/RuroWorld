@@ -862,17 +862,15 @@ interface AddStoryParams {
 export async function addStory({ userId, username, userAvatarUrl, file, type, visibility }: AddStoryParams) {
     const batch = writeBatch(db);
     
-    // 1. Upload file to storage
     const filePath = `stories/${userId}/${Date.now()}_${file.name}`;
     const mediaUrl = await uploadFile(file, filePath);
 
-    // 2. Create story document in public 'stories' collection
     const storiesCollectionRef = collection(db, 'stories');
     const newStoryRef = doc(storiesCollectionRef);
     
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // Expires in 24 hours
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    const storyData: Omit<Story, 'user'> = {
+    const storyData: Omit<Story, 'user' | 'createdAt'> & { createdAt: any; expiresAt: any } = {
         id: newStoryRef.id,
         authorId: userId,
         authorUsername: username,
@@ -880,14 +878,13 @@ export async function addStory({ userId, username, userAvatarUrl, file, type, vi
         mediaUrl: mediaUrl,
         type: type,
         visibility: visibility,
-        createdAt: Timestamp.now(),
-        expiresAt: Timestamp.fromDate(expiresAt),
         viewers: [],
         imageUrl: type === 'image' ? mediaUrl : '',
+        createdAt: serverTimestamp(),
+        expiresAt: Timestamp.fromDate(expiresAt),
     };
     batch.set(newStoryRef, storyData);
     
-    // 3. Update the user's document to indicate they have an active story
     const userRef = doc(db, 'users', userId);
     batch.update(userRef, { hasActiveStory: true });
     
