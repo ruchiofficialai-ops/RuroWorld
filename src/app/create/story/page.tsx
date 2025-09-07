@@ -73,13 +73,13 @@ const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, o
     }
 
     return (
-        <div className="absolute inset-0 z-10 flex flex-col justify-between p-4 pointer-events-none">
-            <div className="flex justify-end gap-2 pointer-events-auto">
+        <div className="absolute inset-0 z-10 flex flex-col justify-between p-4">
+            <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddText}><Type /></Button>
                 <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddSticker}><Smile /></Button>
             </div>
             
-            <div className="flex-1 relative">
+            <div className="flex-1 relative pointer-events-none">
                 {/* Render the actual media */}
                 {children}
                 {/* Render draggable text/sticker elements over the media */}
@@ -91,7 +91,7 @@ const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, o
                 ))}
             </div>
 
-            <div className="flex justify-between items-center gap-2 pointer-events-auto">
+            <div className="flex justify-between items-center gap-2">
                 <Button onClick={() => handlePost('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
                     {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
                 </Button>
