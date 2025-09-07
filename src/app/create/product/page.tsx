@@ -15,6 +15,7 @@ import { ArrowLeft, Loader2, Image as ImageIcon, ShieldAlert } from 'lucide-reac
 import Image from 'next/image';
 import { addProduct } from '@/lib/firebase-actions';
 import { ImageCropper } from '@/components/image-cropper';
+import { uploadFile } from '@/lib/storage-service';
 
 export default function CreateProductPage() {
     const router = useRouter();
@@ -55,16 +56,26 @@ export default function CreateProductPage() {
             return;
         }
 
+        if (!userData.isSeller && !userData.isOwner) {
+             toast({ title: "Authorization Failed", description: "You are not authorized to sell products.", variant: "destructive" });
+             return;
+        }
+
         setIsSubmitting(true);
         try {
-            const formData = new FormData();
-            formData.append('title', title);
-            formData.append('description', description);
-            formData.append('price', price);
-            formData.append('category', category);
-            formData.append('photoFile', photoFile);
+            const photoPath = `products/${user.uid}/${Date.now()}_${photoFile.name}`;
+            const photoURL = await uploadFile(photoFile, photoPath);
 
-            await addProduct(user.uid, formData);
+            await addProduct({
+                title,
+                description,
+                price: parseFloat(price),
+                category,
+                photoURL,
+                sellerId: user.uid,
+                sellerName: userData.username,
+                sellerPhotoURL: userData.photoURL || '',
+            });
 
             toast({
                 title: "Product Listed!",

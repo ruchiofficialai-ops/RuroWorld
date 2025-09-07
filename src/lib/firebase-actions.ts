@@ -1019,40 +1019,18 @@ export async function getChatBetweenUsers(username1: string, username2: string):
     return toSerializableObject(chatSnap.data()) as Chat;
 }
 
-export async function addProduct(sellerId: string, formData: FormData) {
-    if (!sellerId) {
+export async function addProduct(productData: Omit<Product, 'id' | 'createdAt' | 'commentsCount'>) {
+    if (!productData.sellerId) {
         throw new Error("You must be logged in to sell products.");
     }
 
-    const title = formData.get('title') as string;
-    const description = formData.get('description') as string;
-    const price = formData.get('price') as string;
-    const category = formData.get('category') as string;
-    const photoFile = formData.get('photoFile') as File;
-
-    if (!title || !description || !price || !photoFile || !category) {
-        throw new Error("Missing required product information.");
-    }
-
-    const sellerDoc = await getDoc(doc(db, 'users', sellerId));
+    const sellerDoc = await getDoc(doc(db, 'users', productData.sellerId));
     if (!sellerDoc.exists() || (!sellerDoc.data()?.isSeller && !sellerDoc.data()?.isOwner)) {
         throw new Error("User is not authorized to sell products.");
     }
     
-    const sellerData = sellerDoc.data();
-
-    const photoPath = `products/${sellerId}/${Date.now()}_${photoFile.name}`;
-    const photoURL = await uploadFile(photoFile, photoPath);
-
     await addDoc(collection(db, 'products'), {
-        title,
-        description,
-        price: parseFloat(price),
-        photoURL,
-        category,
-        sellerId,
-        sellerName: sellerData.username,
-        sellerPhotoURL: sellerData.photoURL || '',
+        ...productData,
         createdAt: serverTimestamp(),
         commentsCount: 0,
     });
