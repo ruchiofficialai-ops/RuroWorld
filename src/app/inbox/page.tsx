@@ -6,7 +6,7 @@ import React, { useState, useEffect, memo } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { collection, query, where, onSnapshot, getDoc, doc, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { UserData, Chat, Note } from '@/types';
+import type { UserData, Chat, Story } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
@@ -22,13 +22,22 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 
 const ActiveUserCircle = memo(({ user, isCurrentUser, onNoteClick }: { user: UserData, isCurrentUser?: boolean, onNoteClick: (user: UserData) => void }) => {
+    
+    const hasActiveStory = user.hasActiveStory || false;
+
     return (
         <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-20" onClick={() => onNoteClick(user)}>
-            <div className="relative">
-                <Avatar className="h-16 w-16 border-2 border-transparent group-hover:border-primary transition-colors">
-                    <AvatarImage src={user.photoURL || undefined} />
-                    <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
+            <div className={cn(
+                "relative rounded-full p-0.5",
+                hasActiveStory && !isCurrentUser ? 'bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500' : ''
+            )}>
+                 <div className="p-0.5 bg-background rounded-full">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={user.photoURL || undefined} />
+                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                </div>
+
                 {isCurrentUser ? (
                     <div className="absolute -bottom-1 -right-1 bg-background rounded-full p-0.5">
                         <PlusCircle className="h-5 w-5 text-primary" />
@@ -39,7 +48,7 @@ const ActiveUserCircle = memo(({ user, isCurrentUser, onNoteClick }: { user: Use
                             <Music className="h-4 w-4 text-accent animate-pulse" />
                         </div>
                     ) : (
-                         <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-background" />
+                         user.status === 'online' && !hasActiveStory && <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 rounded-full border-2 border-background" />
                     )
                 )}
             </div>
@@ -212,10 +221,12 @@ export default function InboxPage() {
                 });
                 
                 setChats(validChats.filter(c => c.otherUser || c.isGroup));
-                setLoadingChats(false);
             } catch (error) {
                  console.error("Error processing chats snapshot:", error);
-                 // Don't set loading to false on error to avoid showing empty state incorrectly
+                 // Keep loading true to show spinner, as this might be a transient permission/index issue
+                 setLoadingChats(true);
+            } finally {
+                setLoadingChats(false);
             }
         }, (error) => {
             console.error("Firestore snapshot error (likely index not ready):", error);
@@ -236,7 +247,7 @@ export default function InboxPage() {
             
             // Filter for online users with active notes
             const now = new Date();
-            const onlineWithNotes = usersData.filter(u => u.status === 'online' && u.activeNote && u.activeNote.expiresAt.toDate() > now);
+            const onlineWithNotes = usersData.filter(u => u.status === 'online' || (u.activeNote && u.activeNote.expiresAt.toDate() > now));
             setOnlineUsers(onlineWithNotes);
 
             setLoadingSearch(false);
@@ -266,7 +277,12 @@ export default function InboxPage() {
         if (user.uid === currentUser?.uid) {
             router.push('/create/note');
         } else if (user.activeNote) {
-            setUserWithNoteToView(user);
+            const now = new Date();
+            if (user.activeNote.expiresAt.toDate() > now) {
+              setUserWithNoteToView(user);
+            }
+        } else {
+             router.push(`/profile/${user.uid}`);
         }
     };
     

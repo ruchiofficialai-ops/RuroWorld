@@ -61,7 +61,7 @@ export interface Story {
   authorAvatarUrl: string | null;
   mediaUrl: string;
   musicUrl?: string | null;
-  type: 'image' | 'video' | 'shared_post';
+  type: 'image' | 'video' | 'shared_post' | 'note';
   visibility: 'public' | 'close_friends';
   createdAt: Timestamp | string; // Allow string for serializable version
   expiresAt: Timestamp;
@@ -76,7 +76,12 @@ export interface Story {
     scale: number;
     x: number;
     y: number;
-  }
+  };
+  textContent?: string | null;
+  style?: {
+      backgroundColor: string;
+      textColor: string;
+  } | null;
 }
 
 export interface Note {

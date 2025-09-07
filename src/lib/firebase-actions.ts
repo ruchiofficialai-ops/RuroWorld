@@ -858,14 +858,16 @@ interface AddStoryParams {
     authorAvatarUrl: string;
     mediaUrl?: string;
     musicUrl?: string | null;
-    type: 'image' | 'video' | 'shared_post';
+    type: 'image' | 'video' | 'shared_post' | 'note';
     visibility?: 'public' | 'close_friends';
     sharedPost?: Partial<Post>;
     elements?: StoryElement[];
     mediaTransform?: { scale: number, x: number, y: number };
+    textContent?: string;
+    style?: { backgroundColor: string, textColor: string };
 }
 
-export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, musicUrl, type, visibility, sharedPost, elements, mediaTransform }: AddStoryParams) {
+export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, musicUrl, type, visibility, sharedPost, elements, mediaTransform, textContent, style }: AddStoryParams) {
     const batch = writeBatch(db);
     
     const storiesCollectionRef = collection(db, 'stories');
@@ -898,6 +900,8 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, mu
         } : null,
         elements: elements || [],
         mediaTransform: mediaTransform || { scale: 1, x: 0, y: 0 },
+        textContent: textContent || null,
+        style: style || null,
     };
     batch.set(newStoryRef, { ...storyData, id: newStoryRef.id });
     
@@ -1545,24 +1549,22 @@ export async function postNote(params: PostNoteParams) {
         const musicPath = `notes/${userId}/${Date.now()}_${musicFile.name}`;
         musicUrl = await uploadFile(musicFile, musicPath);
     }
+    
+    const userSnap = await getDoc(doc(db, 'users', userId));
+    const userData = userSnap.data() as UserData;
 
-    const userRef = doc(db, 'users', userId);
-    const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
-    const noteData = {
-        text,
+    // Use the addStory function to create a note-type story
+    await addStory({
+        userId,
+        username: userData.username,
+        authorAvatarUrl: userData.photoURL || '',
+        type: 'note',
         musicUrl,
-        backgroundColor,
-        textColor,
-        createdAt: serverTimestamp(),
-        expiresAt,
-        userId: userId,
-    };
-
-    await updateDoc(userRef, {
-        activeNote: noteData
+        textContent: text,
+        style: { backgroundColor, textColor },
     });
 }
+
 
 export async function getSavedPosts(userId: string): Promise<Post[]> {
     if (!userId) return [];
