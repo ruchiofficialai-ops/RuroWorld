@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { collection, query, where, onSnapshot, getDoc, doc, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
