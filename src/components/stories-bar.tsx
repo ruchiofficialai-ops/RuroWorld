@@ -211,7 +211,17 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0">
-             <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+             {currentStory.type === 'video' ? (
+                <video
+                  src={currentStory.mediaUrl}
+                  autoPlay
+                  playsInline
+                  loop
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <Image src={currentStory.mediaUrl} alt={`Story by ${currentStory.user.username}`} fill className="object-contain" />
+              )}
            </div>
           
           <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">
