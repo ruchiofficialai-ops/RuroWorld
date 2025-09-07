@@ -4,7 +4,7 @@
 import type { Story, UserData } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2 } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
@@ -15,27 +15,46 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { sendStoryComment, saveStoryAndNotify, viewStory } from '@/lib/firebase-actions';
+import { sendStoryComment, saveStoryAndNotify, viewStory, deleteStory, likeStory, unlikeStory } from '@/lib/firebase-actions';
 import { useRouter } from 'next/navigation';
 import { UserCard } from './user-card';
+import Confetti from 'react-confetti';
+
 
 interface StoryViewerProps {
-  stories: Story[];
-  initialStoryIndex: number;
+  storiesGroupedByUser: Story[][];
+  initialUserIndex: number;
   onClose: () => void;
 }
 
-const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) => {
+const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryViewerProps) => {
   const { user: currentUser, getUser } = useUser();
   const { toast } = useToast();
-  const [currentStoryIndex, setCurrentStoryIndex] = useState(initialStoryIndex);
+  
+  const [currentUserGroupIndex, setCurrentUserGroupIndex] = useState(initialUserIndex);
+  const [currentStoryIndexInGroup, setCurrentStoryIndexInGroup] = useState(0);
+
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [comment, setComment] = useState('');
   const [showViewers, setShowViewers] = useState(false);
   const [viewersList, setViewersList] = useState<UserData[]>([]);
+  const [showLikeConfetti, setShowLikeConfetti] = useState(false);
+
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const storiesForCurrentUserGroup = storiesGroupedByUser[currentUserGroupIndex] || [];
+  const currentStory = storiesForCurrentUserGroup[currentStoryIndexInGroup];
+  
+  const [isLiked, setIsLiked] = useState(false);
+
+  useEffect(() => {
+    if (currentStory && currentUser) {
+        setIsLiked(!!currentStory.likes?.[currentUser.uid]);
+    }
+  }, [currentStory, currentUser]);
+
 
   const resetTimer = () => {
     if (timerRef.current) {
@@ -45,24 +64,51 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
   }
 
   const handleNextStory = () => {
-    if (currentStoryIndex < stories.length - 1) {
-      setCurrentStoryIndex(prev => prev + 1);
-    } else {
-      onClose(); // Close when last story finishes
+    // Try to go to the next story in the same user's group
+    if (currentStoryIndexInGroup < storiesForCurrentUserGroup.length - 1) {
+      setCurrentStoryIndexInGroup(prev => prev + 1);
+    } 
+    // If it's the last story, try to go to the next user's group
+    else if (currentUserGroupIndex < storiesGroupedByUser.length - 1) {
+      setCurrentUserGroupIndex(prev => prev + 1);
+      setCurrentStoryIndexInGroup(0);
+    } 
+    // If it's the last story of the last user, close the viewer
+    else {
+      onClose();
     }
   };
 
-  useEffect(() => {
-    const currentStory = stories[currentStoryIndex];
-    if (currentUser && currentStory && currentUser.uid !== currentStory.authorId) {
+  const handlePrevStory = () => {
+     // Try to go to the previous story in the same user's group
+    if (currentStoryIndexInGroup > 0) {
+      setCurrentStoryIndexInGroup(prev => prev - 1);
+    }
+    // If it's the first story, try to go to the previous user's group
+    else if (currentUserGroupIndex > 0) {
+      setCurrentUserGroupIndex(prev => prev - 1);
+       // Go to the last story of the previous user
+       const prevUserStories = storiesGroupedByUser[currentUserGroupIndex - 1];
+       setCurrentStoryIndexInGroup(prevUserStories.length - 1);
+    }
+  };
+  
+   useEffect(() => {
+    if (currentStory && currentUser && currentUser.uid !== currentStory.authorId) {
         viewStory(currentStory.id, currentUser.uid);
     }
-  }, [currentStoryIndex, stories, currentUser]);
+    
+     if (isLiked) {
+        setShowLikeConfetti(true);
+        const timer = setTimeout(() => setShowLikeConfetti(false), 3000);
+        return () => clearTimeout(timer);
+    }
+
+  }, [currentStory, currentUser, isLiked]);
 
 
   useEffect(() => {
     resetTimer();
-
     if (isPaused) return;
 
     timerRef.current = setInterval(() => {
@@ -78,15 +124,10 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
     return () => {
         if (timerRef.current) clearInterval(timerRef.current)
     };
-  }, [currentStoryIndex, isPaused]);
+  }, [currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
   
-  const handlePrevStory = () => {
-    if (currentStoryIndex > 0) {
-      setCurrentStoryIndex(prev => prev - 1);
-    }
-  };
-  
-  const currentStory = stories[currentStoryIndex];
+
+  if (!currentStory) return null;
 
   const handleCommentSend = async () => {
     if (!comment.trim() || !currentUser || !currentStory) return;
@@ -108,6 +149,29 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
       toast({ title: "Failed to save story", variant: "destructive" });
     }
   };
+  
+   const handleDeleteStory = async () => {
+        if (!currentUser || currentUser.uid !== currentStory.authorId) return;
+        await deleteStory(currentStory.id, currentUser.uid);
+        toast({ title: "Story Deleted" });
+        onClose();
+    };
+
+    const handleLikeToggle = async () => {
+        if (!currentUser) return;
+        const newLikedState = !isLiked;
+        setIsLiked(newLikedState); // Optimistic update
+        try {
+            if (newLikedState) {
+                await likeStory(currentStory.id, currentUser.uid);
+            } else {
+                await unlikeStory(currentStory.id, currentUser.uid);
+            }
+        } catch (error) {
+            setIsLiked(!newLikedState); // Revert on error
+            toast({ title: "Action failed", variant: "destructive" });
+        }
+    };
 
   const handleMute = () => {
     if (!currentStory) return;
@@ -118,12 +182,21 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
     if (!currentStory || !currentStory.viewers) return;
     const viewerPromises = currentStory.viewers.map(uid => getUser(uid));
     const resolvedViewers = (await Promise.all(viewerPromises)).filter(Boolean) as UserData[];
+    
+     // Sort viewers: liked users first
+    resolvedViewers.sort((a, b) => {
+        const aLiked = currentStory.likes?.[a.uid];
+        const bLiked = currentStory.likes?.[b.uid];
+        if (aLiked && !bLiked) return -1;
+        if (!aLiked && bLiked) return 1;
+        return 0;
+    });
+
     setViewersList(resolvedViewers);
     setShowViewers(true);
   };
 
 
-  if (!currentStory) return null;
   const isOwnStory = currentUser?.uid === currentStory.authorId;
 
   return (
@@ -134,6 +207,7 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
         onPointerUp={() => setIsPaused(false)}
         onPointerLeave={() => setIsPaused(false)}
       >
+        {showLikeConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} recycle={false} numberOfPieces={200} />}
         <DialogTitle className="sr-only">Story by {currentStory.user.username}</DialogTitle>
         <div className="relative w-full h-full rounded-lg overflow-hidden flex flex-col justify-between">
            <div className="absolute inset-0">
@@ -142,10 +216,10 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
           
           <div className="relative z-10 p-4 bg-gradient-to-b from-black/50 to-transparent">
             <div className="flex items-center gap-1 mb-2">
-                {stories.map((_, index) => (
+                {storiesForCurrentUserGroup.map((_, index) => (
                     <div key={index} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
-                        {index < currentStoryIndex && <div className="h-full bg-white rounded-full" />}
-                        {index === currentStoryIndex && <Progress value={progress} className="h-1 bg-white/20 [&>div]:bg-white" />}
+                        {index < currentStoryIndexInGroup && <div className="h-full bg-white rounded-full" />}
+                        {index === currentStoryIndexInGroup && <Progress value={progress} className="h-1 bg-white/20 [&>div]:bg-white" />}
                     </div>
                 ))}
             </div>
@@ -164,9 +238,15 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
                         <Button variant="ghost" size="icon" className="text-white"><MoreVertical/></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        <DropdownMenuItem onClick={handleMute}>
-                          <VolumeX className="mr-2 h-4 w-4"/> Mute {currentStory.user.username}
-                        </DropdownMenuItem>
+                        {isOwnStory ? (
+                             <DropdownMenuItem onClick={handleDeleteStory} className="text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4"/> Delete Story
+                            </DropdownMenuItem>
+                        ) : (
+                             <DropdownMenuItem onClick={handleMute}>
+                                <VolumeX className="mr-2 h-4 w-4"/> Mute {currentStory.user.username}
+                            </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <Button variant="ghost" size="icon" onClick={onClose} className="text-white"><X className="h-5 w-5"/></Button>
@@ -191,6 +271,9 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                   />
+                   <Button variant="ghost" size="icon" className="text-white" onClick={handleLikeToggle}>
+                        <Heart className={isLiked ? "fill-red-500 text-red-500" : ""} />
+                    </Button>
                   <Button variant="ghost" size="icon" className="text-white" onClick={handleCommentSend} disabled={!comment.trim()}>
                     <Send />
                   </Button>
@@ -212,7 +295,12 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
                 </DialogHeader>
                 <ScrollArea className="h-64">
                     <div className="space-y-2">
-                        {viewersList.map(viewer => <UserCard key={viewer.uid} user={viewer} />)}
+                        {viewersList.map(viewer => (
+                          <div key={viewer.uid} className="flex items-center justify-between">
+                            <UserCard user={viewer} />
+                            {currentStory.likes?.[viewer.uid] && <Heart className="h-5 w-5 text-red-500 fill-red-500" />}
+                          </div>
+                        ))}
                     </div>
                 </ScrollArea>
             </DialogContent>
@@ -224,19 +312,18 @@ const StoryViewer = ({ stories, initialStoryIndex, onClose }: StoryViewerProps) 
 
 
 interface StoryCircleProps {
-  story?: Story;
+  storyGroup?: Story[];
   isCurrentUser?: boolean;
   currentUser?: FirebaseUser | null;
   onClick?: () => void;
 }
 
-const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
-  const user = story?.user || (isCurrentUser ? currentUser : null);
-  const userProfile = story?.user || (isCurrentUser ? useUser().userData : null);
-  
-  if (!user || !userProfile) return null;
+const StoryCircle = ({ storyGroup, isCurrentUser, currentUser, onClick }: StoryCircleProps) => {
+    const userProfile = storyGroup?.[0]?.user || (isCurrentUser ? useUser().userData : null);
 
-  const hasStory = !isCurrentUser && story;
+    if (!userProfile) return null;
+
+    const hasStory = storyGroup && storyGroup.length > 0 && !isCurrentUser;
 
   return (
     <div className="flex flex-col items-center space-y-1.5 cursor-pointer group w-20" onClick={onClick}>
@@ -267,24 +354,28 @@ const StoryCircle = ({ story, isCurrentUser, currentUser, onClick }: StoryCircle
 
 
 interface StoriesBarProps {
-  stories: Story[];
+  storiesGroupedByUser: Story[][];
   currentUser: FirebaseUser | null;
 }
 
-export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
-  const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
+export const StoriesBar = ({ storiesGroupedByUser, currentUser }: StoriesBarProps) => {
+  const [viewingUserIndex, setViewingUserIndex] = useState<number | null>(null);
   const router = useRouter();
 
   const handleStoryClick = (index: number) => {
-    setViewingStoryIndex(index);
+    setViewingUserIndex(index);
   };
 
   const handleCloseViewer = () => {
-    setViewingStoryIndex(null);
+    setViewingUserIndex(null);
   }
   
   const handleAddStoryClick = () => {
     router.push('/create/story');
+  }
+
+  if (!storiesGroupedByUser) {
+    return null; // Or a loading skeleton
   }
 
   return (
@@ -293,18 +384,18 @@ export const StoriesBar = ({ stories, currentUser }: StoriesBarProps) => {
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex w-max space-x-4 px-4">
             <StoryCircle isCurrentUser currentUser={currentUser} onClick={handleAddStoryClick} />
-            {stories.map((story, index) => (
-              <StoryCircle key={story.id} story={story} onClick={() => handleStoryClick(index)} />
+            {storiesGroupedByUser.map((storyGroup, index) => (
+              <StoryCircle key={storyGroup[0].authorId} storyGroup={storyGroup} onClick={() => handleStoryClick(index)} />
             ))}
           </div>
           <ScrollBar orientation="horizontal" className="h-2" />
         </ScrollArea>
       </div>
 
-      {viewingStoryIndex !== null && (
+      {viewingUserIndex !== null && (
         <StoryViewer 
-          stories={stories}
-          initialStoryIndex={viewingStoryIndex}
+          storiesGroupedByUser={storiesGroupedByUser}
+          initialUserIndex={viewingUserIndex}
           onClose={handleCloseViewer}
         />
       )}
