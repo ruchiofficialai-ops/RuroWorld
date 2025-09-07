@@ -5,7 +5,7 @@
 import type { Story, UserData, Post } from '@/types';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle, Video, MessageCircle } from 'lucide-react';
+import { PlusCircle, X, Send, Save, MoreVertical, VolumeX, Eye, Heart, Trash2, PlayCircle } from 'lucide-react';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from './ui/dialog';
@@ -211,7 +211,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
   }, [currentStory, currentStoryIndexInGroup, currentUserGroupIndex, isPaused]);
   
 
-  if (!currentStory) return null;
+  if (!currentStory || !currentStory.user) return null;
 
   const handleCommentSend = async () => {
     if (!comment.trim() || !currentUser || !currentStory) return;
@@ -238,7 +238,7 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
         if (!currentUser || currentUser.uid !== currentStory.authorId) return;
         await deleteStory(currentStory.id, currentUser.uid);
         toast({ title: "Story Deleted" });
-        onClose();
+        onClose(); // Close the viewer after deletion
     };
 
     const handleLikeToggle = async () => {
@@ -301,7 +301,6 @@ const StoryViewer = ({ storiesGroupedByUser, initialUserIndex, onClose }: StoryV
                   src={currentStory.mediaUrl}
                   autoPlay
                   playsInline
-                  loop={false}
                   className="w-full h-full object-contain"
                 />
               ) : currentStory.type === 'image' ? (
