@@ -58,8 +58,10 @@ export async function claimUsername(userId: string, newUsername: string, oldUser
         };
 
         // Grant owner status if the username is 'ruroworld'
-        if (newUsername === 'ruroworld') {
+        if (newUsername.toLowerCase() === 'ruroworld') {
             updates.isOwner = true;
+            updates.isCreator = true;
+            updates.isPremium = true;
         }
 
         transaction.update(userRef, updates);
@@ -1469,13 +1471,4 @@ export async function checkCreatorStatus(userId: string): Promise<void> {
     } else {
         throw new Error('Could not verify creator status.');
     }
-}
-
-export async function makeUserCreatorAndPremium(userId: string): Promise<void> {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-        isCreator: true,
-        isPremium: true,
-        premiumExpiresAt: deleteField(), // Make premium permanent
-    });
 }

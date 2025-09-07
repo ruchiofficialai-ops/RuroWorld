@@ -57,10 +57,6 @@ export default function ChooseUsernamePage() {
         usernameLastChangedAt: serverTimestamp(),
       };
 
-      if (username.toLowerCase() === 'ruroworld') {
-          updates.isOwner = true;
-      }
-      
       // If userData already exists from a previous step (like social sign-in), merge with it.
       // Otherwise, create a new document with all the default fields.
       const defaultData = {
@@ -73,11 +69,14 @@ export default function ChooseUsernamePage() {
           followingCount: 0,
           postsCount: 0,
           isPrivate: false,
-          isPremium: false,
+          isPremium: username.toLowerCase() === 'ruroworld', // Free premium for ruroworld
+          isCreator: username.toLowerCase() === 'ruroworld', // Free creator for ruroworld
           isVerified: false,
+          isOwner: username.toLowerCase() === 'ruroworld', // Owner status
           hasAcceptedTerms: false,
           status: 'online',
           lastSeen: serverTimestamp(),
+          coinsBalance: 0,
       };
 
       await setDoc(userRef, { ...defaultData, ...updates }, { merge: true });

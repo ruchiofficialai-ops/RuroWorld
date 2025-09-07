@@ -23,7 +23,7 @@ import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
 import { updateDoc, doc, serverTimestamp } from "firebase/firestore";
-import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage, deactivateAccount, deleteAccount, makeUserCreatorAndPremium } from "@/lib/firebase-actions";
+import { signOutFromAllDevices, sendPasswordReset, getUserByUsername, switchAccount, sendMessage, deactivateAccount, deleteAccount } from "@/lib/firebase-actions";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -318,19 +318,6 @@ export default function SettingsPage() {
             setIsRedirecting(false);
         }
     };
-
-    const handleGetFreePremium = async () => {
-        if (!user) return;
-        setIsActionLoading(true);
-        try {
-            await makeUserCreatorAndPremium(user.uid);
-            toast({ title: "Success!", description: "You are now a Premium Member and a Creator!" });
-        } catch (error: any) {
-            toast({ title: "Failed to get premium", description: error.message, variant: "destructive" });
-        } finally {
-            setIsActionLoading(false);
-        }
-    }
     
     const handleComingSoon = (feature: string) => {
         toast({ title: "Coming Soon!", description: `The "${feature}" feature is under development.`})
@@ -366,26 +353,43 @@ export default function SettingsPage() {
             <h1 className="text-3xl font-bold mb-6">Settings</h1>
             
             {!userData?.isPremium && (
-                 <Card className="mb-6 bg-gradient-to-br from-primary via-purple-600 to-secondary border-none text-primary-foreground shadow-lg">
-                    <CardHeader>
-                        <div className="flex items-center gap-3">
-                            <Star className="h-6 w-6 text-yellow-300"/>
-                            <CardTitle>Go Premium for Free!</CardTitle>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                         <Card className="mb-6 bg-gradient-to-br from-primary via-purple-600 to-secondary border-none text-primary-foreground shadow-lg cursor-pointer hover:shadow-2xl transition-shadow">
+                            <CardHeader>
+                                <div className="flex items-center gap-3">
+                                    <Star className="h-6 w-6 text-yellow-300"/>
+                                    <CardTitle>Go Premium</CardTitle>
+                                </div>
+                                <CardDescription className="text-primary-foreground/80">Unlock exclusive features and an ad-free experience.</CardDescription>
+                            </CardHeader>
+                        </Card>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="text-center text-2xl">Premium Plans</DialogTitle>
+                            <DialogDescription className="text-center">Choose the plan that's right for you.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 pt-4">
+                            {premiumPlans.map(plan => (
+                                <Card 
+                                    key={plan.title}
+                                    className={cn("cursor-pointer hover:border-primary", plan.popular && "border-primary border-2 relative")}
+                                    onClick={() => handleContactAdmin('premium', `${plan.title} for ₹${plan.price}`)}
+                                >
+                                    {plan.popular && <Badge className="absolute -top-3 right-4">Best Value</Badge>}
+                                    <CardContent className="p-4 flex justify-between items-center">
+                                        <div>
+                                            <p className="font-bold">{plan.title}</p>
+                                            <p className="text-sm text-muted-foreground">{plan.tag}</p>
+                                        </div>
+                                        <p className="text-xl font-bold">₹{plan.price}</p>
+                                    </CardContent>
+                                </Card>
+                            ))}
                         </div>
-                        <CardDescription className="text-primary-foreground/80">Unlock exclusive features and an ad-free experience instantly.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Button onClick={handleGetFreePremium} disabled={isActionLoading} className="w-full bg-yellow-400 text-yellow-900 hover:bg-yellow-500">
-                             {isActionLoading ? <Loader2 className="animate-spin" /> : 'Get Free Premium Access'}
-                        </Button>
-                        <ul className="text-xs space-y-1 text-primary-foreground/90 list-disc list-inside">
-                            <li>Ad-free experience</li>
-                            <li><Ghost className="inline-block h-4 w-4 mr-1"/> Ghost Mode (view stories anonymously, hide status)</li>
-                            <li>Download videos to your device</li>
-                            <li>Premium profile badge</li>
-                        </ul>
-                    </CardContent>
-                </Card>
+                    </DialogContent>
+                 </Dialog>
             )}
 
             <Card className="glass-card border-none shadow-lg">
