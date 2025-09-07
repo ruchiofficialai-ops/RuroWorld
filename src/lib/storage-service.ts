@@ -4,6 +4,7 @@ import { ref, getDownloadURL, uploadBytesResumable, UploadTaskSnapshot } from 'f
 export async function uploadFile(
   file: File,
   path: string,
+  maxSize?: number, // Optional max size in bytes
   onProgress?: (progress: number) => void
 ): Promise<string> {
   if (!file) {
@@ -11,6 +12,9 @@ export async function uploadFile(
   }
   if (!path) {
     throw new Error('No storage path specified.');
+  }
+  if (maxSize && file.size > maxSize) {
+    throw new Error(`File size exceeds the limit of ${maxSize / 1024 / 1024} MB.`);
   }
 
   const fileRef = ref(storage, path);

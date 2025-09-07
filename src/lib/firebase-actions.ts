@@ -3,7 +3,7 @@
 
 import { db, storage, auth } from './firebase';
 import { doc, writeBatch, serverTimestamp, deleteDoc, runTransaction, collection, increment, deleteField, setDoc, getDoc, arrayUnion, arrayRemove, where, query, getDocs, addDoc, orderBy, updateDoc, limit, Timestamp } from 'firebase/firestore';
-import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType } from '@/types';
+import type { Post, UserData, HiddenMedia, Story, BlockedUser, Product, Chat, Highlight, Series, Episode, Transaction, Payout, PostType, StoryTextElement } from '@/types';
 import { uploadFile } from './storage-service';
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
@@ -858,9 +858,10 @@ interface AddStoryParams {
     type: 'image' | 'video' | 'shared_post';
     visibility?: 'public' | 'close_friends';
     sharedPost?: Partial<Post>;
+    textElements?: StoryTextElement[];
 }
 
-export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility, sharedPost }: AddStoryParams) {
+export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, type, visibility, sharedPost, textElements }: AddStoryParams) {
     const batch = writeBatch(db);
     
     const storiesCollectionRef = collection(db, 'stories');
@@ -890,6 +891,7 @@ export async function addStory({ userId, username, authorAvatarUrl, mediaUrl, ty
             authorUsername: sharedPost.authorUsername,
             authorAvatarUrl: sharedPost.authorAvatarUrl,
         } : null,
+        textElements: textElements || [],
     };
     batch.set(newStoryRef, { ...storyData, id: newStoryRef.id });
     

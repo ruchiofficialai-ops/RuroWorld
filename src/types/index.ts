@@ -43,6 +43,16 @@ export interface Post {
   episodeNumber?: number;
 }
 
+export interface StoryTextElement {
+    type: 'text' | 'emoji' | 'sticker';
+    content: string;
+    style: string; // className for styling
+    x: number; // percentage
+    y: number; // percentage
+    scale: number;
+    rotation: number;
+}
+
 export interface Story {
   id: string;
   authorId: string;
@@ -59,6 +69,7 @@ export interface Story {
   user: UserData;
   imageUrl?: string;
   sharedPost?: Partial<Post> | null;
+  textElements?: StoryTextElement[];
 }
 
 

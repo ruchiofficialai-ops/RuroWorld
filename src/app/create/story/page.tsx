@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw, Users, Star } from 'lucide-react';
+import { Loader2, Camera as CameraIcon, ArrowLeft, ImageUp, Check, X, RotateCw, Users, Star, Type, Smile, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useRouter } from 'next/navigation';
@@ -11,21 +11,140 @@ import { addStory } from '@/lib/firebase-actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { uploadFile } from '@/lib/storage-service';
+import { Input } from '@/components/ui/input';
+import type { StoryTextElement } from '@/types';
 
+// New Story Editor Components
 
-const cameraFilters = [
-    { name: 'None', className: '', css: 'none' },
-    { name: 'Glow', className: 'filter-glow', css: 'saturate(1.1) contrast(1.1) brightness(1.1)' },
-    { name: 'Vivid', className: 'filter-vivid', css: 'saturate(1.4) contrast(1.2)' },
-    { name: 'Classic', className: 'filter-classic', css: 'grayscale(100%)' },
-    { name: 'Vintage', className: 'filter-vintage', css: 'sepia(0.6) brightness(0.9) contrast(1.1)' },
-    { name: 'Cool', className: 'filter-cool', css: 'contrast(1.1) brightness(1.05) hue-rotate(-15deg)' },
-    { name: 'Dreamy', className: 'filter-dreamy', css: 'none' }, // Overlay, handled by class
-    { name: 'Rainbow', className: 'filter-rainbow', css: 'none' }, // Overlay, handled by class
+const textStyles = [
+  { name: 'Simple', className: 'text-white font-bold text-shadow-md' },
+  { name: 'Boxed', className: 'bg-white text-black font-bold p-2 rounded-lg' },
+  { name: 'Shadow', className: 'text-white font-bold text-shadow-lg' },
+  { name: 'Neon', className: 'text-yellow-300 font-bold animate-pulse' },
+  { name: 'Gradient', className: 'bg-gradient-to-r from-primary to-accent text-transparent bg-clip-text font-extrabold' },
 ];
 
+const stickerOptions = [
+    { type: 'emoji', content: '😍' },
+    { type: 'emoji', content: '😂' },
+    { type: 'emoji', content: '🥳' },
+    { type: 'emoji', content: '🤡' },
+    { type: 'emoji', content: '🤩' },
+    { type: 'emoji', content: '👻' },
+    { type: 'text', content: 'Happy Birthday' },
+    { type: 'text', content: 'Happy Anniversary' },
+    { type: 'text', content: 'Congratulations!' },
+    { type: 'text', content: 'OMG!' },
+];
+
+const EditorOverlay = ({ children, onPostStory }: { children: React.ReactNode, onPostStory: (visibility: 'public' | 'close_friends') => void }) => {
+    const [elements, setElements] = useState<StoryTextElement[]>([]);
+    const [isAddingText, setIsAddingText] = useState(false);
+    const [isAddingSticker, setIsAddingSticker] = useState(false);
+    const [isPosting, setIsPosting] = useState(false);
+
+    const handleAddText = () => {
+        setIsAddingText(true);
+        setIsAddingSticker(false);
+    };
+    
+    const handleAddSticker = () => {
+        setIsAddingSticker(true);
+        setIsAddingText(false);
+    }
+    
+    const onTextSubmit = (text: string, style: string) => {
+        setElements([...elements, { type: 'text', content: text, style, x: 50, y: 50, scale: 1, rotation: 0 }]);
+        setIsAddingText(false);
+    }
+
+    const onStickerSelect = (sticker: { type: string, content: string }) => {
+        setElements([...elements, { type: sticker.type, content: sticker.content, style: 'default', x: 50, y: 50, scale: 1, rotation: 0 }]);
+        setIsAddingSticker(false);
+    }
+    
+    const handlePost = async (visibility: 'public' | 'close_friends') => {
+        setIsPosting(true);
+        await onPostStory(visibility);
+        setIsPosting(false);
+    }
+
+    return (
+        <div className="absolute inset-0 z-10 flex flex-col justify-between p-4 pointer-events-none">
+            <div className="flex justify-end gap-2 pointer-events-auto">
+                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddText}><Type /></Button>
+                <Button variant="ghost" size="icon" className="bg-black/50 text-white" onClick={handleAddSticker}><Smile /></Button>
+            </div>
+            
+            <div className="flex-1 relative">
+                {/* Editor canvas for elements */}
+                {children}
+            </div>
+
+            <div className="flex justify-between items-center gap-2 pointer-events-auto">
+                <Button onClick={() => handlePost('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
+                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
+                </Button>
+                <Button onClick={() => handlePost('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full">
+                    {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />} Close Friends
+                </Button>
+            </div>
+            
+             {isAddingText && (
+                <div className="absolute inset-0 bg-black/70 flex flex-col justify-center items-center pointer-events-auto">
+                    <TextEntry onDone={onTextSubmit} onCancel={() => setIsAddingText(false)} />
+                </div>
+            )}
+             {isAddingSticker && (
+                <div className="absolute bottom-20 left-0 right-0 p-4 pointer-events-auto">
+                    <StickerPanel onSelect={onStickerSelect} onCancel={() => setIsAddingSticker(false)}/>
+                </div>
+            )}
+        </div>
+    )
+}
+
+const TextEntry = ({ onDone, onCancel }: { onDone: (text: string, style: string) => void, onCancel: () => void}) => {
+    const [text, setText] = useState('');
+    const [style, setStyle] = useState(textStyles[0].className);
+
+    const handleSubmit = () => {
+        if(text.trim()) onDone(text, style);
+    }
+
+    return (
+        <div className="w-full max-w-sm flex flex-col items-center gap-4">
+            <Input 
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Type something..."
+                className={cn("text-center text-2xl h-auto p-2 bg-transparent border-none text-white focus-visible:ring-0", style)}
+            />
+            <div className="flex gap-2 bg-black/50 p-2 rounded-full">
+                {textStyles.map(s => (
+                    <button key={s.name} onClick={() => setStyle(s.className)} className={cn("h-8 w-8 rounded-full border-2", s.className === style ? 'border-white' : 'border-transparent')}>Aa</button>
+                ))}
+            </div>
+            <div className="flex gap-2">
+                 <Button onClick={onCancel} variant="outline">Cancel</Button>
+                 <Button onClick={handleSubmit}>Done</Button>
+            </div>
+        </div>
+    )
+}
+
+const StickerPanel = ({ onSelect, onCancel }: { onSelect: (sticker: any) => void, onCancel: () => void }) => (
+    <Card className="glass-card">
+        <CardContent className="p-4 grid grid-cols-4 gap-4">
+            {stickerOptions.map((sticker, i) => (
+                 <button key={i} onClick={() => onSelect(sticker)} className="text-4xl hover:scale-125 transition-transform">
+                    {sticker.type === 'emoji' ? sticker.content : <span className="text-sm font-bold bg-white text-black p-2 rounded-lg">{sticker.content}</span>}
+                </button>
+            ))}
+        </CardContent>
+    </Card>
+)
 
 export default function CreateStoryPage() {
     const { toast } = useToast();
@@ -37,11 +156,9 @@ export default function CreateStoryPage() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
     
-    const [isPosting, setIsPosting] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [isHolding, setIsHolding] = useState(false);
     const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
-    const [selectedFilter, setSelectedFilter] = useState(cameraFilters[0]);
     
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -105,24 +222,17 @@ export default function CreateStoryPage() {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         
-        // Flip the image for the user-facing camera to match the preview
         if (facingMode === 'user') {
             ctx.translate(canvas.width, 0);
             ctx.scale(-1, 1);
         }
 
-        // Apply filter to canvas before drawing
-        if (selectedFilter.css !== 'none') {
-            ctx.filter = selectedFilter.css;
-        }
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
         canvas.toBlob(blob => {
             if (blob) {
                 const file = new File([blob], "story.jpg", { type: "image/jpeg" });
                 setMediaFile(file);
-                // Note: Overlay filters are not saved to the image blob this way.
-                // This would require more complex canvas drawing. For now, they are preview-only.
                 setPreviewUrl(URL.createObjectURL(file));
                 setMediaType('image');
             }
@@ -136,14 +246,10 @@ export default function CreateStoryPage() {
         mediaRecorderRef.current = new MediaRecorder(stream);
         const chunks: Blob[] = [];
 
-        mediaRecorderRef.current.ondataavailable = (event) => {
-            chunks.push(event.data);
-        };
+        mediaRecorderRef.current.ondataavailable = (event) => chunks.push(event.data);
 
         mediaRecorderRef.current.onstop = () => {
             const blob = new Blob(chunks, { type: 'video/webm' });
-            // Note: CSS filters are not applied to recorded video blobs on the client-side.
-            // This would require server-side processing with tools like FFMPEG.
             const file = new File([blob], 'story.webm', { type: 'video/webm' });
             setMediaFile(file);
             setPreviewUrl(URL.createObjectURL(file));
@@ -152,7 +258,6 @@ export default function CreateStoryPage() {
         };
 
         mediaRecorderRef.current.start();
-        
         setTimeout(stopRecording, 90000); // Max 90 seconds
     };
 
@@ -187,11 +292,6 @@ export default function CreateStoryPage() {
             setMediaType(file.type.startsWith('video') ? 'video' : 'image');
         }
     };
-    
-    const handleReset = () => {
-        setMediaFile(null);
-        setPreviewUrl(null);
-    }
 
     const handlePostStory = async (visibility: 'public' | 'close_friends') => {
         if (!mediaFile || !user || !userData) {
@@ -199,7 +299,6 @@ export default function CreateStoryPage() {
             return;
         }
 
-        setIsPosting(true);
         try {
             const filePath = `stories/${user.uid}/${Date.now()}_${mediaFile.name}`;
             const mediaUrl = await uploadFile(mediaFile, filePath);
@@ -211,6 +310,7 @@ export default function CreateStoryPage() {
                 mediaUrl: mediaUrl,
                 type: mediaType,
                 visibility: visibility,
+                // textElements and stickerElements will be passed here in a real implementation
             });
 
             toast({ title: "Story posted!", description: `Your story is now live for your ${visibility === 'public' ? 'followers' : 'close friends'}.` });
@@ -219,8 +319,6 @@ export default function CreateStoryPage() {
             console.error("Error creating story:", error);
             const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
             toast({ title: "Story Creation Failed", description: errorMessage, variant: "destructive" });
-        } finally {
-            setIsPosting(false);
         }
     };
     
@@ -228,22 +326,16 @@ export default function CreateStoryPage() {
         if (previewUrl) {
             return (
                 <div className="relative w-full h-full rounded-lg overflow-hidden bg-black flex items-center justify-center">
-                     {mediaType === 'image' ? (
-                        <Image src={previewUrl} alt="Story preview" fill className="object-contain" />
-                     ) : (
-                        <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
-                     )}
-                     <div className="absolute top-4 left-4 right-4 z-10 flex justify-end">
-                        <Button onClick={handleReset} variant="ghost" size="icon" className="bg-black/50 text-white hover:bg-black/70">
+                    <EditorOverlay onPostStory={handlePostStory}>
+                         {mediaType === 'image' ? (
+                            <Image src={previewUrl} alt="Story preview" fill className="object-contain" />
+                         ) : (
+                            <video src={previewUrl} className="w-full h-full object-contain" autoPlay controls loop />
+                         )}
+                    </EditorOverlay>
+                     <div className="absolute top-4 left-4 right-4 z-20 flex justify-between">
+                        <Button variant="ghost" size="icon" onClick={() => { setPreviewUrl(null); setMediaFile(null); }} className="bg-black/50 text-white hover:bg-black/70">
                            <X className="h-5 w-5" />
-                        </Button>
-                     </div>
-                     <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-between items-center gap-2">
-                        <Button onClick={() => handlePostStory('public')} size="lg" disabled={isPosting} className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full">
-                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2 h-4 w-4" />} Your Story
-                        </Button>
-                         <Button onClick={() => handlePostStory('close_friends')} size="lg" disabled={isPosting} className="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-full">
-                            {isPosting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />} Close Friends
                         </Button>
                      </div>
                 </div>
@@ -268,28 +360,12 @@ export default function CreateStoryPage() {
         
         return (
              <div className="w-full h-full rounded-lg overflow-hidden bg-black flex flex-col justify-end">
-                <div className={cn("absolute inset-0", selectedFilter.className)}>
-                    <video ref={videoRef} className={cn("w-full h-full object-cover transform-gpu", selectedFilter.css === 'none' ? '' : selectedFilter.className, facingMode === 'user' ? 'scale-x-[-1]' : '')} autoPlay muted playsInline />
+                <div className={cn("absolute inset-0")}>
+                    <video ref={videoRef} className={cn("w-full h-full object-cover transform-gpu", facingMode === 'user' ? 'scale-x-[-1]' : '')} autoPlay muted playsInline />
                 </div>
                 <canvas ref={canvasRef} className="hidden" />
 
-                <div className="relative z-20 mb-4">
-                     <ScrollArea className="w-full whitespace-nowrap">
-                        <div className="flex w-max space-x-4 px-4">
-                            {cameraFilters.map(filter => (
-                                <button key={filter.name} onClick={() => setSelectedFilter(filter)} className="flex flex-col items-center gap-1.5 text-white">
-                                    <div className={cn("w-12 h-12 rounded-lg border-2 bg-black overflow-hidden", selectedFilter.name === filter.name ? "border-primary" : "border-white/50")}>
-                                         <div className={cn("w-full h-full bg-cover bg-center", filter.className)} style={{backgroundImage: `url(https://picsum.photos/seed/filterpreview/50)`}}></div>
-                                    </div>
-                                    <span className="text-xs font-semibold">{filter.name}</span>
-                                </button>
-                            ))}
-                        </div>
-                        <ScrollBar orientation="horizontal" />
-                    </ScrollArea>
-                </div>
-
-                <div className="relative bottom-4 left-4 right-4 z-10 flex justify-between items-center px-4">
+                <div className="relative z-10 bottom-4 left-4 right-4 flex justify-between items-center px-4">
                     <Button onClick={() => fileInputRef.current?.click()} size="icon" variant="secondary" className="rounded-full">
                         <ImageUp />
                     </Button>
