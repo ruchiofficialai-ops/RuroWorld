@@ -1207,7 +1207,7 @@ export async function addEpisodeToSeries(params: AddEpisodeParams): Promise<void
         const postRef = doc(collection(db, 'posts'));
         
         const videoPath = `posts/${authorId}/${postType}s/${Date.now()}_${videoFile.name}`;
-        const videoUrl = await uploadFile(videoFile, videoPath, 2 * 1024 * 1024 * 1024); // 2GB limit
+        const videoUrl = await uploadFile(videoFile, videoPath);
         
         let thumbnailUrl = null;
         if (postType === 'long-video' && thumbnailFile) {
