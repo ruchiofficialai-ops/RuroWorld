@@ -310,6 +310,32 @@ export async function sendMessage({ chatId, senderId, receiverId, participantIds
         return;
     }
 
+    // Enforce message privacy settings for non-group chats
+    if (!isGroupChat && receiverId) {
+        const receiverRef = doc(db, 'users', receiverId);
+        const receiverSnap = await getDoc(receiverRef);
+        if (receiverSnap.exists()) {
+            const receiverData = receiverSnap.data() as UserData;
+            const privacy = receiverData.messagePrivacy || 'everyone';
+
+            if (privacy !== 'everyone') {
+                const isFollowingQuery = await getDocs(query(collection(db, 'users', senderId, 'following'), where('__name__', '==', receiverId)));
+                const senderFollowsReceiver = !isFollowingQuery.empty;
+
+                const isFollowerQuery = await getDocs(query(collection(db, 'users', receiverId, 'followers'), where('__name__', '==', senderId)));
+                const receiverFollowsSender = !isFollowerQuery.empty;
+
+                if (privacy === 'following' && !senderFollowsReceiver) {
+                    throw new Error("This user only accepts messages from people they follow.");
+                }
+                if (privacy === 'followers' && !receiverFollowsSender) {
+                    throw new Error("This user only accepts messages from their followers.");
+                }
+            }
+        }
+    }
+
+
     const chatRef = doc(db, 'chats', chatId);
 
     await runTransaction(db, async (transaction) => {

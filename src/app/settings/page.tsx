@@ -190,6 +190,8 @@ export default function SettingsPage() {
     const [isPrivate, setIsPrivate] = React.useState(userData?.isPrivate || false);
     const [ghostModeEnabled, setGhostModeEnabled] = React.useState(userData?.ghostModeEnabled || false);
     const [defaultPostVisibility, setDefaultPostVisibility] = React.useState(userData?.defaultPostVisibility || 'public');
+    const [messagePrivacy, setMessagePrivacy] = React.useState(userData?.messagePrivacy || 'everyone');
+
     const [isSaving, setIsSaving] = React.useState(false);
     const [isRedirecting, setIsRedirecting] = React.useState(false);
     
@@ -203,6 +205,7 @@ export default function SettingsPage() {
             setIsPrivate(userData.isPrivate || false);
             setGhostModeEnabled(userData.ghostModeEnabled || false);
             setDefaultPostVisibility(userData.defaultPostVisibility || 'public');
+            setMessagePrivacy(userData.messagePrivacy || 'everyone');
         }
     }, [userData]);
 
@@ -263,7 +266,7 @@ export default function SettingsPage() {
         }
     };
     
-    const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled' | 'defaultPostVisibility', value: boolean | string) => {
+    const handleToggleSetting = async (key: 'isPrivate' | 'ghostModeEnabled' | 'defaultPostVisibility' | 'messagePrivacy', value: boolean | string) => {
         if (!user) return;
         setIsSaving(true);
 
@@ -271,11 +274,13 @@ export default function SettingsPage() {
             isPrivate,
             ghostModeEnabled,
             defaultPostVisibility,
+            messagePrivacy
         };
         
         if(key === 'isPrivate') setIsPrivate(value as boolean);
         if(key === 'ghostModeEnabled') setGhostModeEnabled(value as boolean);
         if(key === 'defaultPostVisibility') setDefaultPostVisibility(value as string);
+        if(key === 'messagePrivacy') setMessagePrivacy(value as string);
 
         try {
             const userRef = doc(db, 'users', user.uid);
@@ -286,6 +291,7 @@ export default function SettingsPage() {
             if(key === 'isPrivate') setIsPrivate(originalState.isPrivate);
             if(key === 'ghostModeEnabled') setGhostModeEnabled(originalState.ghostModeEnabled);
             if(key === 'defaultPostVisibility') setDefaultPostVisibility(originalState.defaultPostVisibility);
+            if(key === 'messagePrivacy') setMessagePrivacy(originalState.messagePrivacy);
         } finally {
             setIsSaving(false);
         }
@@ -483,6 +489,27 @@ export default function SettingsPage() {
                                                 <SelectItem value="public">Everyone</SelectItem>
                                                 <SelectItem value="followers">Followers</SelectItem>
                                                 <SelectItem value="close_friends">Close Friends</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    }
+                                />
+                                <SettingsItem 
+                                    icon={MessageCircle} 
+                                    title="Who can message you?"
+                                    description="Control who can send you private messages."
+                                    control={
+                                        <Select 
+                                            value={messagePrivacy} 
+                                            onValueChange={(value) => handleToggleSetting('messagePrivacy', value)}
+                                            disabled={isSaving}
+                                        >
+                                            <SelectTrigger className="w-[180px]">
+                                                <SelectValue placeholder="Select privacy" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="everyone">Everyone</SelectItem>
+                                                <SelectItem value="following">People you follow</SelectItem>
+                                                <SelectItem value="followers">Your followers</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     }

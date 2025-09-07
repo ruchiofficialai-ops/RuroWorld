@@ -1,5 +1,4 @@
 
-
 import type { Timestamp } from 'firebase/firestore';
 
 export interface Author {
@@ -113,6 +112,7 @@ export interface UserData {
     blocked?: { [key: string]: boolean };
     usernameLastChangedAt?: Date | Timestamp | string;
     defaultPostVisibility?: 'public' | 'followers' | 'close_friends';
+    messagePrivacy?: 'everyone' | 'following' | 'followers';
     pincode?: string;
     ghostModeEnabled?: boolean;
     hasActiveStory?: boolean;
