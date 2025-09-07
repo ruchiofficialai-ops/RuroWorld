@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -24,8 +25,12 @@ import { uploadFile } from "@/lib/storage-service";
 import Link from 'next/link';
 import { VerifiedTick, GoldenTickGrantIcon, GoldenTickRevokeIcon } from "@/components/verified-tick";
 import { PostCard } from "@/components/post-card";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
-const SharedPostBubble = ({ post }: { post: Partial<Post> }) => {
+
+const SharedPostBubble = ({ post }: { post: Partial<Post | Product> }) => {
+    const router = useRouter();
+
     if (!post || !post.id) {
         return (
             <div className="w-full max-w-sm rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg p-4">
@@ -34,44 +39,50 @@ const SharedPostBubble = ({ post }: { post: Partial<Post> }) => {
         );
     }
     
+    const isProduct = 'sellerName' in post;
+    const postType = isProduct ? 'Product' : (post as Post).type;
+
     let linkHref = `/post/${post.id}`;
-    if (post.type === 'long-video') linkHref = `/watch/${post.id}`;
-    else if (post.type === 'reel') linkHref = `/reels`;
+    if (postType === 'long-video') linkHref = `/watch/${post.id}`;
+    else if (postType === 'reel') linkHref = `/reels`;
+    else if (isProduct) linkHref = `/market/${post.id}`;
 
     const getPostTypeDisplay = () => {
-        switch (post.type) {
+        switch (postType) {
             case 'long-video': return 'Video';
             case 'reel': return 'Reel';
             case 'image': return 'Photo';
             case 'text': return 'Shayari';
+            case 'Product': return 'Product';
             default: return 'Post';
         }
     };
     
-    const mediaUrl = post.imageUrl || post.videoUrl;
+    const mediaUrl = (post as Post).imageUrl || (post as Post).videoUrl || (post as Product).photoURL;
+    const authorUsername = (post as Post).authorUsername || (post as Product).sellerName;
+    const authorAvatarUrl = (post as Post).authorAvatarUrl || (post as Product).sellerPhotoURL;
+    const textContent = (post as Post).textContent || (post as Product).description;
 
     const MiniPostCard = () => (
         <div className="w-full max-w-xs rounded-2xl overflow-hidden border bg-card text-card-foreground shadow-lg hover:shadow-xl transition-shadow duration-300 transform hover:-translate-y-1">
              <div className="p-3 flex items-center gap-3 border-b">
                 <Avatar className="h-8 w-8">
-                    <AvatarImage src={post.authorAvatarUrl || undefined} />
-                    <AvatarFallback>{post.authorUsername?.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={authorAvatarUrl || undefined} />
+                    <AvatarFallback>{authorUsername?.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <p className="text-sm font-bold">{post.authorUsername}</p>
+                    <p className="text-sm font-bold">{authorUsername}</p>
                     <p className="text-xs text-muted-foreground">{getPostTypeDisplay()}</p>
                 </div>
             </div>
-            {(post.textContent || mediaUrl) && (
+            {(textContent || mediaUrl) && (
                 <div className="p-3 bg-muted/50">
-                    {post.textContent && <p className="text-sm font-semibold truncate">{post.textContent}</p>}
-                    {!post.textContent && mediaUrl && <p className="text-sm text-muted-foreground italic">View media</p>}
+                    {textContent && <p className="text-sm font-semibold truncate">{textContent}</p>}
+                    {!textContent && mediaUrl && <p className="text-sm text-muted-foreground italic">View media</p>}
                 </div>
             )}
             <div className="p-3">
-                <Link href={linkHref}>
-                    <Button className="w-full">View Post</Button>
-                </Link>
+                <Button className="w-full" onClick={() => router.push(linkHref)}>View {getPostTypeDisplay()}</Button>
             </div>
         </div>
     );

@@ -146,21 +146,24 @@ const ChatListItem = memo(({ chat }: { chat: Chat }) => {
     }
     
     // Handle 1-on-1 Chat
-    if (!chat.otherUser) return null;
+    const otherUser = chat.otherUser;
+    if (!otherUser) return null;
+    const chatId = chat.id.startsWith(otherUser.uid) ? chat.id : [currentUser?.uid, otherUser.uid].sort().join('_');
+
 
     return (
-        <div onClick={() => router.push(`/chat/${chat.otherUser!.uid}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
+        <div onClick={() => router.push(`/chat/${chatId}`)} className="p-3 hover:bg-muted/50 transition-colors cursor-pointer rounded-lg">
             <div className="flex items-center gap-4">
                  <div className="relative">
                     <Avatar className="h-12 w-12">
-                        <AvatarImage src={chat.otherUser.photoURL || undefined} alt={chat.otherUser.username} />
-                        <AvatarFallback>{chat.otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        <AvatarImage src={otherUser.photoURL || undefined} alt={otherUser.username} />
+                        <AvatarFallback>{otherUser.username.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    {chat.otherUser.status === 'online' && <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-background" />}
+                    {otherUser.status === 'online' && <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-background" />}
                  </div>
                 <div className="flex-1 overflow-hidden">
                     <div className="flex justify-between items-start">
-                        <p className="font-bold">{chat.otherUser.username}</p>
+                        <p className="font-bold">{otherUser.username}</p>
                         <p className="text-xs text-muted-foreground flex-shrink-0">{timeAgo}</p>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">{lastMessagePrefix}{chat.lastMessage}</p>
@@ -200,8 +203,8 @@ export default function InboxPage() {
 
         const unsubscribe = onSnapshot(chatsQuery, async (snapshot) => {
             try {
-                let chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
-                    const chatData = d.data();
+                const chatsData: Chat[] = await Promise.all(snapshot.docs.map(async (d) => {
+                    const chatData = d.data() as Omit<Chat, 'id'>;
                     
                     if(chatData.isGroup) {
                         return { id: d.id, ...chatData } as Chat;
@@ -214,26 +217,28 @@ export default function InboxPage() {
                     return { id: d.id, ...chatData, otherUser } as Chat;
                 }));
                 
-                let validChats = chatsData.filter(c => c !== null) as Chat[];
+                const validChats = chatsData.filter(c => c !== null) as Chat[];
 
-                // Sort chats by timestamp on the client side
-                validChats.sort((a, b) => {
+                // Filter out duplicate chats by ID
+                const uniqueChats = Array.from(new Map(validChats.map(chat => [chat.id, chat])).values());
+
+                // Sort chats by timestamp
+                uniqueChats.sort((a, b) => {
                     const timeA = a.lastMessageTimestamp?.toMillis() || 0;
                     const timeB = b.lastMessageTimestamp?.toMillis() || 0;
                     return timeB - timeA;
                 });
                 
-                setChats(validChats.filter(c => c.otherUser || c.isGroup));
+                setChats(uniqueChats.filter(c => c.otherUser || c.isGroup));
             } catch (error) {
                  console.error("Error processing chats snapshot:", error);
-                 // Keep loading true to show spinner, as this might be a transient permission/index issue
                  setLoadingChats(true);
             } finally {
                 setLoadingChats(false);
             }
         }, (error) => {
             console.error("Firestore snapshot error (likely index not ready):", error);
-            setLoadingChats(true); // Keep loading true to show spinner
+            setLoadingChats(true);
         });
 
         return () => unsubscribe();
@@ -248,7 +253,6 @@ export default function InboxPage() {
             const usersData = snapshot.docs.map(doc => doc.data() as UserData);
             setAllUsers(usersData);
             
-            // Filter for online users with active notes
             const now = new Date();
             const onlineWithNotes = usersData.filter(u => u.status === 'online' || (u.activeNote && u.activeNote.expiresAt.toDate() > now));
             setOnlineUsers(onlineWithNotes);
@@ -317,7 +321,8 @@ export default function InboxPage() {
     };
 
     const handleUserClick = (otherUserId: string) => {
-        router.push(`/chat/${otherUserId}`);
+        const chatId = [currentUser!.uid, otherUserId].sort().join('_');
+        router.push(`/chat/${chatId}`);
     };
 
     const isLoading = loadingChats || loadingSearch;
