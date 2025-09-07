@@ -44,7 +44,9 @@ const ReelSkeleton = () => (
 const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isMuted, setIsMuted] = useState(false); // Default to unmuted
+    const [isMuted, setIsMuted] = useState(false);
+    const [showVolumeIcon, setShowVolumeIcon] = useState(false);
+    const volumeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         if (isVisible) {
@@ -58,11 +60,28 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
 
     const handleVideoClick = () => {
         if (videoRef.current) {
-            videoRef.current.muted = !videoRef.current.muted;
-            setIsMuted(videoRef.current.muted);
+            const newMutedState = !videoRef.current.muted;
+            videoRef.current.muted = newMutedState;
+            setIsMuted(newMutedState);
+            
+            setShowVolumeIcon(true);
+            if (volumeTimeoutRef.current) {
+                clearTimeout(volumeTimeoutRef.current);
+            }
+            volumeTimeoutRef.current = setTimeout(() => {
+                setShowVolumeIcon(false);
+            }, 1000);
         }
     };
     
+    useEffect(() => {
+        return () => {
+            if (volumeTimeoutRef.current) {
+                clearTimeout(volumeTimeoutRef.current);
+            }
+        }
+    }, []);
+
     if (!post.videoUrl) {
         return (
             <div className="h-full w-full bg-black flex items-center justify-center text-white">
@@ -82,7 +101,10 @@ const ReelVideo = ({ post, isVisible }: { post: Post, isVisible: boolean }) => {
                 autoPlay
                 className="h-full w-full object-contain"
              />
-             <div className="absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+             <div className={cn(
+                "absolute inset-0 flex items-center justify-center bg-black/20 pointer-events-none transition-opacity duration-300",
+                 showVolumeIcon ? "opacity-100" : "opacity-0"
+             )}>
                 {isMuted ? <VolumeX className="h-16 w-16 text-white/70" /> : <Volume2 className="h-16 w-16 text-white/70" />}
              </div>
         </div>
@@ -421,5 +443,3 @@ export default function ReelsPage() {
         </div>
     );
 }
-
-    
